@@ -142,8 +142,17 @@ def check_single_guards(code, lines):
             yield index + 2, "条件が 1 つの guard は、100 字に収まれば 1 行に書く"
 
 
-def check_bindables(code):
-    text = "\n".join(code)
+def sibling_code(path):
+    folder, name = os.path.split(path)
+    head = name.removesuffix(".swift").split("+")[0]
+    for other in sorted(os.listdir(folder or ".")):
+        if other != name and (other == f"{head}.swift" or other.startswith(f"{head}+")) and other.endswith(".swift"):
+            with open(os.path.join(folder, other), encoding="utf-8") as file:
+                yield from mask(file.read())
+
+
+def check_bindables(code, path):
+    text = "\n".join([*code, *sibling_code(path)])
     for n, line in enumerate(code, 1):
         found = BINDABLE.search(line)
         if found and not re.search(rf"\${found.group(1)}\b", text):
@@ -250,7 +259,7 @@ def check(path):
         *check_delegating_inits(code),
         *check_wrapped_arguments(code),
         *check_single_guards(code, lines),
-        *check_bindables(code),
+        *check_bindables(code, path),
         *check_views(code, lines),
         *check_property_groups(code, lines),
     ]

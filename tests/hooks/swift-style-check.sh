@@ -55,6 +55,9 @@ style_case 0 "条件が 2 つの guard は折り返して通る" $'func a() {\n 
 style_case 0 "1 行に収まらない条件の guard は折り返して通る" $'func a() {\n    guard\n        let b = c(\n            d: 1,\n            e: 2\n        )\n    else {\n        return\n    }\n}'
 
 style_case 2 "$ で束縛を作らない @Bindable を止める" $'struct A: View {\n    @Bindable var model: M\n}' "Case.swift:2: $ で束縛を作らない値"
+printf '%s\n' 'extension Case {' '    var b: some View {' '        C(text: $model.text)' '    }' '}' > "$work/Case+Parts.swift"
+style_case 0 "同じ型の別のファイルで $ の束縛を作る @Bindable は通る" $'struct Case: View {\n    @Bindable var model: M\n}'
+rm -f "$work/Case+Parts.swift"
 style_case 0 "$ で束縛を作る @Bindable は通る" $'struct A: View {\n    @Bindable var model: M\n\n    var body: some View {\n        B(text: $model.text)\n    }\n}'
 
 style_case 2 "同じ型の 1 行のビューの間に空行があれば止める" $'var a: some View {\n    VStack {\n        Text("a")\n\n        Text("b")\n    }\n}' "Case.swift:5: 同じ型の 1 行のビュー"
