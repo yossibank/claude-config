@@ -56,7 +56,7 @@ flowchart LR
 | [shell-check](../../dotclaude/hooks/shell-check.py) | 💬 知らせる | `.sh` を Edit・Write した後 | `.sh` の `bash -n` と、変数の直後の全角 |
 | [swift-format](../../dotclaude/hooks/swift-format.py) | 🧹 整える | `.swift` を Edit・Write した後。`.swiftformat` が無ければ動かない | `.swift` を、Mintfile の swiftformat で整える |
 | [swift-layout-check](../../dotclaude/hooks/swift-layout-check.py) | 💬 知らせる | `.swift` を Edit・Write した後。code-design-check の後に順に走る | `dotclaude/rules/swift-layout.md` の決まりに合わない時。ファイルの区画・extension の役割・型の本体・宣言と文の空行・関数の長さを見て、アプリの基準線にある外れは通す |
-| [swift-style-check](../../dotclaude/hooks/swift-style-check.py) | 💬 知らせる | `.swift` を Edit・Write した後。swift-format の後に順に走る | `.swift` が、整形で直らない `dotclaude/rules/swift-*.md` の決まりに合わない時。改行・空行・`else if` の条件の数を見る |
+| [swift-style-check](../../dotclaude/hooks/swift-style-check.py) | 💬 知らせる | `.swift` を Edit・Write した後。swift-format の後に順に走る | `.swift` が、整形で直らない `dotclaude/rules/swift-*.md` の決まりに合わない時。改行・空行・`else if` の条件の数と、`$` で束縛を作らない `@Bindable` を見る |
 
 ### 返事の言葉を見る範囲
 

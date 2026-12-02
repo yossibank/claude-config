@@ -65,6 +65,8 @@ layout_case 0 "L5: 中身の無い適合は、並べて書ける" $'struct Case 
 layout_case 2 "L6: 複数行の宣言の後に空行が無ければ止める" $'struct Case {\n    let a = [\n        1\n    ]\n    let b = 2\n}' "Case.swift:5: L6: 複数行の宣言の前後には、空行を入れる"
 layout_case 2 "L6: 1 行の宣言を複数行の宣言の後に置けば止める" $'struct Case {\n    let a = [\n        1\n    ]\n\n    let b = 2\n}' "Case.swift:6: L6: 1 行の宣言は、同じまとまりの複数行の宣言より前に置く"
 layout_case 2 "L6: 同じまとまりの 1 行の宣言の間に空行があれば止める" $'struct Case {\n    let a = 1\n\n    let b = 2\n}' "Case.swift:4: L6: 同じまとまりの 1 行の宣言の間に、空行を入れない"
+layout_case 2 "L6: 1 行の typealias の間に空行があれば止める" $'enum Case {\n    typealias A = Int\n\n    typealias B = String\n}' "Case.swift:4: L6: 1 行の typealias の間に、空行を入れない"
+layout_case 0 "L6: 1 行の typealias を続け、複数行の typealias の前後に空行を入れれば通る" $'enum Case {\n    typealias A = Int\n    typealias B = String\n\n    typealias C = (\n        Int\n    ) -> Void\n\n    typealias D = Bool\n}'
 layout_case 0 "L6: まとまりが変わる所の空行と、1 行を先にした並びは通る" $'struct Case {\n    let a = 1\n    let b = 2\n\n    let c = [\n        3\n    ]\n\n    private var d = 4\n}'
 
 layout_case 2 "L7: 1 行の文が 3 つまでのブロックに空行があれば止める" $'func a() {\n    b()\n\n    c()\n}' "Case.swift:4: L7: 1 行の文が 3 つまでのブロックには、空行を入れない"
