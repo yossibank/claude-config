@@ -226,49 +226,16 @@ derived_data() {
         >"$HOME/Library/Developer/Xcode/DerivedData/$1/info.plist"
 }
 
-snapshot_copy() {
-    mkdir -p "$work/snap/$1"
-    printf '%s\n' "$2" >"$work/snap/$1.origin"
-}
-
 derived_dir="$HOME/Library/Developer/Xcode/DerivedData"
-real_repo=$(cd "$repo" && pwd -P)
-derived_data gone "$real_repo/.claude/worktrees/gone/App.xcworkspace"
-derived_data main "$real_repo/a.md"
-derived_data other "$work/elsewhere/App.xcworkspace"
-derived_data snap "$work/snap/gone-abc/Package.swift"
-derived_data othersnap "$work/snap/other-zzz/Package.swift"
-derived_data live "$real_repo/.claude/worktrees/live"
-snapshot_copy live-jkl "$real_repo/.claude/worktrees/live"
-snapshot_copy gone-abc "$real_repo/.claude/worktrees/gone"
-snapshot_copy main-def "$real_repo"
-snapshot_copy busy-ghi "$real_repo/.claude/worktrees/busy"
-mkdir -p "$work/snap/busy-ghi.lock" "$repo/pkg/.build" "$repo/.claude/worktrees/live/.build"
-rm -f "$work/xcrun.log"
+mkdir -p "$work/elsewhere" "$repo/pkg/.build"
+derived_data gone "$work/gone/App.xcworkspace"
+derived_data other "$work/elsewhere"
 git -C "$repo" checkout -q main
 out=$(GH_PR="MERGED x feat/none" bash "$prune" "$repo" feat/none 14 2>&1)
-match "clean: 掃除の行を出す" "$out" "*OK 掃除: DerivedData と写しは、ワークツリーの分だけ消した*"
-check "clean: 無くなったワークツリーの DerivedData を消す" test ! -d "$derived_dir/gone"
-check "clean: 消した写しの DerivedData を消す" test ! -d "$derived_dir/snap"
-check "clean: 空きがあれば本体の DerivedData は残す" test -d "$derived_dir/main"
-check "clean: ほかのリポジトリの DerivedData は残す" test -d "$derived_dir/other"
-check "clean: 無くなったワークツリーの写しを消す" test ! -d "$work/snap/gone-abc"
-check "clean: 空きがあれば本体の写しは残す" test -d "$work/snap/main-def"
-check "clean: 描いている途中の写しは残す" test -d "$work/snap/busy-ghi"
+match "clean: disk-sweep.sh の掃除の行を出す" "$out" "*OK 掃除: DerivedData: * | 写し: * | シンボルのキャッシュ: * | DeviceSupport: * | .build: 1 | 使えないシミュレーター: * | 空き: *"
+check "clean: 片付けの行に消した DerivedData を出さない" test "$(grep -c '消した DerivedData' <<<"$out")" == 0
+check "clean: 元の無い DerivedData を消す" test ! -d "$derived_dir/gone"
+check "clean: 元の残っている DerivedData は残す" test -d "$derived_dir/other"
 check "clean: リポジトリの .build を消す" test ! -d "$repo/pkg/.build"
-check "clean: ほかのワークツリーの .build は残す" test -d "$repo/.claude/worktrees/live/.build"
-check "clean: 使えないシミュレーターを消す" grep -qF "simctl delete unavailable" "$work/xcrun.log"
-
-out=$(CC_PRUNE_MIN_FREE_GB=999999999 GH_PR="MERGED x feat/none" bash "$prune" "$repo" feat/none 14 2>&1)
-match "clean: 空きが少なければ、本体の分も消すと出す" "$out" "*OK 掃除: 空きが少ないので*"
-check "clean: 空きが少なければ本体の DerivedData も消す" test ! -d "$derived_dir/main"
-check "clean: 空きが少なければ本体の写しも消す" test ! -d "$work/snap/main-def"
-check "clean: 空きが少なくても、ほかのリポジトリの DerivedData は残す" test -d "$derived_dir/other"
-check "clean: 空きが少なくても、描いている途中の写しは残す" test -d "$work/snap/busy-ghi"
-check "clean: 空きが少なくても、使っているワークツリーの DerivedData は残す" test -d "$derived_dir/live"
-check "clean: 空きが少なくても、使っているワークツリーの写しは残す" test -d "$work/snap/live-jkl"
-check "clean: 持ち主の分からない写しの DerivedData は残す" test -d "$derived_dir/othersnap"
-out=$(CC_PRUNE_MIN_FREE_GB=20GB GH_PR="MERGED x feat/none" bash "$prune" "$repo" feat/none 14 2>&1)
-match "clean: 空きの GB が整数でなくても、既定で掃除を終える" "$out" "*OK 掃除:*"
 
 finish

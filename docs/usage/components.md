@@ -50,6 +50,7 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | [bin/docs-section.sh](../../bin/docs-section.sh) | 文書を読む時 | 見出しの一覧か、指定した節だけを出す |
 | [bin/docs-color-swatches.py](../../bin/docs-color-swatches.py) | 文書にテーマの色見本を置く時 | 色の四角と名前・値を、ライトとダークの列に並べた SVG を書く |
 | [bin/docs-tech-icons.py](../../bin/docs-tech-icons.py) | README の技術のアイコンを作る時 | Simple Icons のロゴを取り、アイコンを並べた SVG を書く |
+| [bin/disk-sweep.sh](../../bin/disk-sweep.sh) | launchd が毎週月曜 10 時に。入れる時は `install` | DerivedData・写し・シンボルのキャッシュ・古い DeviceSupport を、どのリポジトリの分も消す。`run --repo` では `.build` も消す |
 | [bin/pr-merge.sh](../../bin/pr-merge.sh) | launchd が 30 分ごとに。入れる時は `install <リポジトリ>...` | PR を番号の順に squash でマージし、競合は `claude -p` に解かせて確認を通してからマージする。止めた時は、PR にコメントとラベル `auto-merge-stopped` を付け、通知を出す |
 
 ## 🔧 環境変数
