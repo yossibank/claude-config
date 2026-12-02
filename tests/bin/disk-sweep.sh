@@ -103,6 +103,16 @@ check "disk-sweep: 空きが少なくても、ほかのリポジトリの元の�
 check "disk-sweep: 空きが少なくても、描いている途中の写しは残す" test -d "$work/snap/busy-ghi"
 
 setup
+derived_data stuck "$work/stuck/App.xcworkspace"
+mkdir -p "$derived_dir/stuck/Build/locked"
+touch "$derived_dir/stuck/Build/locked/file"
+chmod 555 "$derived_dir/stuck/Build/locked"
+out=$(bash "$script" run 2>&1)
+chmod 755 "$derived_dir/stuck/Build/locked"
+match "disk-sweep: 消せないものがあっても、最後まで進んで掃除の行を出す" "$out" "*OK 掃除: DerivedData: 1 | 写し: 2 |*"
+check "disk-sweep: 消せないものがあっても、ほかの元の無い DerivedData は消す" test ! -d "$derived_dir/gone"
+
+setup
 out=$(CC_PRUNE_MIN_FREE_GB=999999999 bash "$script" run 2>&1)
 check "disk-sweep: --repo が無ければ、空きが少なくても本体の分は消さない" test -d "$derived_dir/main" -a -d "$work/snap/main-def"
 

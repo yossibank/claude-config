@@ -61,7 +61,7 @@ fi
 errors=$(git -C "$repo" fetch -q --prune origin 2>&1) || fail "fetch --prune が通らない（$(tail -n 1 <<< "$errors")）"
 remote=$(git -C "$repo" ls-remote origin "refs/heads/$branch") && { [[ -z $remote ]] && left="なし" || left="残っている"; } || left="確かめられなかった"
 echo "OK $name: $(git -C "$repo" rev-parse --short HEAD) | 手元の $main は origin と一致 | GitHub 上のブランチ: $left"
-"$(dirname "$0")/../../../../bin/disk-sweep.sh" run --repo "$repo"
+"$(dirname "$0")/../../../../bin/disk-sweep.sh" run --repo "$repo" || echo "NG 掃除: disk-sweep.sh が途中で止まった"
 base_ref=${base_ref:-$main}
 if [[ -n $tip ]] && git -C "$repo" cat-file -e "$tip^{commit}" 2>/dev/null \
     && git -C "$repo" rev-parse -q --verify "origin/$base_ref" >/dev/null \

@@ -54,7 +54,8 @@ remove_copy() {
     local path dir
 
     while IFS=$'\t' read -r path dir; do
-        [[ $path == "$1"/* ]] && rm -rf "$dir"
+        [[ $path == "$1"/* ]] || continue
+        rm -rf "$dir" || true
     done < <(derived_plists)
 
     rm -rf "$1" "$1.origin"
@@ -74,9 +75,8 @@ sweep_snapshots() {
         copy=${origin_file%.origin}
         origin=$(<"$origin_file")
         mounted "$origin" && expired "$origin" && lock_copy "$copy" || continue
-        remove_copy "$copy"
-        rm -rf "$copy.lock"
-        copies=$((copies + 1))
+        remove_copy "$copy" && copies=$((copies + 1))
+        rm -rf "$copy.lock" || true
     done
 
     for copy in "$snapshots"/*; do
@@ -84,9 +84,8 @@ sweep_snapshots() {
         case $copy in *.lock) continue ;; esac
         [[ ! -e $copy.origin ]] || continue
         lock_copy "$copy" || continue
-        remove_copy "$copy"
-        rm -rf "$copy.lock"
-        copies=$((copies + 1))
+        remove_copy "$copy" && copies=$((copies + 1))
+        rm -rf "$copy.lock" || true
     done
 }
 
@@ -96,7 +95,7 @@ sweep_derived_data() {
 
     while IFS=$'\t' read -r path dir; do
         mounted "$path" && expired "$path" || continue
-        rm -rf "$dir"
+        rm -rf "$dir" || continue
         derived=$((derived + 1))
     done < <(derived_plists)
 }
@@ -110,7 +109,7 @@ sweep_package_builds() {
 
     while IFS= read -r build; do
         [[ -n $build ]] || continue
-        rm -rf "$build"
+        rm -rf "$build" || continue
         builds=$((builds + 1))
     done <<<"$list"
 }
@@ -127,7 +126,7 @@ sweep_simulators() {
             [[ -e $cache ]] || continue
             udid=$(basename "$dir")
             [[ $(grep -F "$udid" <<<"$list" || true) != *"(Booted)"* ]] || continue
-            rm -rf "$cache"
+            rm -rf "$cache" || continue
             symbols=$((symbols + 1))
         done
     fi
@@ -161,7 +160,7 @@ sweep_device_support() {
             newest=$(awk -F'\t' -v m="$model" '$1 == m { print $2 }' <<<"$entries" | sort -V | tail -n 1)
             while IFS=$'\t' read -r _ version name; do
                 [[ $version != "$newest" ]] || continue
-                rm -rf "${root:?}/$name"
+                rm -rf "${root:?}/$name" || continue
                 support=$((support + 1))
             done < <(awk -F'\t' -v m="$model" '$1 == m' <<<"$entries")
         done < <(cut -f1 <<<"$entries" | sort -u)
