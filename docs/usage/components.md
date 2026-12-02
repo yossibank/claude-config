@@ -50,6 +50,7 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | [bin/docs-section.sh](../../bin/docs-section.sh) | 文書を読む時 | 見出しの一覧か、指定した節だけを出す |
 | [bin/docs-color-swatches.py](../../bin/docs-color-swatches.py) | 文書にテーマの色見本を置く時 | 色の四角と名前・値を、ライトとダークの列に並べた SVG を書く |
 | [bin/docs-tech-icons.py](../../bin/docs-tech-icons.py) | README の技術のアイコンを作る時 | Simple Icons のロゴを取り、アイコンを並べた SVG を書く |
+| [bin/disk-sweep.sh](../../bin/disk-sweep.sh) | launchd が毎週月曜 10 時に。入れる時は `install` | DerivedData・写し・シンボルのキャッシュ・古い DeviceSupport を、どのリポジトリの分も消す。`run --repo` では `.build` も消す |
 | [bin/pr-merge.sh](../../bin/pr-merge.sh) | launchd が 30 分ごとに。入れる時は `install <リポジトリ>...` | PR を番号の順に squash でマージし、競合は `claude -p` に解かせて確認を通してからマージする。止めた時は、PR にコメントとラベル `auto-merge-stopped` を付け、通知を出す |
 
 ## 🔧 環境変数
@@ -63,9 +64,9 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | `CC_REPORTS_DIR` | store-report | 月ごとの表の置き場所 |
 | `CC_HOOKS_OFF` | dotclaude/hooks/run.sh、rules-detect-bash-edits | 空白・改行・タブ・カンマで区切った名前のフックを動かさない。dotclaude/hooks/ に無い名前は stderr に出す（デバッグのログでだけ見える） |
 | `CC_PROJECTS_DIR` | config-learn、ctx-report | 会話の記録の置き場所 |
-| `CC_PRUNE_MIN_FREE_GB` | pr-prune | 空きがこの GB を切ったら、本体のリポジトリの DerivedData と写しも消す。既定は 20 |
+| `CC_PRUNE_MIN_FREE_GB` | disk-sweep.sh（pr-prune から） | `--repo` の時に、空きがこの GB を切ったら、本体のリポジトリの DerivedData と写しも消す。既定は 20 |
 | `CC_STORE_ARCHIVE_ONLY`・`CC_STORE_EXPORT` | store-release | 前の変数。付いていれば、送らずに `NG` で止まる |
 | `CC_STORE_DESTINATION` | store-release | アーカイブの行き先。`upload`（既定）は送り、`export` は IPA を書き出し、`archive` はアーカイブだけを作る |
 | `CC_UI_CHECK_ZONE` | ui-snapshot | 描き直して比べるタイムゾーンの名前（`UTC` など）。描いた結果が、実行する日時とタイムゾーンで変わらないかを見る |
 | `CC_UI_DEVICE` | ui-snapshot | 描くシミュレーターの UDID |
-| `CC_UI_WORK_DIR` | ui-snapshot | 描く時の写しを置くフォルダ。既定は `~/Library/Caches/ui-snapshot` |
+| `CC_UI_WORK_DIR` | ui-snapshot、disk-sweep.sh | 描く時の写しを置くフォルダ。既定は `~/Library/Caches/ui-snapshot` |

@@ -46,6 +46,7 @@
 | `code-` | コード全般 | rules、skills、hooks |
 | `config-` | claude-config 自体の手入れ | skills、bin |
 | `ctx-` | 文脈とトークンの管理 | skills、hooks |
+| `disk-` | ビルドで出たゴミの掃除 | bin |
 | `docs-` | 文書 | rules、skills、hooks、bin |
 | `kotlin-` | Kotlin | rules、hooks |
 | `pr-` | PR | skills、hooks、bin |

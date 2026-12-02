@@ -34,6 +34,7 @@
 | [docs-section.sh](bin/docs-section.sh) | 見出しの一覧と節を出せるか |
 | [docs-color-swatches.sh](bin/docs-color-swatches.sh) | 引数の形を確かめ、ライトとダークの色見本の SVG を書くか |
 | [docs-tech-icons.sh](bin/docs-tech-icons.sh) | 引数の形を確かめ、アイコンを並べた SVG を書くか |
+| [disk-sweep.sh](bin/disk-sweep.sh) | 元の無いものと古い DeviceSupport を消し、使っているものを残すか。`--repo` の時と空きが少ない時だけ消すものを分け、plist を入れるか |
 | [pr-merge.sh](bin/pr-merge.sh) | 番号の順にマージし、競合を解いて確認を通してから push するか。落ちた時・解けない時・テスト中・同じ中身の 2 回目に止めるか、ラベルの付け外しと plist を入れるか |
 
 ### スキルのテスト
@@ -48,7 +49,7 @@
 | [docs-polish.sh](skills/docs-polish.sh) | 文字だけが続く節を見つけ、表・図・コードの囲みのある節は通すか |
 | [pr-create.sh](skills/pr-create.sh) | 偽の gh と作り物のリポジトリで、ワークツリー・重さ・確認・本文・出し方を決められるか |
 | [pr-fix.sh](skills/pr-fix.sh) | 偽の gh で、直すものを集められるか |
-| [pr-prune.sh](skills/pr-prune.sh) | 偽の gh と作り物のリポジトリで、消してよいものだけを消し、ぶつかる時は残すか |
+| [pr-prune.sh](skills/pr-prune.sh) | 偽の gh と作り物のリポジトリで、片付けと付け替えができるか。掃除は disk-sweep.sh を呼んで行を出すか |
 | [store-release.sh](skills/store-release.sh) | 掲載情報・申告・カスタムプロダクトページの案の誤りを、送る前に止めるか |
 | [store-reply.sh](skills/store-reply.sh) | 通信せずに、返信済みの除外と `--dry-run` と送る JSON の形を確かめる |
 | [store-report.sh](skills/store-report.sh) | 通信せずに、売上の表の集計、掲載から DL までの集計とグラフ、取れなかった数字の WARNING を出せるか。見返すページを書けるか |
