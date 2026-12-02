@@ -123,7 +123,15 @@ extension LayoutMembers {
                 return hasBlank ? sandwiched(before, after) : source.finding(at: after, "L6: 複数行の宣言の前後には、空行を入れる", blank: true)
             }
 
-            guard hasBlank, let group = storedGroup(of: before), group == storedGroup(of: after) else {
+            guard hasBlank else {
+                return nil
+            }
+
+            if before.is(TypeAliasDeclSyntax.self), after.is(TypeAliasDeclSyntax.self) {
+                return source.finding(at: after, "L6: 1 行の typealias の間に、空行を入れない", blank: false)
+            }
+
+            guard let group = storedGroup(of: before), group == storedGroup(of: after) else {
                 return nil
             }
 

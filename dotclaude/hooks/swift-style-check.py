@@ -34,6 +34,9 @@ PROPERTY_MODIFIER = re.compile(
 PROPERTY_GROUP_MESSAGE = "保存プロパティのまとまり（アクセスの範囲・var と let・プロパティラッパー）が変わる所には、空行を入れる"
 ACCESS = re.compile(r"^(?:public|private|fileprivate|internal|package|open)(?:\(set\))?$")
 OBSERVER = re.compile(r"\b(?:didSet|willSet)\b")
+DELEGATING_INIT = re.compile(r"^\s*(?:try\s+)?(?:self|super)\.init\(")
+LABELED_ARGUMENT = re.compile(r"^[A-Za-z_]\w*:\s")
+BINDABLE = re.compile(r"@Bindable\s+(?:(?:public|private|fileprivate|internal|package)(?:\(set\))?\s+)*var\s+(\w+)")
 
 
 def indent_of(line):
@@ -97,6 +100,54 @@ def check_declarations(code, lines):
         joined = lines[index].rstrip() + lines[index + 1].strip() + lines[index + 2].strip()
         if len(joined) <= WIDTH:
             yield index + 1, "引数が 1 つの宣言は、100 字に収まれば 1 行に書く"
+
+
+def top_level_commas(text):
+    depth = 0
+    for index, c in enumerate(text):
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth < 0:
+                return
+        elif c == "," and depth == 0:
+            yield index
+
+
+def check_delegating_inits(code):
+    for n, line in enumerate(code, 1):
+        found = DELEGATING_INIT.match(line)
+        if found and any(top_level_commas(line[found.end() :])):
+            yield n, "引数が 2 つ以上の self.init と super.init は、1 行に 1 つずつ折り返す"
+
+
+def check_wrapped_arguments(code):
+    for n, line in enumerate(code, 1):
+        text = line.strip()
+        following = code[n].strip() if n < len(code) else ""
+        if not LABELED_ARGUMENT.match(text) or not (text.endswith(",") or following.startswith(")")):
+            continue
+        body = text.removesuffix(",")
+        if any(LABELED_ARGUMENT.match(body[index + 1 :].lstrip()) for index in top_level_commas(body)):
+            yield n, "折り返した引数は、1 行に 1 つずつ並べる"
+
+
+def check_single_guards(code, lines):
+    for index in range(len(code) - 2):
+        if code[index].strip() != "guard" or not code[index + 2].strip().startswith("else {"):
+            continue
+        joined = f"{lines[index].rstrip()} {lines[index + 1].strip()} {lines[index + 2].strip()}"
+        if not lines[index + 1].rstrip().endswith(",") and len(joined) <= WIDTH:
+            yield index + 2, "条件が 1 つの guard は、100 字に収まれば 1 行に書く"
+
+
+def check_bindables(code):
+    text = "\n".join(code)
+    for n, line in enumerate(code, 1):
+        found = BINDABLE.search(line)
+        if found and not re.search(rf"\${found.group(1)}\b", text):
+            yield n, "$ で束縛を作らない値は、@Bindable を付けずに let で持つ"
 
 
 def block_end(code, start):
@@ -196,6 +247,10 @@ def check(path):
         *check_split_expressions(code),
         *check_else_if(code),
         *check_declarations(code, lines),
+        *check_delegating_inits(code),
+        *check_wrapped_arguments(code),
+        *check_single_guards(code, lines),
+        *check_bindables(code),
         *check_views(code, lines),
         *check_property_groups(code, lines),
     ]

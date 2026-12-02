@@ -41,6 +41,22 @@ style_case 0 "1 行にすると 101 字になる宣言は折り返して通る" 
     ${long}: Int
 ) {}"
 
+style_case 2 "引数が 2 つの self.init を 1 行に書けば止める" $'init() {\n    self.init(a: 1, b: 2)\n}' "Case.swift:2: 引数が 2 つ以上の self.init"
+style_case 2 "末尾のクロージャを付けた super.init も止める" $'init() {\n    super.init(a: 1, b: f(c, d)) {\n        e()\n    }\n}' "Case.swift:2: 引数が 2 つ以上の self.init"
+style_case 0 "引数が 1 つの self.init は 1 行で通る" $'init() {\n    self.init(a: f(b, c))\n}'
+style_case 0 "折り返した self.init は通る" $'init() {\n    self.init(\n        a: 1,\n        b: 2\n    )\n}'
+
+style_case 2 "折り返した引数を 1 行に 2 つ並べれば止める" $'func a() {\n    b(\n        c: 1, d: 2,\n        e: 3\n    )\n}' "Case.swift:3: 折り返した引数は、1 行に 1 つずつ"
+style_case 2 "最後の行に 2 つ並べても止める" $'func a() {\n    b(\n        c: 1,\n        d: 2, e: 3\n    )\n}' "Case.swift:4: 折り返した引数は、1 行に 1 つずつ"
+style_case 0 "引数の中の呼び出しの , は見ない" $'func a() {\n    b(\n        c: f(g: 1, h: 2),\n        d: 2\n    )\n}'
+
+style_case 2 "収まる条件 1 つの guard を折り返せば止める" $'func a() {\n    guard\n        let b = c()\n    else {\n        return\n    }\n}' "Case.swift:3: 条件が 1 つの guard"
+style_case 0 "条件が 2 つの guard は折り返して通る" $'func a() {\n    guard\n        let b,\n        let c\n    else {\n        return\n    }\n}'
+style_case 0 "1 行に収まらない条件の guard は折り返して通る" $'func a() {\n    guard\n        let b = c(\n            d: 1,\n            e: 2\n        )\n    else {\n        return\n    }\n}'
+
+style_case 2 "$ で束縛を作らない @Bindable を止める" $'struct A: View {\n    @Bindable var model: M\n}' "Case.swift:2: $ で束縛を作らない値"
+style_case 0 "$ で束縛を作る @Bindable は通る" $'struct A: View {\n    @Bindable var model: M\n\n    var body: some View {\n        B(text: $model.text)\n    }\n}'
+
 style_case 2 "同じ型の 1 行のビューの間に空行があれば止める" $'var a: some View {\n    VStack {\n        Text("a")\n\n        Text("b")\n    }\n}' "Case.swift:5: 同じ型の 1 行のビュー"
 style_case 0 "同じ型の 1 行のビューを続けて書けば通る" $'var a: some View {\n    HStack {\n        Text("a")\n        Text("b")\n    }\n}'
 style_case 2 "型が変わるビューの間に空行が無ければ止める" $'var a: some View {\n    HStack {\n        Text("a")\n        Spacer()\n    }\n}' "Case.swift:4: 型が変わるビュー"
