@@ -60,6 +60,7 @@ printf 'Core\n' >"$set_dir/targets.txt"
 printf 'let directory = "__OUT__"\n' >"$set_dir/SnapshotTests.swift"
 fake_command xcodebuild "
 if [[ \$1 == -list ]]; then
+    echo \"\$*\" >'$work/list-arguments'
     echo '{\"workspace\":{\"schemes\":[\"Kit-Package\"]}}'
     exit 0
 fi
@@ -71,6 +72,10 @@ mkdir -p "$package/ignored"
 touch "$package/ignored/big"
 CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" /bin/bash "$render" "$package" "$set_dir" "$work/out" >/dev/null
 check "render-snapshots: macOS の bash でも出力先のパスを引用符なしで入れる" grep -qxF "let directory = \"$work/out/.rendering\"" "$work/written.swift"
+copy_dir=$(echo "$work"/copies/pkg-*/)
+copy_dir=${copy_dir%/}
+check "render-snapshots: ビルドの成果物を写しの中に置く" grep -qF -- "-IDECustomDerivedDataLocation=$copy_dir/DerivedData" "$work/arguments"
+check "render-snapshots: スキームを調べる時も、成果物を写しの中に置く" grep -qF -- "-IDECustomDerivedDataLocation=$copy_dir/DerivedData" "$work/list-arguments"
 check "render-snapshots: テストの後に診断を集めない" grep -qF -- "-collect-test-diagnostics never" "$work/arguments"
 check "render-snapshots: 元のパッケージにテストを足さない" test ! -e "$package/Tests"
 check "render-snapshots: 元の Package.swift を書き換えない" cmp -s "$manifest" "$package/Package.swift"
@@ -109,12 +114,15 @@ printf png >\"\$dir/home-dark.png\"
 printf '{}\\n' >\"\$dir/index.jsonl\"
 exit 0"
 rm -rf "$work/copies/"*.lock
+mkdir -p "$copy_dir/DerivedData"
+touch "$copy_dir/DerivedData/kept"
 out=$(CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" bash "$render" "$package" "$set_dir" "$work/out" 2>&1)
 check "render-snapshots: 描けたら PNG の一覧を OK 相当で出す" grep -qxF "$work/out/home-dark.png" <<<"$out"
 check "render-snapshots: 描けたら出力先へ PNG を移す" test -s "$work/out/home-light.png"
 check "render-snapshots: 描けたら前の PNG を入れ替える" test ! -e "$work/out/old.png"
 check "render-snapshots: 描いた後に途中の置き場を残さない" test ! -e "$work/out/.rendering"
 check "render-snapshots: 描けたら画面の名前の一覧も出力先へ移す" test -s "$work/out/index.jsonl"
+check "render-snapshots: 写し直しても、中の成果物は残す" test -e "$copy_dir/DerivedData/kept"
 check "render-snapshots: 名前を書く部品を写しのテストに入れる" test -n "$(find "$work/copies" -path '*UISnapshotTests/SnapshotIndex.swift')"
 
 fake_command xcodebuild "

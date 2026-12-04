@@ -23,8 +23,6 @@ fi
 
 device=${CC_UI_DEVICE:-$("$skill/scripts/find-simulator.sh" || true)}
 [[ -n $device ]] || { echo "NG iPhone のシミュレーターが無い。CC_UI_DEVICE に UDID を渡す"; exit 1; }
-scheme=$(cd "$package" && xcodebuild -list -json 2>/dev/null | jq -r '.workspace.schemes as $all | ([$all[] | select(endswith("-Package"))] + $all)[0] // empty') || scheme=""
-[[ -n $scheme ]] || { echo "NG パッケージのスキームが見つからない: $package"; exit 1; }
 
 root=$(git -C "$package" rev-parse --show-toplevel 2>/dev/null || true)
 [[ -n $root && $package/ == "$root"/* ]] || root=$package
@@ -49,6 +47,9 @@ mkdir -p "$copy"
 printf '%s\n' "$root" >"$copy.origin"
 rsync -a --delete --exclude .git --exclude .build --exclude DerivedData --filter=':- .gitignore' "$root/" "$copy/"
 
+scheme=$(cd "$work" && xcodebuild -list -json "-IDECustomDerivedDataLocation=$copy/DerivedData" 2>/dev/null | jq -r '.workspace.schemes as $all | ([$all[] | select(endswith("-Package"))] + $all)[0] // empty') || scheme=""
+[[ -n $scheme ]] || { echo "NG パッケージのスキームが見つからない: $package"; exit 1; }
+
 python3 -I "$skill/scripts/add-target.py" "$work/Package.swift" "$set_dir/targets.txt"
 [[ -f $set_dir/patch.py ]] && python3 -I "$set_dir/patch.py" "$work"
 mkdir -p "$tests"
@@ -71,6 +72,7 @@ render() {
     env ${1:+TEST_RUNNER_TZ=$1} xcodebuild test \
         -scheme "$scheme" \
         -destination "id=$device" \
+        "-IDECustomDerivedDataLocation=$copy/DerivedData" \
         -collect-test-diagnostics never \
         -only-testing:UISnapshotTests >|"$log" 2>&1 || status=$?
 }
