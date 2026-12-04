@@ -60,6 +60,7 @@ printf 'Core\n' >"$set_dir/targets.txt"
 printf 'let directory = "__OUT__"\n' >"$set_dir/SnapshotTests.swift"
 fake_command xcodebuild "
 if [[ \$1 == -list ]]; then
+    echo \"\$*\" >'$work/list-arguments'
     echo '{\"workspace\":{\"schemes\":[\"Kit-Package\"]}}'
     exit 0
 fi
@@ -71,6 +72,10 @@ mkdir -p "$package/ignored"
 touch "$package/ignored/big"
 CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" /bin/bash "$render" "$package" "$set_dir" "$work/out" >/dev/null
 check "render-snapshots: macOS の bash でも出力先のパスを引用符なしで入れる" grep -qxF "let directory = \"$work/out/.rendering\"" "$work/written.swift"
+copy_dir=$(echo "$work"/copies/pkg-*/)
+copy_dir=${copy_dir%/}
+check "render-snapshots: ビルドの成果物を写しの中に置く" grep -qF -- "-IDECustomDerivedDataLocation=$copy_dir/DerivedData" "$work/arguments"
+check "render-snapshots: スキームを調べる時も、成果物を写しの中に置く" grep -qF -- "-IDECustomDerivedDataLocation=$copy_dir/DerivedData" "$work/list-arguments"
 check "render-snapshots: テストの後に診断を集めない" grep -qF -- "-collect-test-diagnostics never" "$work/arguments"
 check "render-snapshots: 元のパッケージにテストを足さない" test ! -e "$package/Tests"
 check "render-snapshots: 元の Package.swift を書き換えない" cmp -s "$manifest" "$package/Package.swift"
@@ -109,12 +114,33 @@ printf png >\"\$dir/home-dark.png\"
 printf '{}\\n' >\"\$dir/index.jsonl\"
 exit 0"
 rm -rf "$work/copies/"*.lock
+mkdir -p "$copy_dir/DerivedData" "$work/alive" "$work/copies/gone-1" "$work/copies/old-2" "$work/copies/fresh-3" "$work/copies/busy-4" "$work/copies/busy-4.lock"
+touch "$copy_dir/DerivedData/kept"
+printf '%s\n' "$work/none" >"$work/copies/gone-1.origin"
+printf '%s\n' "$work/alive" >"$work/copies/old-2.origin"
+printf '%s\n' "$work/alive" >"$work/copies/fresh-3.origin"
+printf '%s\n' "$work/none" >"$work/copies/busy-4.origin"
+printf '%s\n' "$work/none" >"$work/copies/bare-5.origin"
+touch -t 202001010000 "$work/copies/old-2.origin"
 out=$(CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" bash "$render" "$package" "$set_dir" "$work/out" 2>&1)
 check "render-snapshots: 描けたら PNG の一覧を OK 相当で出す" grep -qxF "$work/out/home-dark.png" <<<"$out"
 check "render-snapshots: 描けたら出力先へ PNG を移す" test -s "$work/out/home-light.png"
 check "render-snapshots: 描けたら前の PNG を入れ替える" test ! -e "$work/out/old.png"
 check "render-snapshots: 描いた後に途中の置き場を残さない" test ! -e "$work/out/.rendering"
 check "render-snapshots: 描けたら画面の名前の一覧も出力先へ移す" test -s "$work/out/index.jsonl"
+check "render-snapshots: 写し直しても、中の成果物は残す" test -e "$copy_dir/DerivedData/kept"
+check "render-snapshots: 元のフォルダが無い写しを消す" test ! -e "$work/copies/gone-1" -a ! -e "$work/copies/gone-1.origin"
+check "render-snapshots: 長く描いていない写しを消す" test ! -e "$work/copies/old-2" -a ! -e "$work/copies/old-2.origin"
+check "render-snapshots: 最近描いた写しは残す" test -d "$work/copies/fresh-3" -a -f "$work/copies/fresh-3.origin"
+check "render-snapshots: 描いている途中の写しは残す" test -d "$work/copies/busy-4"
+check "render-snapshots: 写しの無い .origin を消す" test ! -e "$work/copies/bare-5.origin"
+check "render-snapshots: 掃除の後に、ほかの写しの .lock を残さない" test ! -e "$work/copies/gone-1.lock" -a ! -e "$work/copies/old-2.lock"
+rm -rf "$work/copies/busy-4" "$work/copies/busy-4.lock" "$work/copies/busy-4.origin"
+touch -t 202001010000 "$work/copies/fresh-3.origin"
+CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" CC_UI_KEEP_DAYS=99999 bash "$render" "$package" "$set_dir" "$work/out" >/dev/null 2>&1
+check "render-snapshots: CC_UI_KEEP_DAYS の日数までは、古い写しを残す" test -d "$work/copies/fresh-3"
+CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" CC_UI_KEEP_DAYS=x bash "$render" "$package" "$set_dir" "$work/out" >/dev/null 2>&1
+check "render-snapshots: CC_UI_KEEP_DAYS が整数でなければ、既定の日数で消す" test ! -e "$work/copies/fresh-3"
 check "render-snapshots: 名前を書く部品を写しのテストに入れる" test -n "$(find "$work/copies" -path '*UISnapshotTests/SnapshotIndex.swift')"
 
 fake_command xcodebuild "

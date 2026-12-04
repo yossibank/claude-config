@@ -25,15 +25,31 @@ ${CLAUDE_SKILL_DIR}/scripts/render-snapshots.sh <パッケージのフォルダ>
 
 `render-snapshots.sh` は、次の順に進む。
 
-1. パッケージのあるリポジトリを、写しのフォルダに写す。`.git` と、`.gitignore` で外すものは写さない。写しは `CC_UI_WORK_DIR`（既定は `~/Library/Caches/ui-snapshot`）の下に置く。
-2. 写しの Package.swift に、テストのターゲット `UISnapshotTests` を足す。
-3. セットに `patch.py` があれば、写しのパッケージのフォルダを渡して走らせる。
-4. セットの `SnapshotTests.swift` と、名前を書く `SnapshotIndex.swift` を入れる。PNG は出力先の `.rendering` に描く。
-5. シミュレーターで、そのテストだけを動かす。PNG にする処理が `No IDATs written` で落ちた時だけ、1 回描き直す。
-6. テストが通れば、出力先の古い PNG と `index.jsonl` を描いたものに入れ替え、PNG の一覧を出す。通らなければ、前の PNG は残し、`NG` の行にログの場所を出して止まる。xcodebuild の全ログは、写しの `.build/ui-snapshot.log` に残す。
-7. `CC_UI_CHECK_ZONE` にタイムゾーンの名前があれば、そのタイムゾーンでもう一度描いて比べる。変わった PNG があれば、名前を `NG` の行に出して止まる。
+1. 使わなくなった写しを消す。消す写しは、下の「写しの掃除」のとおりに選ぶ。
+2. パッケージのあるリポジトリを、写しのフォルダに写す。`.git` と、`.gitignore` で外すものは写さない。写しは `CC_UI_WORK_DIR`（既定は `~/Library/Caches/ui-snapshot`）の下に置く。
+3. 写しの Package.swift に、テストのターゲット `UISnapshotTests` を足す。
+4. セットに `patch.py` があれば、写しのパッケージのフォルダを渡して走らせる。
+5. セットの `SnapshotTests.swift` と、名前を書く `SnapshotIndex.swift` を入れる。PNG は出力先の `.rendering` に描く。
+6. シミュレーターで、そのテストだけを動かす。ビルドの成果物は、写しの `DerivedData` に置く。PNG にする処理が `No IDATs written` で落ちた時だけ、1 回描き直す。
+7. テストが通れば、出力先の古い PNG と `index.jsonl` を描いたものに入れ替え、PNG の一覧を出す。通らなければ、前の PNG は残し、`NG` の行にログの場所を出して止まる。xcodebuild の全ログは、写しの `.build/ui-snapshot.log` に残す。
+8. `CC_UI_CHECK_ZONE` にタイムゾーンの名前があれば、そのタイムゾーンでもう一度描いて比べる。変わった PNG があれば、名前を `NG` の行に出して止まる。
 
-元のパッケージのファイルは書き換えない。写しのビルドの成果物は次の回に使い回す。写しの横の `.origin` に元のフォルダを書き、pr-prune はそれで消す写しを選ぶ。
+元のパッケージのファイルは書き換えない。写しのビルドの成果物は次の回に使い回す。
+
+### 写しの掃除
+
+写しは、元のフォルダごとに 1 つ出来る。ビルドの成果物を中に持つので、1 つが数 GB になる。写しの横の `.origin` に元のフォルダを書き、描くたびに日時を新しくする。
+
+描く前に、ほかの写しのうち次のものを、中の成果物ごと消す。
+
+| 写し | 消す時 |
+| --- | --- |
+| 元のフォルダがもう無い | いつも |
+| 元のフォルダがある | `CC_UI_KEEP_DAYS`（既定は 7）日を超えて描いていない時 |
+| 元のフォルダが、外れている外付けのボリュームにある | 同じ日数を超えて描いていない時 |
+| 描いている途中（`.lock` がある） | 消さない |
+
+pr-prune も、同じ `.origin` で消す写しを選ぶ。
 
 ## セット
 

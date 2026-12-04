@@ -23,18 +23,48 @@ fi
 
 device=${CC_UI_DEVICE:-$("$skill/scripts/find-simulator.sh" || true)}
 [[ -n $device ]] || { echo "NG iPhone のシミュレーターが無い。CC_UI_DEVICE に UDID を渡す"; exit 1; }
-scheme=$(cd "$package" && xcodebuild -list -json 2>/dev/null | jq -r '.workspace.schemes as $all | ([$all[] | select(endswith("-Package"))] + $all)[0] // empty') || scheme=""
-[[ -n $scheme ]] || { echo "NG パッケージのスキームが見つからない: $package"; exit 1; }
 
 root=$(git -C "$package" rev-parse --show-toplevel 2>/dev/null || true)
 [[ -n $root && $package/ == "$root"/* ]] || root=$package
 key=$(printf '%s' "$root" | shasum | cut -c1-12)
-copy="${CC_UI_WORK_DIR:-$HOME/Library/Caches/ui-snapshot}/$(basename "$root")-$key"
+base=${CC_UI_WORK_DIR:-$HOME/Library/Caches/ui-snapshot}
+keep=${CC_UI_KEEP_DAYS:-7}
+[[ $keep =~ ^[0-9]+$ ]] || keep=7
+copy="$base/$(basename "$root")-$key"
 work="$copy${package#"$root"}"
 tests="$work/Tests/UISnapshotTests"
 lock="$copy.lock"
 
-mkdir -p "$(dirname "$copy")"
+mounted() {
+    local volume
+    case $1 in
+        /Volumes/*)
+            volume=${1#/Volumes/}
+            [[ -d /Volumes/${volume%%/*} ]]
+            return
+            ;;
+    esac
+    return 0
+}
+
+prune_copies() {
+    local origin_file other origin
+
+    for origin_file in "$base"/*.origin; do
+        [[ -f $origin_file ]] || continue
+        other=${origin_file%.origin}
+        [[ $other != "$copy" ]] || continue
+        origin=$(<"$origin_file")
+        if [[ -e $origin ]] || ! mounted "$origin"; then
+            [[ -n $(find "$origin_file" -mtime +"$keep") ]] || continue
+        fi
+        mkdir "$other.lock" 2>/dev/null || continue
+        rm -rf "$other" "$origin_file" "$other.lock"
+    done
+}
+
+mkdir -p "$base"
+prune_copies
 if ! mkdir "$lock" 2>/dev/null; then
     holder=$(cat "$lock/pid" 2>/dev/null || true)
     if [[ -n $holder ]] && ! kill -0 "$holder" 2>/dev/null; then
@@ -48,6 +78,9 @@ echo $$ >"$lock/pid"
 mkdir -p "$copy"
 printf '%s\n' "$root" >"$copy.origin"
 rsync -a --delete --exclude .git --exclude .build --exclude DerivedData --filter=':- .gitignore' "$root/" "$copy/"
+
+scheme=$(cd "$work" && xcodebuild -list -json "-IDECustomDerivedDataLocation=$copy/DerivedData" 2>/dev/null | jq -r '.workspace.schemes as $all | ([$all[] | select(endswith("-Package"))] + $all)[0] // empty') || scheme=""
+[[ -n $scheme ]] || { echo "NG パッケージのスキームが見つからない: $package"; exit 1; }
 
 python3 -I "$skill/scripts/add-target.py" "$work/Package.swift" "$set_dir/targets.txt"
 [[ -f $set_dir/patch.py ]] && python3 -I "$set_dir/patch.py" "$work"
@@ -71,6 +104,7 @@ render() {
     env ${1:+TEST_RUNNER_TZ=$1} xcodebuild test \
         -scheme "$scheme" \
         -destination "id=$device" \
+        "-IDECustomDerivedDataLocation=$copy/DerivedData" \
         -collect-test-diagnostics never \
         -only-testing:UISnapshotTests >|"$log" 2>&1 || status=$?
 }

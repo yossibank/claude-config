@@ -69,4 +69,5 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | `CC_STORE_DESTINATION` | store-release | アーカイブの行き先。`upload`（既定）は送り、`export` は IPA を書き出し、`archive` はアーカイブだけを作る |
 | `CC_UI_CHECK_ZONE` | ui-snapshot | 描き直して比べるタイムゾーンの名前（`UTC` など）。描いた結果が、実行する日時とタイムゾーンで変わらないかを見る |
 | `CC_UI_DEVICE` | ui-snapshot | 描くシミュレーターの UDID |
+| `CC_UI_KEEP_DAYS` | ui-snapshot | 描いていない写しを残す日数。超えた写しは次に描く時に消し、既定は 7 |
 | `CC_UI_WORK_DIR` | ui-snapshot、disk-sweep.sh | 描く時の写しを置くフォルダ。既定は `~/Library/Caches/ui-snapshot` |
