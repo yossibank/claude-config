@@ -27,44 +27,12 @@ device=${CC_UI_DEVICE:-$("$skill/scripts/find-simulator.sh" || true)}
 root=$(git -C "$package" rev-parse --show-toplevel 2>/dev/null || true)
 [[ -n $root && $package/ == "$root"/* ]] || root=$package
 key=$(printf '%s' "$root" | shasum | cut -c1-12)
-base=${CC_UI_WORK_DIR:-$HOME/Library/Caches/ui-snapshot}
-keep=${CC_UI_KEEP_DAYS:-7}
-[[ $keep =~ ^[0-9]+$ ]] || keep=7
-copy="$base/$(basename "$root")-$key"
+copy="${CC_UI_WORK_DIR:-$HOME/Library/Caches/ui-snapshot}/$(basename "$root")-$key"
 work="$copy${package#"$root"}"
 tests="$work/Tests/UISnapshotTests"
 lock="$copy.lock"
 
-mounted() {
-    local volume
-    case $1 in
-        /Volumes/*)
-            volume=${1#/Volumes/}
-            [[ -d /Volumes/${volume%%/*} ]]
-            return
-            ;;
-    esac
-    return 0
-}
-
-prune_copies() {
-    local origin_file other origin
-
-    for origin_file in "$base"/*.origin; do
-        [[ -f $origin_file ]] || continue
-        other=${origin_file%.origin}
-        [[ $other != "$copy" ]] || continue
-        origin=$(<"$origin_file")
-        if [[ -e $origin ]] || ! mounted "$origin"; then
-            [[ -n $(find "$origin_file" -mtime +"$keep") ]] || continue
-        fi
-        mkdir "$other.lock" 2>/dev/null || continue
-        rm -rf "$other" "$origin_file" "$other.lock"
-    done
-}
-
-mkdir -p "$base"
-prune_copies
+mkdir -p "$(dirname "$copy")"
 if ! mkdir "$lock" 2>/dev/null; then
     holder=$(cat "$lock/pid" 2>/dev/null || true)
     if [[ -n $holder ]] && ! kill -0 "$holder" 2>/dev/null; then
