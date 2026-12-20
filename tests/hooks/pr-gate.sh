@@ -18,6 +18,7 @@ run pr-gate 0 "pr: 確認を通せば push を通す" "$(push "$app" 'git push -
 run pr-gate 0 "pr: 確認を通せば gh pr create を通す" "$(push "$app" 'gh pr create --title x')"
 STOP="どのリポジトリかを確かめられるように" run pr-gate 2 "pr: git -C の先が変数なら、確かめられないので止める" "$(push "$app" 'git -C "$W/$d" push')"
 STOP="どのリポジトリかを確かめられるように" run pr-gate 2 "pr: cd の先が変数なら、確かめられないので止める" "$(push "$app" 'cd "$WT" && git push')"
+STOP="どのリポジトリかを確かめられるように" run pr-gate 2 "pr: cd - の先は、確かめられないので止める" "$(push "$app" 'cd - && git push')"
 STOP="どのリポジトリかを確かめられるように" run pr-gate 2 "pr: git -C の先がコマンド置換なら止める" "$(push "$work" 'git -C $(pwd) push origin main')"
 run pr-gate 0 "pr: 本文のコマンド置換では止めない" "$(push "$app" 'gh pr create --body "$(cat body.txt)"')"
 git init -q "$work/other"

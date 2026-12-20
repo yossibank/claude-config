@@ -108,6 +108,24 @@ fix_case() {
 }
 
 rm -f "$base/.claude/swift-layout-baseline.txt"
+
+broken=$'struct Foo {\n    let a: Int\n    func bar() {\n        let x = 1\n        if x == { }\n    }\n}'
+printf '%s\n' "$broken" >"$base/Sources/Case.swift"
+bash "$hooks" swift-layout-check --fix "$base/Sources/Case.swift" </dev/null >/dev/null 2>&1
+match "--fix: 構文エラーのあるファイルは直さない" "$(<"$base/Sources/Case.swift")" "$broken"
+out=$(bash "$hooks" swift-layout-check "$base/Sources/Case.swift" </dev/null 2>&1)
+match "構文エラーのあるファイルは検査を飛ばす" "$?" "0"
+
+printf 'enum Case {\r\n    static func a() {\r\n        b()\r\n        let c = 1\r\n        d(c)\r\n        e()\r\n    }\r\n}\r\n' >"$base/Sources/Case.swift"
+bash "$hooks" swift-layout-check --fix "$base/Sources/Case.swift" </dev/null >/dev/null 2>&1
+check "--fix: CRLF のファイルは、CRLF のまま直す" bash -c '! grep -q $'"'"'[^\r]$'"'"' "$1"' _ "$base/Sources/Case.swift"
+check "--fix: CRLF のファイルにも空行を足す" grep -qx $'\r' "$base/Sources/Case.swift"
+
+printf 'struct Case {}\n' >"$base/Sources/Case.swift"
+chmod 000 "$base/Sources/Case.swift"
+bash "$hooks" swift-layout-check --fix "$base/Sources/Case.swift" </dev/null >/dev/null 2>&1
+match "--fix: 読めないファイルは失敗として返す" "$?" "2"
+chmod 644 "$base/Sources/Case.swift"
 fix_case "要らない空行を消す" $'enum Case {\n    static func a() {\n        b()\n\n        c()\n    }\n}' $'        b()\n        c()'
 fix_case "要る空行を足す" $'enum Case {\n    static func a() {\n        let b = 1\n        c(b)\n        d()\n        e()\n    }\n}' $'        let b = 1\n\n        c(b)'
 fix_case "型の宣言と関数の混ざった extension を分ける" $'struct Case {}\n\nextension Case {\n    struct Row {}\n\n    func a() {}\n}' $'extension Case {\n    func a() {}\n}'

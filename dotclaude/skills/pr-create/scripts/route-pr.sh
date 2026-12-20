@@ -9,6 +9,7 @@ use_repo "$1"
 base=$2
 title=$3
 body=$4
+[[ -f $body ]] || { echo "NG 本文のファイルが無い: $body"; exit 1; }
 branch=$(git -C "$repo" branch --show-current)
 [[ -n $branch ]] || { echo "NG ブランチが無い（detached HEAD）。ブランチに切り替えてから出す"; exit 1; }
 

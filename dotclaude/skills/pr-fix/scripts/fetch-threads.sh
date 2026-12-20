@@ -56,7 +56,7 @@ query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
   }
 }' -q '
 .data.repository.pullRequest.reviews.nodes[] | select((.body // "") != "")
-| "REVIEW \(.state) @\(.author.login): \(.body | split("\n")[0]) \(.url)"
+| "REVIEW \(.state) @\(.author.login // "-"): \(.body | split("\n")[0]) \(.url)"
 ' || {
     echo "NG gh api graphql が通らない（REVIEW）"
     exit 1
@@ -74,7 +74,7 @@ query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
   }
 }' -q '
 .data.repository.pullRequest.comments.nodes[]
-| "COMMENT @\(.author.login): \((.body // "") | split("\n")[0]) \(.url)"
+| "COMMENT @\(.author.login // "-"): \((.body // "") | split("\n")[0]) \(.url)"
 ' || {
     echo "NG gh api graphql が通らない（COMMENT）"
     exit 1

@@ -3,6 +3,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
+import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtDestructuringDeclaration;
@@ -11,6 +12,7 @@ import org.jetbrains.kotlin.psi.KtForExpression;
 import org.jetbrains.kotlin.psi.KtIfExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtProperty;
+import org.jetbrains.kotlin.psi.KtReturnExpression;
 import org.jetbrains.kotlin.psi.KtWhenExpression;
 
 /** K9。Composable の本体の段の順。 */
@@ -97,7 +99,8 @@ final class LayoutComposable {
         boolean isControl = statement instanceof KtIfExpression
             || statement instanceof KtWhenExpression
             || statement instanceof KtForExpression;
-        boolean hasExit = statement.getText().contains("return") || statement.getText().contains("Effect");
+        boolean hasExit = PsiTreeUtil.findChildOfType(statement, KtReturnExpression.class) != null
+            || statement.getText().contains("Effect");
 
         return isControl && !hasExit ? VIEW : 0;
     }

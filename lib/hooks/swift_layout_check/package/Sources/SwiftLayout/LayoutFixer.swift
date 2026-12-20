@@ -8,15 +8,19 @@ enum LayoutFixer {
     static func fix(
         path: String,
         names: LayoutNames
-    ) {
-        guard let original = try? String(contentsOfFile: path, encoding: .utf8) else {
-            return
-        }
-
+    ) throws {
+        let raw = try String(contentsOfFile: path, encoding: .utf8)
+        let original = raw.replacingOccurrences(of: "\r\n", with: "\n")
         var text = original
 
         for _ in 0..<maxPasses {
-            let next = pass(LayoutSource(path: path, text: text), names: names)
+            let source = LayoutSource(path: path, text: text)
+
+            guard !source.hasError else {
+                break
+            }
+
+            let next = pass(source, names: names)
 
             guard next != text else {
                 break
@@ -26,7 +30,8 @@ enum LayoutFixer {
         }
 
         if text != original {
-            try? text.write(toFile: path, atomically: true, encoding: .utf8)
+            let output = raw.contains("\r\n") ? text.replacingOccurrences(of: "\n", with: "\r\n") : text
+            try output.write(toFile: path, atomically: true, encoding: .utf8)
         }
     }
 

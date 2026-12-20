@@ -64,5 +64,7 @@ fake_command axe "echo 'Error: Timed out creating the simulator remote automatio
 expect "Timed out creating the simulator remote automation session" "wait-simulator: 待っても読めなければ、axe の最後の行を NG に入れる" bash "$ready" udid 1
 fake_command xcrun '[[ $2 == bootstatus ]] && exit 1; exit 0'
 expect "NG 起動を待てなかった" "wait-simulator: 起動を待てなければ NG" bash "$ready" udid 5
+fake_command xcrun '[[ $2 == bootstatus ]] && exec sleep 30; exit 0'
+expect "NG 起動を 1 秒待ったが終わらない" "wait-simulator: 起動が終わらなければ、待つ秒数で NG" bash "$ready" udid 1
 
 finish

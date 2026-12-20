@@ -59,12 +59,20 @@ if git -C "$repo" rev-parse -q --verify "refs/heads/$branch" >/dev/null; then
 fi
 
 errors=$(git -C "$repo" fetch -q --prune origin 2>&1) || fail "fetch --prune が通らない（$(tail -n 1 <<< "$errors")）"
-remote=$(git -C "$repo" ls-remote origin "refs/heads/$branch") && { [[ -z $remote ]] && left="なし" || left="残っている"; } || left="確かめられなかった"
+if ! remote=$(git -C "$repo" ls-remote origin "refs/heads/$branch"); then
+    left="確かめられなかった"
+elif [[ -z $remote ]]; then
+    left="なし"
+else
+    left="残っている"
+fi
 echo "OK $name: $(git -C "$repo" rev-parse --short HEAD) | 手元の $main は origin と一致 | GitHub 上のブランチ: $left"
-"$(dirname "$0")/../../../../bin/disk-sweep.sh" run --repo "$repo" || echo "NG 掃除: disk-sweep.sh が途中で止まった"
+swept=0
+"$(dirname "$0")/../../../../bin/disk-sweep.sh" run --repo "$repo" || { echo "NG 掃除: disk-sweep.sh が途中で止まった"; swept=1; }
 base_ref=${base_ref:-$main}
 if [[ -n $tip ]] && git -C "$repo" cat-file -e "$tip^{commit}" 2>/dev/null \
     && git -C "$repo" rev-parse -q --verify "origin/$base_ref" >/dev/null \
     && ! git -C "$repo" merge-base --is-ancestor "$tip" "origin/$base_ref"; then
     "$(dirname "$0")/replace-base.sh" "$repo" "$tip" "$base_ref" "$main" || exit 1
 fi
+exit "$swept"

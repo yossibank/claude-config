@@ -30,10 +30,12 @@ case "$1 $2" in
         elif [[ $* == *"reviews(first: 100"* ]]; then
             emit "{\"data\": {\"repository\": {\"pullRequest\": {\"reviews\": {\"nodes\": [
               {\"author\": {\"login\": \"reviewer\"}, \"state\": \"COMMENTED\", \"body\": \"全体\", \"url\": \"https://r/1\"},
+              {\"author\": null, \"state\": \"COMMENTED\", \"body\": \"消えた人\", \"url\": \"https://r/3\"},
               {\"author\": {\"login\": \"bot\"}, \"state\": \"APPROVED\", \"body\": \"\", \"url\": \"https://r/2\"}]}}}}}"
         elif [[ $* == *"comments(first: 100"* ]]; then
             emit "{\"data\": {\"repository\": {\"pullRequest\": {\"comments\": {\"nodes\": [
-              {\"author\": {\"login\": \"someone\"}, \"body\": \"質問\", \"url\": \"https://c/1\"}]}}}}}"
+              {\"author\": {\"login\": \"someone\"}, \"body\": \"質問\", \"url\": \"https://c/1\"},
+              {\"author\": null, \"body\": \"消えた人の質問\", \"url\": \"https://c/2\"}]}}}}}"
         fi ;;
 esac'
 
@@ -43,6 +45,8 @@ check "fetch-threads: 終了コード 0 で終わる" test $? -eq 0
 for want in "ACCESS write" "CI NG build https://ci.example.com/1" "THREAD T1 a.swift:3 @reviewer: 直す" "REVIEW COMMENTED @reviewer: 全体 https://r/1" "COMMENT @someone: 質問 https://c/1"; do
     check "fetch-threads: ${want} を出す" grep -qF "$want" <<<"$out"
 done
+check "fetch-threads: 削除済みのユーザーのレビューは @- にする" grep -qF "REVIEW COMMENTED @-: 消えた人" <<<"$out"
+check "fetch-threads: 削除済みのユーザーのコメントは @- にする" grep -qF "COMMENT @-: 消えた人の質問" <<<"$out"
 check "fetch-threads: 解決済みのスレッドは出さない" test -z "$(grep T2 <<<"$out")"
 check "fetch-threads: 本文のないレビューは出さない" test -z "$(grep APPROVED <<<"$out")"
 check "fetch-threads: 通った確認は出さない" test -z "$(grep lint <<<"$out")"

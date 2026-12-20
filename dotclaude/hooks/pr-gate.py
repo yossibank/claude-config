@@ -106,7 +106,7 @@ def closing(command, start):
 def resolve(base, path):
     home = os.path.expanduser("~")
     path = os.path.expanduser(path).replace("${HOME}", home).replace("$HOME", home)
-    if "$" in path or "`" in path:
+    if "$" in path or "`" in path or path == "-":
         return UNRESOLVED
     if os.path.isabs(path):
         return path

@@ -53,10 +53,10 @@ mkdir -p "$work/silent/dotclaude/skills" "$work/silent/lib"
 cp -R "$root/dotclaude/skills/pr-create" "$work/silent/dotclaude/skills/"
 cp -R "$root/lib/." "$work/silent/lib/"
 printf '#!/bin/bash\nexit 1\n' >"$work/silent/dotclaude/skills/pr-create/scripts/run-check.sh"
-expect "NG run-check.sh --status が失敗した" "write-body: run-check.sh が NG を出さずに落ちても NG を出す" bash "$work/silent/dotclaude/skills/pr-create/scripts/write-body.sh" "$repo" origin/main
-expect "確認が無い" "write-body: 確認が無ければ本文を作らない" bash "$scripts/write-body.sh" "$repo" origin/main
 echo b >"$repo/a|b.md"
 echo b >"$repo/日本語.md"
+expect "NG run-check.sh --status が失敗した" "write-body: run-check.sh が NG を出さずに落ちても NG を出す" bash "$work/silent/dotclaude/skills/pr-create/scripts/write-body.sh" "$repo" origin/main
+expect "確認が無い" "write-body: 確認が無ければ本文を作らない" bash "$scripts/write-body.sh" "$repo" origin/main
 bash "$scripts/run-check.sh" "$repo" true true >/dev/null
 expect OK "write-body: 確認が通れば本文を作る" bash "$scripts/write-body.sh" "$repo" origin/main "画面"
 pr_body=$(git_file "$repo" pr-body.txt)
@@ -65,6 +65,8 @@ check "write-body: 差分の重さを、色と行数とレビューで出す" gr
 check "write-body: 未検証の項目に ⬜ を付ける" grep -qF '| 画面 | ⬜ 未検証 |' "$pr_body"
 check "write-body: 変えたファイルを表の行にし、| を逃がす" grep -qF '| `a\|b.md` | |' "$pr_body"
 check "write-body: 日本語の名前のファイルを、引用符と 8 進の表記にせずに出す" grep -qF '| `日本語.md` | |' "$pr_body"
+printf 'make verify\n' >"$(git_file "$repo" pr-required)"
+expect OK "write-body: 古い要る確認の記録は、差分を分けてから見る" bash "$scripts/write-body.sh" "$repo" origin/main "画面"
 echo c >>"$repo/a.md"
 expect "確認の後に変更がある" "write-body: 確認の後に変えたら止まる" bash "$scripts/write-body.sh" "$repo" origin/main
 git -C "$repo" checkout -q -- a.md
@@ -130,6 +132,7 @@ out=$(bash "$route" "$repo" main title "$work/body.txt")
 check "route-pr: 書き込める時は gh で作る" test "$out" == gh
 out=$(GH_PERMISSION=READ bash "$route" "$repo" main title "$work/body.txt")
 check "route-pr: 読むだけの時は compare の URL を出す" test "$out" == "compare https://github.com/o/n/compare/main...main?expand=1&title=title&body=body%0A"
+expect "NG 本文のファイルが無い" "route-pr: 本文のファイルが無ければ NG" bash "$route" "$repo" main title "$work/none.txt"
 git -C "$repo" checkout -q --detach
 expect "detached HEAD" "route-pr: ブランチが無ければ NG" bash "$route" "$repo" main title "$work/body.txt"
 git -C "$repo" checkout -q -

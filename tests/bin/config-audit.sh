@@ -397,6 +397,12 @@ d=$(copy agent-tools-notebook-edit)
 replace "$d/dotclaude/agents/reviewer.md" 'tools: Read, Grep, Glob, Bash' 'tools: Read, Grep, Glob, Bash, NotebookEdit'
 expect_audit "$d" "書き換えないエージェントは tools を書き" "書き換えないエージェントが NotebookEdit を持つ"
 
+d=$(copy agent-tools-list)
+replace "$d/dotclaude/agents/reviewer.md" 'tools: Read, Grep, Glob, Bash' 'tools:
+  - Read
+  - Write'
+expect_audit "$d" "書き換えないエージェントは tools を書き" "tools を配列で書いて Write を持つ書き換えないエージェント"
+
 d=$(copy claude-template-ok)
 replace "$d/dotclaude/skills/app-init/templates/ios-app/CLAUDE.md" '## 構成
 ' '## コードの書き方

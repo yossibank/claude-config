@@ -27,6 +27,7 @@ comment_case 2 "Kotlin の行のコメントで止める" a/A.kt $'val a = 1\n//
 comment_case 2 "Kotlin の囲みのコメントで止める" a/B.kt $'/** 説明 */\nclass B'
 comment_case 2 "Gradle の Kotlin のコメントで止める" a/build.gradle.kts $'// 説明\nplugins {}'
 comment_case 0 "Kotlin の文字列の中の // は通す" a/C.kt 'val url = "https://example.com"'
+comment_case 0 "Kotlin の文字列の式の中の // と /* は、コメントと見ない" a/E.kt $'val a = "${b // c}"\nval d = "${e /* f */}"'
 comment_case 0 "ktlint への指定は通す" a/D.kt $'// ktlint-disable no-wildcard-imports\nimport a.*'
 
 comment_case 2 "シェルの行のコメントで止める" a/a.sh $'#!/bin/bash\n# 説明\necho a'

@@ -141,7 +141,11 @@ def feedback_memories(projects):
     names = repo_names()
     memories = []
     for path in sorted(glob.glob(os.path.join(projects, "*", "memory", "*.md"))):
-        fields = front_matter(Path(path).read_text(encoding="utf-8", errors="ignore").split("\n")) or {}
+        try:
+            lines = Path(path).read_text(encoding="utf-8", errors="ignore").split("\n")
+        except OSError:
+            continue
+        fields = front_matter(lines) or {}
         if fields.get("type") != "feedback":
             continue
         project = os.path.basename(os.path.dirname(os.path.dirname(path)))

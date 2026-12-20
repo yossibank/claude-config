@@ -13,6 +13,11 @@ run ctx-limit-read 0 "ctx: 壊れた入力では止めない" "not json"
 cp "$work/big.md" "$work/big.JSONL"
 run ctx-limit-read 2 "ctx: 会話の記録も、拡張子の大文字と小文字を問わず止める" "$(file_call "$work/big.JSONL")"
 
+for extension in kts toml jq; do
+    cp "$work/big.md" "$work/big.$extension"
+    run ctx-limit-read 2 "ctx: .${extension} も範囲なしで読むと止める" "$(file_call "$work/big.$extension")"
+done
+
 head -c 30000 /dev/zero | tr '\0' a >"$work/limit.md"
 run ctx-limit-read 0 "ctx: 30_000 バイトちょうどは通す" "$(file_call "$work/limit.md")"
 head -c 30001 /dev/zero | tr '\0' a >"$work/over.md"

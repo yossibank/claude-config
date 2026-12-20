@@ -3,6 +3,7 @@ import re
 
 from bin.config_audit.files import fields_of, headings, read, tracked
 from hook_io import EDIT_TOOLS
+from md_blocks import front_matter_end
 
 WRITE_TOOLS = re.compile(rf"\b(?:{'|'.join(EDIT_TOOLS)})\b")
 
@@ -18,8 +19,12 @@ def check_agents():
         found = headings(path)
         if not found or found[-1][1] != "返す形":
             yield path, found[-1][0] if found else 1, "agents の最後の ## は「返す形」にする"
-        body = read(path).split("\n---\n", 1)[-1]
+        lines = read(path).split("\n")
+        end = front_matter_end(lines)
+        body = "\n".join(lines[end + 1 :] if end is not None else lines)
         tools = fields.get("tools")
+        if isinstance(tools, list):
+            tools = ", ".join(tools)
         if "書き換えない" in body and (tools is None or WRITE_TOOLS.search(tools)):
             yield path, 1, f"書き換えないエージェントは tools を書き、{'・'.join(EDIT_TOOLS)} を入れない"
 

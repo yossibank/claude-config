@@ -64,6 +64,13 @@ if [[ ! -f $installed ]]; then
     echo '[]' >|"$installed"
 fi
 
+for file in "$settings" "$installed"; do
+    jq empty "$file" 2>/dev/null || {
+        echo "NG $file を JSON として読めない"
+        exit 1
+    }
+done
+
 jq -s -f "$root/lib/bin/config_install/settings.jq" "$settings" "$dotclaude/settings.json" "$installed" >|"$settings.tmp"
 mv -f "$settings.tmp" "$settings.new"
 jq '.permissions.allow' "$dotclaude/settings.json" >|"$installed.new"

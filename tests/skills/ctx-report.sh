@@ -76,4 +76,14 @@ mkdir -p "$nulls/p/"
 out=$(CC_PROJECTS_DIR="$nulls" python3 -I "$count" 2026-09)
 check "count-tokens: message や usage の数が null でも数える" grep -q '^会話は 1 件' <<<"$out"
 
+badtime="$work/badtime"
+mkdir -p "$badtime/p/"
+{
+    echo '{"type":"user","timestamp":"2026-09-20T01:00:00.000Z"}'
+    usage b1 '{"input_tokens":1000}' 壊れた
+    usage b2 '{"input_tokens":10000}' 2026-09-20T02:00:00.000Z
+} >"$badtime/p/s.jsonl"
+out=$(CC_PROJECTS_DIR="$badtime" python3 -I "$count" 2026-09 2>&1)
+check "count-tokens: 時刻が不正な行は飛ばして、ほかを数える" grep -q '^会話は 1 件' <<<"$out"
+
 finish

@@ -55,9 +55,9 @@ GitHub 上のブランチは消さない。残っているかを `ls-remote` で
 
 ## 掃除
 
-prune-merged.sh は最後に `disk-sweep.sh run --repo <リポジトリ>` を呼ぶ。launchd も毎週月曜 10 時に、`--repo` 無しで走らせる。対象は、リポジトリを問わない。
+prune-merged.sh は最後に `disk-sweep.sh run --repo <リポジトリ>` を呼ぶ。`--repo` を渡すと `.build` だけを消し、空きが少ない時だけ下の表の全体の掃除も走らせる。launchd は毎週月曜 10 時に `--repo` 無しで走らせ、全部を消す。
 
-| 対象 | いつも消すもの | 空きが `CC_DISK_MIN_FREE_GB`（既定は 20 GB）を切った時に足すもの |
+| 対象 | 全体の掃除で消すもの | 空きが `CC_DISK_MIN_FREE_GB`（既定は 20 GB）を切った時に足すもの |
 | --- | --- | --- |
 | DerivedData | ワークスペースがもう無いもの | 本体のリポジトリの分 |
 | ui-snapshot の写し | 元のフォルダがもう無いもの。`.origin` の無い古い形のもの | 本体のリポジトリの分 |

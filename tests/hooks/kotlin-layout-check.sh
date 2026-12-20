@@ -70,6 +70,7 @@ layout_case 0 "K8: 全部の分岐が 1 行の when の表は、長くても通�
 
 layout_case 2 "K9: 組み立ての後に効果を置けば止める" $'@Composable\nfun Case() {\n    Text("a")\n\n    LaunchedEffect(Unit) {\n        load()\n    }\n}' "Case.kt:5: K9: Composable の本体は、持つ val・派生の val・効果・組み立ての順に並べる。「効果」は「組み立て」より前に置く"
 layout_case 2 "K9: 派生の val の後に remember の val を置けば止める" $'@Composable\nfun Case(a: Int) {\n    val b = a + 1\n    val c = remember { 1 }\n\n    Text("$b$c")\n}' "Case.kt:4: K9: Composable の本体は、持つ val・派生の val・効果・組み立ての順に並べる。「持つ val」は「派生の val」より前に置く"
+layout_case 2 "K9: returnValue という名前を含む if も、組み立てとして順を見る" $'@Composable\nfun Case(returnValue: Boolean) {\n    if (returnValue) {\n        Text("a")\n    }\n\n    LaunchedEffect(Unit) {\n        load()\n    }\n}' "Case.kt:7: K9:"
 layout_case 0 "K9: 持つ val・派生の val・効果・組み立ての順なら通る" $'@Composable\nfun Case(a: Int) {\n    val c = remember { 1 }\n    val b = a + c\n\n    LaunchedEffect(Unit) {\n        load()\n    }\n\n    Text("$b")\n}'
 
 hook_case kotlin-layout-check 0 "test のフォルダの下は見ない" "$work/src/test/Case.kt" $'class Case {\n    fun a() = 1\n\n    val b = 2\n}'

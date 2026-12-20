@@ -31,10 +31,12 @@ build:
 	set -o pipefail; $(XCODEBUILD) $(ANY_SIMULATOR) build $(BEAUTIFY)
 
 test-build:
+	@case "$(SIMULATOR)" in NG*) echo "$(SIMULATOR)"; exit 1 ;; esac
 	@test -n "$(SIMULATOR)" || { echo "NG iPhone のシミュレーターが無い。SIMULATOR に UDID を渡す"; exit 1; }
 	set -o pipefail; $(XCODEBUILD) -testPlan __App__ $(ON_SIMULATOR) build-for-testing $(BEAUTIFY)
 
 test:
+	@case "$(SIMULATOR)" in NG*) echo "$(SIMULATOR)"; exit 1 ;; esac
 	@test -n "$(SIMULATOR)" || { echo "NG iPhone のシミュレーターが無い。SIMULATOR に UDID を渡す"; exit 1; }
 	@mkdir -p .build
 	set -o pipefail; $(XCODEBUILD) -testPlan __App__ $(ON_SIMULATOR) -collect-test-diagnostics never test 2>&1 $(BEAUTIFY) | tee .build/test.log
