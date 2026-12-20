@@ -19,6 +19,10 @@ run reply-require-japanese 0 "ja: 識別子や英語の名前が混ざっても�
 run reply-require-japanese 0 "ja: コードのブロックとインラインのコードは数えない" \
     "$(reply $'直しました。\n```swift\nlet value = try await source.start(hints: hints) { event in receive(event) }\n```\n`git push -u origin feat/voice-entry` で出します。')"
 run reply-require-japanese 0 "ja: 短い英語は通す" "$(reply "Done.")"
+run reply-require-japanese 0 "ja: 英単語が 7 語なら通す（上限の 1 つ手前）" "$(reply "alpha beta gamma delta epsilon zeta eta")"
+run reply-require-japanese 2 "ja: 英単語が 8 語ちょうどなら止める" "$(reply "alpha beta gamma delta epsilon zeta eta theta")"
+run reply-require-japanese 0 "ja: 日本語の字と英単語が同じ数なら通す" "$(reply "alpha beta gamma delta epsilon zeta eta theta あいうえおかきく")"
+run reply-require-japanese 2 "ja: 日本語の字が英単語より 1 つ少なければ止める" "$(reply "alpha beta gamma delta epsilon zeta eta theta あいうえおかき")"
 run reply-require-japanese 0 "ja: 止めた後の 2 回目は通す" \
     "$(jq -nc --arg text "$english" '{last_assistant_message: $text, stop_hook_active: true}')"
 run reply-require-japanese 0 "ja: 壊れた入力では止めない" "not json"

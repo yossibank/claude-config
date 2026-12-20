@@ -100,7 +100,6 @@ match "check-privacy: 途中で切れた XML の申告のファイルも stdout 
 
 pages="$root/dotclaude/skills/store-release/scripts/create-custom-pages.py"
 offline
-unset ASC_ISSUER_ID ASC_KEY_ID ASC_KEY_PATH ASC_VENDOR_NUMBER
 
 repo="$work/pages"
 mkdir -p "$repo/store/shots"

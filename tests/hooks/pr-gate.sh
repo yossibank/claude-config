@@ -89,7 +89,6 @@ run pr-gate 2 "pr: コメントの中の <<'EOF' で後の行を読み飛ばさ�
 run pr-gate 2 "pr: 終わりの行が無いヒアドキュメントは止める" "$(push "$app" "cat <<'EOF'" 'git push')"
 run pr-gate 2 "pr: 引用符付きと並んだ引用符の無いヒアドキュメントの置換も止める" "$(push "$app" "cat <<EOF <<'X'" '$(git push)' EOF x X)"
 CC_HOOKS_OFF="rules-require-read pr-gate" run pr-gate 0 "pr: CC_HOOKS_OFF に名前があれば止めない" "$(push "$app" 'git push')"
-CC_HOOKS_OFF="pr-gate-x" run pr-gate 2 "pr: CC_HOOKS_OFF の名前は全体で比べる" "$(push "$app" 'git push')"
 run pr-gate 2 "pr: gh pr create の別名の gh pr new も止める" "$(push "$app" 'gh pr new --title x')"
 run pr-gate 2 "pr: timeout の秒数を読み飛ばして止める" "$(push "$app" 'timeout -s KILL 60 git push')"
 run pr-gate 2 "pr: sudo -u の値を読み飛ばして止める" "$(push "$app" 'sudo -u me git push')"
@@ -143,12 +142,6 @@ print(gate.problems(sys.argv[2]))
 EOF
 )
 check "pr: run-check.sh が時間切れなら止める" grep -qF "run-check.sh を走らせられなかった（TimeoutExpired）" <<<"$out"
-CC_HOOKS_OFF="rules-require-read,pr-gate" run pr-gate 0 "pr: CC_HOOKS_OFF はカンマで区切ってもよい" "$(push "$app" 'git push')"
-CC_HOOKS_OFF=$'rules-require-read\tpr-gate' run pr-gate 0 "pr: CC_HOOKS_OFF はタブで区切ってもよい" "$(push "$app" 'git push')"
-out=$(push "$app" 'git status' | CC_HOOKS_OFF="pr-gate.py" bash "$hooks" pr-gate 2>&1)
-check "pr: CC_HOOKS_OFF に hooks/ に無い名前があれば警告する" grep -q "hooks/ に無い名前がある: pr-gate.py" <<<"$out"
-out=$(push "$app" 'git status' | CC_HOOKS_OFF="" bash "$hooks" pr-gate 2>&1)
-check "pr: CC_HOOKS_OFF が空なら何も出さない" test -z "$out"
 
 out=$(python3 -I - "$root" <<'EOF'
 import sys

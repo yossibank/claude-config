@@ -6,7 +6,6 @@ source "$(dirname "$0")/../support/http_fake.sh"
 
 scripts="$root/dotclaude/skills/store-report/scripts"
 offline
-unset ASC_ISSUER_ID ASC_KEY_ID ASC_KEY_PATH ASC_VENDOR_NUMBER
 
 read -r -d '' ANALYTICS_FAKE_PY <<'PY' || true
 import gzip

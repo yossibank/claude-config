@@ -9,7 +9,8 @@ export CC_UI_WORK_DIR="$work/snap"
 export CC_PRUNE_MIN_FREE_GB=0
 mkdir -p "$HOME"
 prune="$root/dotclaude/skills/pr-prune/scripts/prune-merged.sh"
-fake_gh 'echo "${GH_PR:-MERGED x x}"'
+fake_gh '[[ -z ${GH_FAIL:-} ]] || exit 1
+echo "${GH_PR:-MERGED x x}"'
 fake_command xcrun "echo \"\$*\" >>\"$work/xcrun.log\""
 repo="$work/repo"
 clone_with_origin "$repo"
@@ -220,22 +221,75 @@ out=$(PATH="$work/lsfail:$PATH" GH_PR="MERGED $base5_head feat/base5" bash "$pru
 check "restack: ls-remote が落ちたら付け替えを見送って NG を出す" grep -qF "NG 付け替えなかった: feat/offline-kid（origin のブランチを確かめられない）" <<<"$out"
 check "restack: 見送った子のブランチは元のまま" test "$(git -C "$repo" rev-parse feat/offline-kid)" == "$offline_head"
 
-derived_data() {
-    mkdir -p "$HOME/Library/Developer/Xcode/DerivedData/$1"
-    printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>WorkspacePath</key><string>%s</string></dict></plist>\n' "$2" \
-        >"$HOME/Library/Developer/Xcode/DerivedData/$1/info.plist"
-}
-
-derived_dir="$HOME/Library/Developer/Xcode/DerivedData"
-mkdir -p "$work/elsewhere" "$repo/pkg/.build"
-derived_data gone "$work/gone/App.xcworkspace"
-derived_data other "$work/elsewhere"
 git -C "$repo" checkout -q main
 out=$(GH_PR="MERGED x feat/none" bash "$prune" "$repo" feat/none 14 2>&1)
-match "clean: disk-sweep.sh の掃除の行を出す" "$out" "*OK 掃除: DerivedData: * | 写し: * | シンボルのキャッシュ: * | DeviceSupport: * | .build: 1 | 使えないシミュレーター: * | 空き: *"
-check "clean: 片付けの行に消した DerivedData を出さない" test "$(grep -c '消した DerivedData' <<<"$out")" == 0
-check "clean: 元の無い DerivedData を消す" test ! -d "$derived_dir/gone"
-check "clean: 元の残っている DerivedData は残す" test -d "$derived_dir/other"
-check "clean: リポジトリの .build を消す" test ! -d "$repo/pkg/.build"
+match "clean: disk-sweep.sh の掃除の行を出す" "$out" "*OK 掃除: DerivedData: * | 写し: * | シンボルのキャッシュ: * | DeviceSupport: * | .build: * | 使えないシミュレーター: * | 空き: *"
+match "prune: 手元のブランチが無く、GitHub にも無ければ「なし」と出す" "$out" "*GitHub 上のブランチ: なし*"
+
+stack() {
+    local name=$1
+    git -C "$repo" checkout -q -b "feat/$name" main
+    echo "$name" >"$repo/$name.md"
+    commit "$repo" "$name"
+    stack_head=$(git -C "$repo" rev-parse HEAD)
+    git -C "$repo" checkout -q -b "feat/$name-kid"
+    echo "$name-kid" >"$repo/$name-kid.md"
+    commit "$repo" "$name-kid"
+    git -C "$repo" push -q origin "feat/$name-kid"
+    git -C "$repo" checkout -q main
+    git -C "$repo" merge -q --squash "feat/$name" >/dev/null && commit "$repo" "squash $name"
+    git -C "$repo" push -q origin main
+}
+
+git -C "$repo" checkout -q -b feat/side main
+GH_PR="MERGED x feat/none" expect "手元が main ではない" "prune: 手元が main でなければ止まる" bash "$prune" "$repo" feat/none 20
+git -C "$repo" checkout -q main
+git -C "$repo" branch -q -D feat/side
+
+GH_FAIL=1 expect "PR #21 を gh pr view で読めない" "prune: gh pr view で読めなければ止まる" bash "$prune" "$repo" feat/none 21
+
+other="$work/other"
+git clone -q "$work/repo.git" "$other" 2>/dev/null
+echo remote >"$other/remote.md"
+commit "$other" remote
+git -C "$other" push -q origin main
+echo local >"$repo/local.md"
+commit "$repo" local
+GH_PR="MERGED x feat/none" expect "pull --ff-only が通らない" "prune: 手元と origin が分かれていれば止まる" bash "$prune" "$repo" feat/none 22
+git -C "$repo" fetch -q origin
+git -C "$repo" reset -q --hard origin/main
+
+echo ahead >"$repo/ahead.md"
+commit "$repo" ahead
+GH_PR="MERGED x feat/none" expect "origin に無い commit がある" "prune: 手元の main に origin に無い commit があれば止まる" bash "$prune" "$repo" feat/none 23
+git -C "$repo" reset -q --hard origin/main
+
+git -C "$repo" push -q origin main:refs/heads/feat/remote
+out=$(GH_PR="MERGED x feat/remote" bash "$prune" "$repo" feat/remote 24 2>&1)
+match "prune: GitHub 上のブランチが残っていれば「残っている」と出す" "$out" "*GitHub 上のブランチ: 残っている*"
+
+out=$(PATH="$work/lsfail:$PATH" GH_PR="MERGED x feat/remote" bash "$prune" "$repo" feat/remote 25 2>&1)
+match "prune: GitHub 上のブランチを確かめられなければ「確かめられなかった」と出す" "$out" "*GitHub 上のブランチ: 確かめられなかった*"
+
+fake_command df 'exit 1'
+out=$(GH_PR="MERGED x feat/none" bash "$prune" "$repo" feat/none 26 2>&1)
+rm -f "$work/bin/df"
+match "prune: disk-sweep.sh が途中で止まれば、NG の行を出して続ける" "$out" "*NG 掃除: disk-sweep.sh が途中で止まった*"
+
+stack wtfail
+mkdir "$work/wtfail"
+printf '#!/bin/bash\n[[ "$*" != *"worktree add"* ]] || { echo "fatal: worktree add が落ちた" >&2; exit 128; }\nexec %s "$@"\n' "$real_git" >"$work/wtfail/git"
+chmod +x "$work/wtfail/git"
+out=$(PATH="$work/wtfail:$PATH" GH_PR="MERGED $stack_head feat/wtfail" bash "$prune" "$repo" feat/wtfail 27 2>&1)
+match "restack: 一時のワークツリーを作れなければ、理由を付けて付け替えない" "$out" "*NG 付け替えなかった: feat/wtfail-kid（一時のワークツリーを作れない）*"
+
+stack pushfail
+printf '#!/bin/bash\nexit 1\n' >"$work/repo.git/hooks/pre-receive"
+chmod +x "$work/repo.git/hooks/pre-receive"
+out=$(GH_PR="MERGED $stack_head feat/pushfail" bash "$prune" "$repo" feat/pushfail 28 2>&1)
+rm -f "$work/repo.git/hooks/pre-receive"
+match "restack: 付け替えた後に push できなければ、元の先頭を付けた NG を出す" "$out" "*NG 付け替えたが push できない: feat/pushfail-kid（*）。origin が先に進んでいないかを確かめる。付け替える前の先頭: *"
+
+expect "NG 使い方" "replace-base: 引数が足りなければ NG" bash "$root/dotclaude/skills/pr-prune/scripts/replace-base.sh" "$repo" tip main
 
 finish

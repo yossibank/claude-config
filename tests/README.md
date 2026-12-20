@@ -6,6 +6,15 @@
 
 テストは、対象の種類のフォルダに置く。名前は、対象の拡張子を除いた名前と同じである。
 
+lib のテストは、専用のファイルを置かず、主な持ち主のテストに置く。
+
+| lib | 置き場所 |
+| --- | --- |
+| `git.py`・`git.sh` | [pr-gate.sh](hooks/pr-gate.sh) |
+| `hook_state`・`transcripts` | [rules-require-read.sh](hooks/rules-require-read.sh) |
+| `md_doc` | [docs-check.sh](hooks/docs-check.sh) |
+| `build_log.sh` | [store-release.sh](skills/store-release.sh) |
+
 ### フックのテスト
 
 | テスト | 確かめること |

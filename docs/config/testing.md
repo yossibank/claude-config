@@ -31,4 +31,7 @@ claude-config を変えたら、`make verify` を通す。
 | 道具 | `rsync` と `jq` が要る。code-screen と swift-layout-check のテストは、`swift` も要る |
 | Kotlin の道具 | kotlin-layout-check のテストは、`ktlint` と JDK も要る。JDK は `javac` を持つ Java 17 以上にする |
 | 上限 | 上限のあるものは、上限ちょうどが通るテストも置く |
+| lib のテスト | 専用のテストを置かず、主な持ち主のテストに置く。置き場所は [tests/README.md](../../tests/README.md) の表にある |
+| 分離 | テストは、本物の `HOME`・`~/Library/Caches`・`CC_*`・`ASC_*` に触れない。`assert.sh` が `CC_*` と `ASC_*` を消し、`LC_ALL=C`・`TZ=UTC` に固定する |
+| 写し | config-audit のテストは、追跡中のファイル（`git ls-files -c`）の写しを検査する。新しいファイルは `git add` してから走らせる |
 | 一覧 | テストと共通の処理の一覧は、[tests/README.md](../../tests/README.md) にある。テストを足したら、その表に行を足す |

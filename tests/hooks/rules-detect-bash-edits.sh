@@ -83,8 +83,8 @@ else
 fi
 rm -f "$app/docs/tool.md"
 
-run rules-detect-bash-edits 0 "bash: 読むだけのコマンドは、前の状態を残さない" "$(bash_call t13 'ls docs | head -3')" pre
-check "bash: 読むだけのコマンドは git status を走らせず、状態のファイルを作らない" test ! -e "$TMPDIR/claude-bash-edits/b-t13"
+run rules-detect-bash-edits 0 "bash: 読むだけのコマンドは、前の状態を残さない" "$(bash_call t30 'ls docs | head -3')" pre
+check "bash: 読むだけのコマンドは git status を走らせず、状態のファイルを作らない" test ! -e "$TMPDIR/claude-bash-edits/b-t30"
 no_id() {
     jq -cn --arg cwd "$app" --arg command "$1" '{session_id: "n", cwd: $cwd, tool_input: {command: $command}}'
 }

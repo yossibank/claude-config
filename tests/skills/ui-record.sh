@@ -31,13 +31,13 @@ expect "NG 画像ができなかった: $work/none.png" "tile-frames: 何も書�
 expect "NG 使い方" "record-video: 引数が足りなければ NG" bash "$record" udid 1
 expect "NG 録画する秒数は 0 より大きい数にする" "record-video: 秒数が数でなければ NG" bash "$record" udid x "$work/rec/a.mp4"
 expect "NG 録画する秒数は 0 より大きい数にする" "record-video: 秒数が 0 なら NG" bash "$record" udid 0 "$work/rec/a.mp4"
-seconds=0.3
+seconds=1
 fake_command xcrun 'exit 1'
 expect "NG 録画が始まらなかった: udid" "record-video: simctl がすぐ終われば NG" bash "$record" udid 1 "$work/rec/a.mp4"
 fake_command xcrun "#!$(command -v python3)"'
 import signal, sys, time
-signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
 open(sys.argv[-1], "w").write("v")
+signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
 time.sleep(2)'
 match "record-video: 出力先のフォルダを作って録る" "$(bash "$record" udid "$seconds" "$work/rec/b.mp4")" "OK $work/rec/b.mp4"
 check "record-video: mp4 ができる" test -s "$work/rec/b.mp4"

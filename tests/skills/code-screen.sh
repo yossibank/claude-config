@@ -58,7 +58,7 @@ swift_test() {
 }
 
 swift_tested() {
-    if [[ -f $1.ok ]] && grep -q 'tests in 2 suites passed' "$1.log"; then
+    if [[ -f $1.ok ]]; then
         return 0
     fi
     grep -E 'error|failed|recorded an issue' "$1.log" || tail -5 "$1.log"

@@ -5,13 +5,10 @@ source "$(dirname "$0")/../support/assert.sh"
 source "$(dirname "$0")/../support/fixtures.sh"
 
 find_simulator="$root/dotclaude/skills/ui-snapshot/scripts/find-simulator.sh"
-fake_command xcrun "echo '{\"devices\":{\"rt\":[{\"name\":\"iPad Air\",\"udid\":\"PAD\"},{\"name\":\"iPhone 17\",\"udid\":\"PHONE\"}]}}'"
-check "find-simulator: 先頭の iPhone の UDID を出す" test "$("$find_simulator")" == PHONE
+fake_command xcrun "echo '{\"devices\":{\"old\":[{\"name\":\"iPad Air\",\"udid\":\"PAD\"},{\"name\":\"iPhone 15\",\"udid\":\"OLD\"}],\"new\":[{\"name\":\"iPhone 17\",\"udid\":\"NEW\"}]}}'"
+check "find-simulator: iPad を飛ばし、iPhone が複数あれば先頭を出す" test "$("$find_simulator")" == OLD
 fake_command xcrun "echo '{\"devices\":{\"rt\":[{\"name\":\"iPhone 17\",\"udid\":\"FIRST\"}]}}'"
 check "find-simulator: iPhone が 1 台だけならその UDID を出す" test "$("$find_simulator")" == FIRST
-fake_command xcrun "echo '{\"devices\":{\"old\":[{\"name\":\"iPhone 15\",\"udid\":\"OLD\"}],\"new\":[{\"name\":\"iPhone 17\",\"udid\":\"NEW\"}]}}'"
-check "find-simulator: iPhone が複数あれば先頭を出す" test "$("$find_simulator")" == OLD
-fake_command xcrun "echo '{\"devices\":{\"rt\":[{\"name\":\"iPad Air\",\"udid\":\"PAD\"},{\"name\":\"iPhone 17\",\"udid\":\"PHONE\"}]}}'"
 fake_command xcrun "echo '{\"devices\":{}}'"
 check "find-simulator: iPhone が無ければ何も出さない" test -z "$("$find_simulator")"
 check "find-simulator: app-init のひな形と中身が同じ" cmp -s "$find_simulator" "$root/dotclaude/skills/app-init/templates/ios-app/scripts/find-simulator.sh"
@@ -37,6 +34,7 @@ check "add-target: ほかのパッケージの製品を依存に足す" grep -q 
 printf 'let package = Package(name: "Bare")\n' >"$work/Bare.swift"
 expect "targets: [ が見つからない" "add-target: targets が無ければ NG" python3 -I "$add_target" "$work/Bare.swift" "$work/targets.txt"
 
+export CC_UI_WORK_DIR="$work/copies"
 render="$root/dotclaude/skills/ui-snapshot/scripts/render-snapshots.sh"
 package="$work/pkg"
 set_dir="$work/set"
@@ -70,7 +68,7 @@ exit 1"
 printf 'ignored/\n' >"$package/.gitignore"
 mkdir -p "$package/ignored"
 touch "$package/ignored/big"
-CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" /bin/bash "$render" "$package" "$set_dir" "$work/out" >/dev/null
+CC_UI_DEVICE=MINE /bin/bash "$render" "$package" "$set_dir" "$work/out" >/dev/null
 check "render-snapshots: macOS の bash でも出力先のパスを引用符なしで入れる" grep -qxF "let directory = \"$work/out/.rendering\"" "$work/written.swift"
 copy_dir=$(echo "$work"/copies/pkg-*/)
 copy_dir=${copy_dir%/}
@@ -87,7 +85,7 @@ check "render-snapshots: 終わったら .lock を消す" test -z "$(find "$work
 copy=$(echo "$work"/copies/pkg-*/)
 check "render-snapshots: 写しの横に元のフォルダを書く" test -s "${copy%/}.origin"
 mkdir "${copy%/}.lock"
-CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" expect "NG 同じリポジトリを描いている途中" "render-snapshots: 描いている途中なら NG" bash "$render" "$package" "$set_dir" "$work/out"
+CC_UI_DEVICE=MINE expect "NG 同じリポジトリを描いている途中" "render-snapshots: 描いている途中なら NG" bash "$render" "$package" "$set_dir" "$work/out"
 
 printf 'Co"re\nSnap:pk\\g\n' >"$work/escape.txt"
 printf 'let package = Package(\n    targets: [\n    ]\n)\n' >"$work/Escape.swift"
@@ -98,7 +96,7 @@ check "add-target: 製品とパッケージの名前も逃がす" grep -qF '.pro
 lock=$(echo "$work"/copies/pkg-*.lock)
 touch "$work/out/old.png"
 echo 999999 >"$lock/pid"
-CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" expect "NG テストが通らなかった（xcodebuild: 1、ログ: " "render-snapshots: 止まった実行のロックは外して、描き直す。失敗の NG にログの場所を出す" bash "$render" "$package" "$set_dir" "$work/out"
+CC_UI_DEVICE=MINE expect "NG テストが通らなかった（xcodebuild: 1、ログ: " "render-snapshots: 止まった実行のロックは外して、描き直す。失敗の NG にログの場所を出す" bash "$render" "$package" "$set_dir" "$work/out"
 check "render-snapshots: 描けなかった時は、前の PNG を消さない" test -e "$work/out/old.png"
 check "render-snapshots: 全ログを残す" test -f "${lock%.lock}/.build/ui-snapshot.log"
 
@@ -116,7 +114,7 @@ exit 0"
 rm -rf "$work/copies/"*.lock
 mkdir -p "$copy_dir/DerivedData"
 touch "$copy_dir/DerivedData/kept"
-out=$(CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" bash "$render" "$package" "$set_dir" "$work/out" 2>&1)
+out=$(CC_UI_DEVICE=MINE bash "$render" "$package" "$set_dir" "$work/out" 2>&1)
 check "render-snapshots: 描けたら PNG の一覧を OK 相当で出す" grep -qxF "$work/out/home-dark.png" <<<"$out"
 check "render-snapshots: 描けたら出力先へ PNG を移す" test -s "$work/out/home-light.png"
 check "render-snapshots: 描けたら前の PNG を入れ替える" test ! -e "$work/out/old.png"
@@ -132,7 +130,7 @@ if [[ \$1 == -list ]]; then
 fi
 exit 0"
 printf png >"$work/out/keep.png"
-CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" expect "NG PNG が描かれなかった" "render-snapshots: テストが通っても PNG が無ければ NG" bash "$render" "$package" "$set_dir" "$work/out"
+CC_UI_DEVICE=MINE expect "NG PNG が描かれなかった" "render-snapshots: テストが通っても PNG が無ければ NG" bash "$render" "$package" "$set_dir" "$work/out"
 check "render-snapshots: PNG が描かれなかった時は、前の PNG を消さない" test -s "$work/out/keep.png"
 
 fake_command xcodebuild "
@@ -146,7 +144,7 @@ dir=\$(sed -n 's/^let directory = \"\\(.*\\)\"\$/\\1/p' Tests/UISnapshotTests/Sn
 printf png >\"\$dir/home-light.png\"
 if [[ \$n -eq 0 ]]; then echo 'handle_write_error:112: No IDATs written into file'; exit 65; fi
 exit 0"
-out=$(CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" bash "$render" "$package" "$set_dir" "$work/out" 2>&1)
+out=$(CC_UI_DEVICE=MINE bash "$render" "$package" "$set_dir" "$work/out" 2>&1)
 check "render-snapshots: PNG を書けずに落ちたら、描き直して通す" grep -qxF "$work/out/home-light.png" <<<"$out"
 match "render-snapshots: 描き直すのは 1 回だけ" "$(cat "$work/xcb.count")" "2"
 
@@ -159,7 +157,7 @@ fi
 n=\$(cat '$work/xcb.count' 2>/dev/null || echo 0)
 echo \$((n + 1)) >'$work/xcb.count'
 exit 65"
-CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" expect "NG テストが通らなかった" "render-snapshots: ほかの理由で落ちたら描き直さない" bash "$render" "$package" "$set_dir" "$work/out"
+CC_UI_DEVICE=MINE expect "NG テストが通らなかった" "render-snapshots: ほかの理由で落ちたら描き直さない" bash "$render" "$package" "$set_dir" "$work/out"
 match "render-snapshots: ほかの理由では 1 回だけ走らせる" "$(cat "$work/xcb.count")" "1"
 
 fake_command xcodebuild "
@@ -172,14 +170,14 @@ echo \"\${TEST_RUNNER_TZ:-none}\" >>'$work/zones'
 printf png >\"\$dir/fixed.png\"
 printf '%s' \"\${ZONE_TEXT:-png}\${TEST_RUNNER_TZ:+\${ZONE_SUFFIX:-}}\" >\"\$dir/dated.png\"
 exit 0"
-out=$(CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" CC_UI_CHECK_ZONE=UTC bash "$render" "$package" "$set_dir" "$work/out" 2>&1)
+out=$(CC_UI_DEVICE=MINE CC_UI_CHECK_ZONE=UTC bash "$render" "$package" "$set_dir" "$work/out" 2>&1)
 check "render-snapshots: CC_UI_CHECK_ZONE があれば、同じ結果の時に OK を出す" grep -q "^OK UTC でも同じ結果" <<<"$out"
 match "render-snapshots: 1 回目はタイムゾーンを渡さず、2 回目だけ渡す" "$(tr '\n' ' ' <"$work/zones")" "none UTC "
 check "render-snapshots: 比べた後に途中の置き場を残さない" test ! -e "$work/out/.rendering"
-CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" CC_UI_CHECK_ZONE=UTC ZONE_SUFFIX=x expect "NG タイムゾーンを UTC に変えると、1 枚の結果が変わる" "render-snapshots: タイムゾーンで結果が変われば NG" bash "$render" "$package" "$set_dir" "$work/out"
-CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" CC_UI_CHECK_ZONE=UTC ZONE_SUFFIX=x expect "dated.png" "render-snapshots: 変わった PNG の名前を出す" bash "$render" "$package" "$set_dir" "$work/out"
+CC_UI_DEVICE=MINE CC_UI_CHECK_ZONE=UTC ZONE_SUFFIX=x expect "NG タイムゾーンを UTC に変えると、1 枚の結果が変わる" "render-snapshots: タイムゾーンで結果が変われば NG" bash "$render" "$package" "$set_dir" "$work/out"
+CC_UI_DEVICE=MINE CC_UI_CHECK_ZONE=UTC ZONE_SUFFIX=x expect "dated.png" "render-snapshots: 変わった PNG の名前を出す" bash "$render" "$package" "$set_dir" "$work/out"
 rm -f "$work/zones"
-CC_UI_DEVICE=MINE CC_UI_WORK_DIR="$work/copies" bash "$render" "$package" "$set_dir" "$work/out" >/dev/null 2>&1
+CC_UI_DEVICE=MINE bash "$render" "$package" "$set_dir" "$work/out" >/dev/null 2>&1
 match "render-snapshots: CC_UI_CHECK_ZONE が無ければ 1 回だけ描く" "$(tr '\n' ' ' <"$work/zones")" "none "
 
 finish
