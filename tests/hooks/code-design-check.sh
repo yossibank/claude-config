@@ -732,7 +732,7 @@ done
 example_check() {
     local dir=$1 label=$2 code=$3 file name hooks_for out status
     file=$(ls "$dir"/Example.*)
-    name=$(grep -m1 -oE '^(public |private )?(final )?(class|struct|extension|interface|enum) +[A-Za-z]+' "$file" | awk '{print $NF}')
+    name=$(grep -m1 -oE '^(@[A-Za-z]+ +)*((public|private|internal|fileprivate|package|final|open|data|sealed|abstract|inner|value) +)*(class|struct|extension|interface|enum|protocol|actor|object) +[A-Za-z]+' "$file" | awk '{print $NF}')
     if [[ -n $name ]]; then
         mv "$file" "$dir/$name.${file##*.}"
         file="$dir/$name.${file##*.}"
@@ -755,11 +755,16 @@ for dir in "$examples"/*/; do
     example_count=$((example_count + 1))
     example_check "${dir%/}" "$(basename "$dir") は検査を通る" 0
 done
-check "rules の例のコードブロックを 1 つ以上取り出せる" test "$example_count" -ge 10
+check "rules の例のコードブロックを 10 個以上取り出せる" test "$example_count" -ge 10
 
 bad="$examples/bad"
 mkdir -p "$bad"
 printf 'struct Case {\n    func a(at: Date = .now) {}\n    func b(at: Date = .now) {}\n    let hoge: Int? = nil\n    func c() {\n        guard let hoge, let foo else { return }\n    }\n}\n' >"$bad/Example.swift"
 example_check "$bad" "悪い例を入れると検査で止まる" 2
+
+bad_kotlin="$examples/bad-kotlin"
+mkdir -p "$bad_kotlin"
+printf 'class BackupModel(\n    private val clock: Clock,\n) : ScreenPerforming {\n    val state = State()\n\n    class State\n}\n' >"$bad_kotlin/Example.kt"
+example_check "$bad_kotlin" "Kotlin の悪い例を入れると検査で止まる" 2
 
 finish
