@@ -11,7 +11,7 @@ allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/*), Bash(python3 -I $
 
 ## 入力
 
-引数は、まとめる月の `<YYYY-MM>` である。集めるアプリと表の置き場所は、次のとおりである。アプリの置き場所は `CC_APPS_DIR`、表の置き場所は `CC_REPORTS_DIR` で変えられる。
+引数は、まとめる月の `<YYYY-MM>` である。集めるアプリと表の置き場所は、次のとおりである。アプリの置き場所は `CC_APPS_DIR`、表の置き場所は `CC_STORE_REPORTS_DIR` で変えられる。
 
 | 読むもの・書くもの | 場所 |
 | --- | --- |
@@ -26,12 +26,12 @@ allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/*), Bash(python3 -I $
 2. 星 2 以下のレビューが増えたアプリは、中身を読んで不満を 3 つまでにまとめる。読むには、`app-plan` の `fetch-rival-reviews.py` に自分のアプリの ID を渡す。
 3. `store/custom-pages.json` を持つアプリがあれば、「カスタムプロダクトページの比べ方」で比べる。
 4. 「掲載から DL まで」の 2 つの割合を前の月と比べ、「次の施策の選び方」から 1〜3 個を選ぶ。表の最後に `## 次の施策` として、「次の施策の書き方」の形で書き足す。
-5. `render-report.py` で、次の施策を見返すページに入れる。
+5. `add-measures.py` で、次の施策を見返すページに入れる。
 6. 「報告」の中身を返す。
 
 ```sh
 python3 -I ${CLAUDE_SKILL_DIR}/scripts/write-report.py <YYYY-MM>
-python3 -I ${CLAUDE_SKILL_DIR}/scripts/render-report.py <YYYY-MM>
+python3 -I ${CLAUDE_SKILL_DIR}/scripts/add-measures.py <YYYY-MM>
 python3 -I ${CLAUDE_SKILL_DIR}/../app-plan/scripts/fetch-rival-reviews.py <アプリの ID> [星の上限]
 ```
 
@@ -123,7 +123,7 @@ python3 -I ${CLAUDE_SKILL_DIR}/../app-plan/scripts/fetch-rival-reviews.py <ア�
 
 ## 次の施策の書き方
 
-`## 次の施策` の下に、施策を 1 つずつ箇条書きの 1 項目で書く。`render-report.py` は、項目を次の形で読む。
+`## 次の施策` の下に、施策を 1 つずつ箇条書きの 1 項目で書く。`add-measures.py` は、項目を次の形で読む。
 
 | 部分 | 書き方 |
 | --- | --- |
@@ -135,9 +135,9 @@ python3 -I ${CLAUDE_SKILL_DIR}/../app-plan/scripts/fetch-rival-reviews.py <ア�
 - ⬜ 検索結果の画像を差し替える：開いた割合 5.8% を上げる
 ```
 
-## render-report.py がすること
+## add-measures.py がすること
 
-`render-report.py` は、`.data/` の `<YYYY-MM>.json` と `<YYYY-MM>.md` の次の施策から、見返すページを書く。ページの中身は、次のとおりである。
+`add-measures.py` は、`.data/` の `<YYYY-MM>.json` と `<YYYY-MM>.md` の次の施策から、見返すページを書く。ページの中身は、次のとおりである。
 
 | 節 | 中身 |
 | --- | --- |

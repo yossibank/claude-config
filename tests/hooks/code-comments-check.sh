@@ -9,7 +9,7 @@ STOP="コメントがある（rules/code-comments.md）"
 comment_case() {
     local expect=$1 label=$2 path=$3 text=$4 want=
     [[ $expect != 2 ]] || want=$STOP
-    hook_case code-check-comments "$expect" "$label" "$work/$path" "$text" "$want"
+    hook_case code-comments-check "$expect" "$label" "$work/$path" "$text" "$want"
 }
 
 comment_case 2 "Swift の行のコメントで止める" a/A.swift $'let a = 1\n// 説明\nlet b = 2'
@@ -47,8 +47,8 @@ comment_case 0 "YAML の値の中の # は通す" a/b.yaml 'run: echo "a#b" c#d'
 comment_case 0 "対象でない拡張子は見ない" a/a.md $'# 見出し\n\n本文。'
 
 printf 'let a = 1 // 説明\n' >"$work/verify.swift"
-out=$(python3 -I "$root/dotclaude/hooks/code-check-comments.py" "$work/verify.swift" 2>&1)
+out=$(python3 -I "$root/dotclaude/hooks/code-comments-check.py" "$work/verify.swift" 2>&1)
 status=$?
-check "code-check-comments: verify から呼ぶ時は NG の行で止める" test "$status" = 2 -a "$(grep -c "^NG $work/verify.swift:1: コメントを消す" <<<"$out")" = 1
+check "code-comments-check: verify から呼ぶ時は NG の行で止める" test "$status" = 2 -a "$(grep -c "^NG $work/verify.swift:1: コメントを消す" <<<"$out")" = 1
 
 finish

@@ -11,7 +11,7 @@
 | 対象 | 形 | 例 |
 | --- | --- | --- |
 | スキル | `<分類>-<すること>` | `pr-create`、`ctx-report` |
-| フック | `<分類>-<すること>[-<対象>].py`、または `<分類>-<名詞>.py`。新しく足す時は、動詞を対象より先に置く | `docs-check.py`、`rules-require-read.py`、`pr-gate.py` |
+| フック | `<分類>-<すること>[-<対象>].py`、または `<分類>-<名詞>.py`。新しく足す時は、動詞を対象より先に置き、検査は `<対象>-check` にする | `docs-check.py`、`rules-require-read.py`、`pr-gate.py` |
 | rules | `<分類>-<範囲>.md`。範囲は、言語・読み手・主題のどれか | `swift-core.md`、`code-comments.md` |
 | bin | `<分類>-<すること、または名詞>.sh`・`.py` | `docs-section.sh`、`config-audit.py` |
 | スキルのスクリプト | 動詞を先に、`<すること>[-<対象>]` | `check-listing.py`、`create-worktree.sh` |
@@ -34,6 +34,7 @@
 | 対象 | 順 |
 | --- | --- |
 | docs の表と一覧 | 名前の順。手順・段階・重さのように順に意味がある時は、その順 |
+| 部品の一覧 | `docs/usage/` の部品の表と、`bin`・`lib`・`tests` の README の表は、1 列目の名前の順。config-audit が見る |
 | 許可（`dotclaude/settings.json`） | 道具の名前の順。同じ道具は、コマンドの名前と引数の順 |
 | フック（`dotclaude/settings.json`） | イベントは処理の順（Pre → Post → Stop）、matcher と、その中のフックは名前の順。matcher の無い項目は先頭に置く |
 
@@ -67,7 +68,7 @@
 | `add`・`create` | 足す、作る |
 | `collect` | 手元の記録（会話の記録など）から集める |
 | `fetch` | 外（App Store などの API）から取ってくる |
-| `find`・`list` | 手元から合うものを 1 つ出す、並べる |
+| `find` | 手元から合うものを 1 つ出す |
 | `search` | 外の API に検索を頼み、合うものを並べる |
 | `check`・`classify`・`count`・`hash` | 確かめる、分ける、数える、指紋を取る |
 | `record`・`render`・`take`・`tile`・`write` | 録る・描く・撮る・並べる・書く |

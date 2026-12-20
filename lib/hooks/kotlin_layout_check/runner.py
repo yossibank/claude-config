@@ -8,7 +8,7 @@ SOURCE = os.path.join(HERE, "source")
 BUILD = os.path.join(HERE, ".build")
 CLASSES = os.path.join(BUILD, "classes")
 STAMP = os.path.join(BUILD, "ktlint-jar.txt")
-MAIN = "KotlinLayout"
+MAIN = "LayoutCommand"
 FINDING = re.compile(r"^(.*?):(\d+): (.*)$")
 SCRIPT_JAVA_HOME = re.compile(r'JAVA_HOME="([^"]+)"')
 SCRIPT_EXEC = re.compile(r'exec "([^"]+)"')

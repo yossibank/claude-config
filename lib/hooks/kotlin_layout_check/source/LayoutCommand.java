@@ -20,8 +20,8 @@ import org.jetbrains.kotlin.psi.KtPsiFactory;
  * Kotlin の並びの検査。`path:line: message` を 1 行ずつ出す。
  * 頭に --fix を渡すと、外れを直してファイルを書き換える。
  */
-public final class KotlinLayout {
-    private KotlinLayout() {}
+public final class LayoutCommand {
+    private LayoutCommand() {}
 
     public static void main(String[] arguments) throws Exception {
         boolean fixes = arguments.length > 0 && arguments[0].equals("--fix");

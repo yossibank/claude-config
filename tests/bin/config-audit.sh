@@ -15,7 +15,15 @@ prepare_base() {
 
 if ! prepare_base; then
     ng "config-audit: 検査する写しを作れなかった"
-    finish
+    d=$(copy table-order)
+replace "$d/docs/usage/components.md" '| `CC_UI_DEVICE` |' '| `CC_APPS_DIR_X` | ui-snapshot | 順の乱れ |
+| `CC_UI_DEVICE` |'
+expect_check "$d" table-order "表の行が名前の順でない: CC_APPS_DIR_X" "表の行が名前の順でない"
+
+d=$(copy table-sorted)
+expect_check "$d" table-order OK "表の行が名前の順なら通る"
+
+finish
 fi
 
 copy() {
@@ -629,5 +637,13 @@ mkdir -p "$d/tools"
 printf '#!/bin/bash\n' >"$d/tools/extra.sh"
 printf '\n`tools/nothing.sh` を読む。\n' >>"$d/docs/app/ios-architecture.md"
 expect_check "$d" paths "参照先が無い: tools/nothing.sh" "足した最上位のフォルダへのパスも見る"
+
+d=$(copy table-order)
+replace "$d/docs/usage/components.md" '| `CC_UI_DEVICE` |' '| `CC_APPS_DIR_X` | ui-snapshot | 順の乱れ |
+| `CC_UI_DEVICE` |'
+expect_check "$d" table-order "表の行が名前の順でない: CC_APPS_DIR_X" "表の行が名前の順でない"
+
+d=$(copy table-sorted)
+expect_check "$d" table-order OK "表の行が名前の順なら通る"
 
 finish

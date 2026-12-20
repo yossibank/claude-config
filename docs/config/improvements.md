@@ -44,7 +44,7 @@
 | --- | --- | --- |
 | 🟡 低 | `README.md` | 技術のアイコン（Bash、Git）と実行環境の表（jq）で、道具が合わない |
 | 🟡 低 | `dotclaude/skills/app-init/templates/ios-app/ios/Packages/__App__App/Package.swift` | `AppFeature/` と `Features/`、`__App__App` の名前が紛らわしい |
-| 🟡 低 | `lib/bin/config_install/settings.jq` | `claude-config-allow.json` の名前が役目を表さない。入れた先のファイル名なので、改名は移行が要る |
+| 🟡 低 | `bin/config-install.sh` | `claude-config-allow.json` の名前が役目を表さない。入れた先のファイル名なので、改名は移行が要る |
 | 🟡 低 | `dotclaude/skills/app-init/templates/ios-app/docs/images/tech.svg` | docs/images/tech.svg と同じ名前で中身が違う |
 | 🟡 低 | `dotclaude/output-styles/report.md`・`dotclaude/skills/store-report/`・`dotclaude/skills/ctx-report/` | `report` の名前が 3 つの物を指す |
 | 🟡 低 | `dotclaude/settings.json` | swift の 2 段のフックの長い行を Edit と Write で 2 回書く |
@@ -69,3 +69,4 @@
 | SKILL.md の手順のコマンドと allowed-tools を照らし合わせる | ずれても許可の確認が出るだけで、略した書き方の読み替えに手間がかかる |
 | `dotclaude/hooks/run.sh` の、`CC_HOOKS_OFF` の知らない名前を見える所に出す | 知らない名前があってもフックが動くだけで、安全側に倒れる |
 | `hash-state.sh` の `git add -A` を 1 回にする | 1 回 0.05 秒で、2 回目は確認中に入った変更を見つけるのに要る |
+| `LayoutSection.swift` と `LayoutSections.swift` の名前を分ける | ファイル名は、中の主な型の名前に合わせる。2 つは別の型である |

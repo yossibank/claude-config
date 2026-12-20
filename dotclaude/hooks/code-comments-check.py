@@ -78,4 +78,4 @@ def main():
 
 
 if __name__ == "__main__":
-    run_check("code-check-comments", main, VERIFY_PREFIX)
+    run_check("code-comments-check", main, VERIFY_PREFIX)

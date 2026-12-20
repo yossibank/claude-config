@@ -13,7 +13,7 @@ STATUSES = ("✅", "🚧", "⬜")
 
 
 def reports_dir():
-    return os.environ.get("CC_REPORTS_DIR", os.path.expanduser("~/Applications/AppReport"))
+    return os.environ.get("CC_STORE_REPORTS_DIR", os.path.expanduser("~/Applications/AppReport"))
 
 
 def data_dir(out_dir):
@@ -99,7 +99,7 @@ def rerender(out_dir, month):
 
 
 def main():
-    month = require_month(sys.argv[1] if len(sys.argv) > 1 else None, "使い方: render-report.py <YYYY-MM>")
+    month = require_month(sys.argv[1] if len(sys.argv) > 1 else None, "使い方: add-measures.py <YYYY-MM>")
     move_legacy(reports_dir())
     path = rerender(reports_dir(), month)
     if path is None:

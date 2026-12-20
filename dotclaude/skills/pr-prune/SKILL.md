@@ -57,7 +57,7 @@ GitHub 上のブランチは消さない。残っているかを `ls-remote` で
 
 prune-merged.sh は最後に `disk-sweep.sh run --repo <リポジトリ>` を呼ぶ。launchd も毎週月曜 10 時に、`--repo` 無しで走らせる。対象は、リポジトリを問わない。
 
-| 対象 | いつも消すもの | 空きが `CC_PRUNE_MIN_FREE_GB`（既定は 20 GB）を切った時に足すもの |
+| 対象 | いつも消すもの | 空きが `CC_DISK_MIN_FREE_GB`（既定は 20 GB）を切った時に足すもの |
 | --- | --- | --- |
 | DerivedData | ワークスペースがもう無いもの | 本体のリポジトリの分 |
 | ui-snapshot の写し | 元のフォルダがもう無いもの。`.origin` の無い古い形のもの | 本体のリポジトリの分 |

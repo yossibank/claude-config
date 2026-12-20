@@ -19,7 +19,7 @@ WORKTREES_LITERAL = ".claude/worktrees"
 
 
 def check_code_comments():
-    comments = load_hook("code-check-comments")
+    comments = load_hook("code-comments-check")
     for path in filter(comments.is_target, tracked("*")):
         for number, message in comments.check(path):
             yield path, number, message

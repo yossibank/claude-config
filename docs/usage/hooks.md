@@ -19,7 +19,7 @@ flowchart LR
     editBefore["Edit・Write の前"] --> require
     editBefore --> detect["rules-detect-bash-edits"]
     editAfter["Edit・Write の後"] -->|.md だけ| docs["docs-check"]
-    editAfter -->|コードと設定| comments["code-check-comments"]
+    editAfter -->|コードと設定| comments["code-comments-check"]
     editAfter -->|.swift だけ| swift["swift-format"]
     swift --> swiftStyle["swift-style-check"]
     swiftStyle --> design["code-design-check"]
@@ -45,7 +45,7 @@ flowchart LR
 
 | フック | 動き | 呼ばれる時 | 動く条件 |
 | --- | --- | --- | --- |
-| [code-check-comments](../../dotclaude/hooks/code-check-comments.py) | 🔁 直させる | コードと設定のファイルを Edit・Write した後 | `dotclaude/rules/code-comments.md` で残すものを除き、コメントがある時 |
+| [code-comments-check](../../dotclaude/hooks/code-comments-check.py) | 🔁 直させる | コードと設定のファイルを Edit・Write した後 | `dotclaude/rules/code-comments.md` で残すものを除き、コメントがある時 |
 | [code-design-check](../../dotclaude/hooks/code-design-check.py) | 🔁 直させる | `.swift` と `.kt` を Edit・Write した後。swift-style-check か kotlin-style-check の後に順に走る | `dotclaude/rules/code-design.md` の、数で分かる決まりに合わない時。大きさ・名前・状態の数・モデルの形・画面の形・同じ形を見て、アプリの基準線にある外れは通す |
 | [ctx-limit-read](../../dotclaude/hooks/ctx-limit-read.py) | 🛑 止める | Read の前 | 30KB を超えるテキストを、`limit` を付けずに読む時 |
 | [docs-check](../../dotclaude/hooks/docs-check.py) | 🔁 直させる | `.md` を Edit・Write した後。メモリのファイルは見ない | `.md` が `dotclaude/rules/docs-*.md` に合わない時。「の」の続きと大きさの外れだけは、直させずに知らせる |
@@ -59,6 +59,13 @@ flowchart LR
 | [swift-format](../../dotclaude/hooks/swift-format.py) | 🧹 整える | `.swift` を Edit・Write した後。`.swiftformat` が無ければ動かない | `.swift` を、Mintfile の swiftformat で整える |
 | [swift-layout-check](../../dotclaude/hooks/swift-layout-check.py) | 🔁 直させる | `.swift` を Edit・Write した後。code-design-check の後に順に走る | `dotclaude/rules/swift-layout.md` の決まりに合わない時。ファイルの区画・extension の役割・型の本体・宣言と文の空行・関数の長さを見て、アプリの基準線にある外れは通す |
 | [swift-style-check](../../dotclaude/hooks/swift-style-check.py) | 🔁 直させる | `.swift` を Edit・Write した後。swift-format の後に順に走る | `.swift` が、整形で直らない `dotclaude/rules/swift-*.md` の決まりに合わない時。改行・空行・`else if` の条件の数と、`$` で束縛を作らない `@Bindable` を見る |
+
+### Edit・Write の印
+
+rules-detect-bash-edits は、Edit・Write の前と後の両方で、直したファイルに印を付ける。並べて呼ばれた Edit の書き込みを、Bash の書き換えと間違えないためである。
+
+> [!NOTE]
+> 書き込みが Bash の前後のどちら側で終わっても拾えるように、前と後の両方に置く。
 
 ### 返事の言葉を見る範囲
 

@@ -6,7 +6,7 @@ source "$(dirname "$0")/../support/fixtures.sh"
 
 export HOME="$work/home"
 export CC_UI_WORK_DIR="$work/snap"
-export CC_PRUNE_MIN_FREE_GB=0
+export CC_DISK_MIN_FREE_GB=0
 mkdir -p "$HOME"
 prune="$root/dotclaude/skills/pr-prune/scripts/prune-merged.sh"
 fake_gh '[[ -z ${GH_FAIL:-} ]] || exit 1

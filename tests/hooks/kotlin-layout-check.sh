@@ -169,6 +169,6 @@ EOF
 )
 match "kotlin-layout-check: 組んでいない時は、フックとして呼ぶと検査を飛ばす" "$out" "*フック: {} True*"
 match "kotlin-layout-check: javac が無ければ、組まずに理由を RuntimeError にする" "$out" "*失敗: javac が無いので、kotlin-layout を組めない*"
-check "kotlin-layout-check: 組めない時も、組んだ物を壊さない" test -e "$root/lib/hooks/kotlin_layout_check/.build/classes/KotlinLayout.class"
+check "kotlin-layout-check: 組めない時も、組んだ物を壊さない" test -e "$root/lib/hooks/kotlin_layout_check/.build/classes/LayoutCommand.class"
 
 finish

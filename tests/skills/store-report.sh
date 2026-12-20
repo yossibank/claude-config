@@ -197,11 +197,11 @@ check "fetch-sales: 日ごとに読む日は、月の初めから前の日まで
 
 expect "月は YYYY-MM で書く" "write-report: 月の形が違えば NG" python3 -I "$scripts/write-report.py" 2026-13
 mkdir -p "$work/none"
-CC_APPS_DIR="$work/none" CC_REPORTS_DIR="$work/none/reports" expect "store/app-id.txt を持つアプリが無い" "write-report: アプリが無ければ NG" python3 -I "$scripts/write-report.py" 2026-09
+CC_APPS_DIR="$work/none" CC_STORE_REPORTS_DIR="$work/none/reports" expect "store/app-id.txt を持つアプリが無い" "write-report: アプリが無ければ NG" python3 -I "$scripts/write-report.py" 2026-09
 
 apps="$work/apps"
 make_apps "$apps" foo=123 bar=abc
-out=$(CC_APPS_DIR="$apps" CC_REPORTS_DIR="$apps/reports" env -u ASC_ISSUER_ID -u ASC_KEY_ID -u ASC_KEY_PATH -u ASC_VENDOR_NUMBER python3 -I "$scripts/write-report.py" 2026-09)
+out=$(CC_APPS_DIR="$apps" CC_STORE_REPORTS_DIR="$apps/reports" env -u ASC_ISSUER_ID -u ASC_KEY_ID -u ASC_KEY_PATH -u ASC_VENDOR_NUMBER python3 -I "$scripts/write-report.py" 2026-09)
 check "write-report: 通信できなくても表をデータのフォルダに書く" test -f "$apps/reports/.data/2026-09.md"
 check "write-report: 取れなかったものを WARNING にまとめる" grep -qx '> \[!WARNING\]' <<<"$out"
 check "write-report: 売上が取れなければ WARNING の行に書く" grep -q "売上とダウンロードは取れなかった（NG 環境変数が無い" <<<"$out"
@@ -212,7 +212,7 @@ check "write-report: 取れなかった欄は — にする" grep -q '^| foo | �
 ok_apps="$work/ok-apps"
 make_apps "$ok_apps" foo=123
 fake_report() {
-    CC_APPS_DIR="$ok_apps" CC_REPORTS_DIR="$ok_apps/reports" python3 -I - "$root" "$scripts/write-report.py" "$@" 2>&1 <<'EOF'
+    CC_APPS_DIR="$ok_apps" CC_STORE_REPORTS_DIR="$ok_apps/reports" python3 -I - "$root" "$scripts/write-report.py" "$@" 2>&1 <<'EOF'
 import gzip
 import json
 import os
@@ -283,8 +283,8 @@ check "write-report: 作り直しても、書き足した次の施策を残す" 
 check "write-report: 作り直しても、次の施策をページに入れる" grep -q '"title": "画像を差し替える"' "$ok_apps/reports/2026-09.html"
 check "write-report: 掲載の数字が無いアプリは funnel を null にする" test "$(jq -r '.apps[0].funnel' "$apps/reports/.data/2026-09.json")" = null
 
-expect "使い方" "render-report: 引数が無ければ NG" python3 -I "$scripts/render-report.py"
-CC_REPORTS_DIR="$work/none" expect "write-report.py を走らせる" "render-report: JSON が無ければ NG" python3 -I "$scripts/render-report.py" 2026-09
+expect "使い方" "add-measures: 引数が無ければ NG" python3 -I "$scripts/add-measures.py"
+CC_STORE_REPORTS_DIR="$work/none" expect "write-report.py を走らせる" "add-measures: JSON が無ければ NG" python3 -I "$scripts/add-measures.py" 2026-09
 reports="$work/render"
 mkdir -p "$reports/.data"
 cat >"$reports/.data/2026-09.json" <<'EOF'
@@ -298,23 +298,23 @@ cat >"$reports/.data/2026-09.md" <<'EOF'
 - ✅ 画像を差し替える：開いた割合を上げる
 - 名前を見直す
 EOF
-CC_REPORTS_DIR="$reports" python3 -I "$scripts/render-report.py" 2026-09 >/dev/null
+CC_STORE_REPORTS_DIR="$reports" python3 -I "$scripts/add-measures.py" 2026-09 >/dev/null
 html="$reports/2026-09.html"
-check "render-report: 次の施策の印・題・中身を読む" grep -q '"status": "✅", "title": "画像を差し替える", "body": "開いた割合を上げる"' "$html"
-check "render-report: 印の無い施策は印を空にする" grep -q '"status": "", "title": "名前を見直す", "body": ""' "$html"
-check "render-report: データの中の </script> で埋め込みを閉じない" grep -q '<\\/script><b>x<\\/b>' "$html"
+check "add-measures: 次の施策の印・題・中身を読む" grep -q '"status": "✅", "title": "画像を差し替える", "body": "開いた割合を上げる"' "$html"
+check "add-measures: 印の無い施策は印を空にする" grep -q '"status": "", "title": "名前を見直す", "body": ""' "$html"
+check "add-measures: データの中の </script> で埋め込みを閉じない" grep -q '<\\/script><b>x<\\/b>' "$html"
 legacy="$work/legacy"
 mkdir -p "$legacy/2026-08"
 echo '{"month": "2026-08", "generated": "2026-09-01", "notes": [], "apps": []}' >"$legacy/2026-08.json"
 printf '# 2026-08\n\n## 次の施策\n\n- ⬜ 前の版の施策：残す\n' >"$legacy/2026-08.md"
 touch "$legacy/2026-08/foo-funnel-daily.svg"
-CC_REPORTS_DIR="$legacy" python3 -I "$scripts/render-report.py" 2026-08 >/dev/null
-check "render-report: 前の版の表と JSON を .data/ に移し、SVG のフォルダを消す" test "$(cd "$legacy" && find . -mindepth 1 | sort | tr '\n' ' ')" = "./.data ./.data/2026-08.json ./.data/2026-08.md ./2026-08.html "
-check "render-report: 前の版の表に書き足した次の施策をページに入れる" grep -q '"title": "前の版の施策"' "$legacy/2026-08.html"
-check "render-report: 前後の月のページが無ければ指さない" grep -q '"previous_html": null, "next_html": null' "$html"
+CC_STORE_REPORTS_DIR="$legacy" python3 -I "$scripts/add-measures.py" 2026-08 >/dev/null
+check "add-measures: 前の版の表と JSON を .data/ に移し、SVG のフォルダを消す" test "$(cd "$legacy" && find . -mindepth 1 | sort | tr '\n' ' ')" = "./.data ./.data/2026-08.json ./.data/2026-08.md ./2026-08.html "
+check "add-measures: 前の版の表に書き足した次の施策をページに入れる" grep -q '"title": "前の版の施策"' "$legacy/2026-08.html"
+check "add-measures: 前後の月のページが無ければ指さない" grep -q '"previous_html": null, "next_html": null' "$html"
 touch "$reports/2026-08.html" "$reports/2026-10.html"
-CC_REPORTS_DIR="$reports" python3 -I "$scripts/render-report.py" 2026-09 >/dev/null
-check "render-report: 前後の月のページがあれば指す" grep -q '"previous_html": "2026-08.html", "next_html": "2026-10.html"' "$html"
+CC_STORE_REPORTS_DIR="$reports" python3 -I "$scripts/add-measures.py" 2026-09 >/dev/null
+check "add-measures: 前後の月のページがあれば指す" grep -q '"previous_html": "2026-08.html", "next_html": "2026-10.html"' "$html"
 
 events_repo="$work/events-repo"
 git init -q "$events_repo"
