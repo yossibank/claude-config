@@ -95,8 +95,12 @@ rebase_pr() {
     while [[ $status != 0 ]]; do
         files=$(conflicted_files)
         rounds=$((rounds + 1))
-        if [[ -z $files || $rounds -gt 20 ]]; then
+        if [[ -z $files ]]; then
             claude_reason="載せ直しが競合の外で止まった"
+            return 1
+        fi
+        if [[ $rounds -gt 20 ]]; then
+            claude_reason="競合が 20 回を超えた"
             return 1
         fi
         ask_claude "PR #${number}「${title}」のブランチを $base に載せ直していて、次のファイルが競合した。

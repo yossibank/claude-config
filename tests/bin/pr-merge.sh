@@ -203,7 +203,7 @@ git -C "$work/r" push -q -f origin feature
 git -C "$work/r" switch -q main
 only_feature
 out=$(bash "$script" run "$work/r" 2>&1)
-match "pr-merge: 競合が 20 回を超えて続けば、載せ直しを止める" "$out" "*NG o/r#1 競合を解けませんでした（載せ直しが競合の外で止まった）*"
+match "pr-merge: 競合が 20 回を超えて続けば、載せ直しを止める" "$out" "*NG o/r#1 競合を解けませんでした（競合が 20 回を超えた）*"
 match "pr-merge: 競合を解く依頼は 20 回までにする" "$(grep -cx claude "$calls")" "20"
 
 setup
