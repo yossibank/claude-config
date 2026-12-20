@@ -77,7 +77,7 @@ private const val header = "日付,金額"
 
 ```kotlin
 class BackupModel(
-    private val clock: Clock,
+    clock: Clock,
 ) : ScreenPerforming {
     val state = State()
     val input = Input()

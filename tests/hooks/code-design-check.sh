@@ -719,4 +719,47 @@ EOF
 )
 match "code-design-check: キャッシュを置けなくても、一時ファイルを残さず落ちない" "$out" "残り \[\]"
 
+examples="$work/examples"
+mkdir -p "$examples"
+for file in "$rules"/*.md; do
+    awk -v dir="$examples" -v base="$(basename "$file" .md)" '
+        /^```(swift|kotlin)$/ { n++; ext = ($0 == "```swift") ? "swift" : "kt"; d = dir "/" base "-" n; system("mkdir -p " d); out = d "/Example." ext; inside = 1; next }
+        /^```$/ { inside = 0; next }
+        inside { print > out }
+    ' "$file"
+done
+
+example_check() {
+    local dir=$1 label=$2 code=$3 file name hooks_for out status
+    file=$(ls "$dir"/Example.*)
+    name=$(grep -m1 -oE '^(public |private )?(final )?(class|struct|extension|interface|enum) +[A-Za-z]+' "$file" | awk '{print $NF}')
+    if [[ -n $name ]]; then
+        mv "$file" "$dir/$name.${file##*.}"
+        file="$dir/$name.${file##*.}"
+    fi
+    hooks_for=(swift-style-check)
+    [[ $file == *.kt ]] && hooks_for=(kotlin-style-check)
+    [[ -n $name || $file == *.kt ]] && hooks_for+=(code-design-check)
+    out=""
+    for hook in "${hooks_for[@]}"; do out+=$(bash "$hooks" "$hook" "$file" </dev/null 2>&1)$'\n'; done
+    [[ -z ${out//$'\n'/} ]] && status=0 || status=2
+    if [[ $status == "$code" ]]; then
+        ok "rules の例: $label"
+    else
+        ng "rules の例: ${label}（期待は ${code}、実際は ${status}）" "$out"
+    fi
+}
+
+example_count=0
+for dir in "$examples"/*/; do
+    example_count=$((example_count + 1))
+    example_check "${dir%/}" "$(basename "$dir") は検査を通る" 0
+done
+check "rules の例のコードブロックを 1 つ以上取り出せる" test "$example_count" -ge 10
+
+bad="$examples/bad"
+mkdir -p "$bad"
+printf 'struct Case {\n    func a(at: Date = .now) {}\n    func b(at: Date = .now) {}\n    let hoge: Int? = nil\n    func c() {\n        guard let hoge, let foo else { return }\n    }\n}\n' >"$bad/Example.swift"
+example_check "$bad" "悪い例を入れると検査で止まる" 2
+
 finish
