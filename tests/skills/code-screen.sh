@@ -22,7 +22,7 @@ checked() {
 swift_screen() {
     local package=$1/ios/Packages/DemoApp kind=$2 folder=$3
     shift 3
-    python3 -I "$create" swift "$kind" "$package/Sources/FeatureModels/$folder" "$package/Sources/Features/$folder" "$package/Tests/FeaturesTests/$folder" "$@"
+    python3 -I "$create" swift "$kind" "$package/Sources/FeatureModels/$folder" "$package/Sources/Features/$folder" "$package/Tests/FeatureModelsTests/$folder" "$@"
 }
 
 kotlin_screen() {
@@ -88,14 +88,14 @@ out=$(swift_screen "$app" base Shared/Model 2>&1)
 match "create-screen: 土台の一部が無い時は、無い物だけを置く" "$?:$(grep -c '^OK' <<<"$out"):$(grep -c 'Shown.swift' <<<"$out")" "0:1:1"
 expect OK "create-screen: Swift の一覧の画面を作る" swift_screen "$app" list "$stamps" Screen=StampList Item=Stamp
 expect OK "create-screen: Swift の編集の画面を作る" swift_screen "$app" edit "$stamps" Screen=StampEdit Item=Stamp View=StampEditSheet
-check "create-screen: モデルと画面とテストを、それぞれのフォルダに置く" test -f "$swift/Sources/FeatureModels/$stamps/StampListModel.swift" -a -f "$swift/Sources/Features/$stamps/StampListView.swift" -a -f "$swift/Tests/FeaturesTests/$stamps/StampListModelTests.swift"
+check "create-screen: モデルと画面とテストを、それぞれのフォルダに置く" test -f "$swift/Sources/FeatureModels/$stamps/StampListModel.swift" -a -f "$swift/Sources/Features/$stamps/StampListView.swift" -a -f "$swift/Tests/FeatureModelsTests/$stamps/StampListModelTests.swift"
 check "create-screen: View= で画面の名前を変える" grep -q 'public struct StampEditSheet: View' "$swift/Sources/Features/$stamps/StampEditSheet.swift"
 check "create-screen: 画面は、モデルのターゲットを import する" grep -qx 'import FeatureModels' "$swift/Sources/Features/$stamps/StampListView.swift"
 check "create-screen: 画面は、DB のモジュールを import しない" test -z "$(grep -rl '^import Store' "$swift/Sources/Features")"
 check "create-screen: Swift に印を残さない" test -z "$(grep -rlE '__[A-Za-z]+__' "$swift")"
 expect "NG ファイルが既にある" "create-screen: 既にあるファイルは上書きしない" swift_screen "$app" list "$stamps" Screen=StampList Item=Stamp
 shared="$swift/Sources/FeatureModels/$stamps"
-expect "NG ファイルが既にある" "create-screen: 置くファイルどうしの名前が重なれば NG" python3 -I "$create" swift list "$shared" "$shared" "$swift/Tests/FeaturesTests/$stamps" Screen=StampTag Item=Stamp View=StampTagModel
+expect "NG ファイルが既にある" "create-screen: 置くファイルどうしの名前が重なれば NG" python3 -I "$create" swift list "$shared" "$shared" "$swift/Tests/FeatureModelsTests/$stamps" Screen=StampTag Item=Stamp View=StampTagModel
 check "create-screen: 名前が重なった時は、ファイルを 1 つも置かない" test ! -e "$shared/StampTagModel.swift"
 
 expect OK "ひな形: Swift の土台と一覧と編集が、code-design-check と swift-style-check を通る" checked "$swift" .swift code-design-check swift-style-check
@@ -111,7 +111,7 @@ replace_text "$work/broken.swift" "$view" 'Task {' 'model.perform {'
 expect OK "ひな形: 外れを戻すと、また通る" checked "$swift" .swift code-design-check swift-style-check
 swift_screen "$app" list Screens/Tags Screen=TagList Item=Tag >/dev/null
 expect "同じ形になっている" "ひな形: 同じ形の 2 つ目を、中身を書かずに置くと、code-design-check が止める" checked "$swift" .swift code-design-check
-rm -r "$swift/Sources/FeatureModels/Screens/Tags" "$swift/Sources/Features/Screens/Tags" "$swift/Tests/FeaturesTests/Screens/Tags"
+rm -r "$swift/Sources/FeatureModels/Screens/Tags" "$swift/Sources/Features/Screens/Tags" "$swift/Tests/FeatureModelsTests/Screens/Tags"
 
 kotlin_app "$app" Stamp StampDraft
 android="$app/android"
@@ -145,7 +145,7 @@ printf 'protocol ScreenEditable {}\nstruct Shown<Value> {}\nfinal class ModelTas
 printf 'import SwiftUI\n\nextension View {\n    func onOutcome() {}\n}\n' >"$shared/View+Outcome.swift"
 features="$named/ios/Packages/DemoApp/Sources/Features/Screens/Stamps"
 same_module() {
-    python3 -I "$create" swift list "$features" "$features" "$named/ios/Packages/DemoApp/Tests/FeaturesTests/Stamps" Screen=StampList Item=Stamp "$@"
+    python3 -I "$create" swift list "$features" "$features" "$named/ios/Packages/DemoApp/Tests/FeatureModelsTests/Stamps" Screen=StampList Item=Stamp "$@"
 }
 expect "NG 土台の型か関数が無い: ScreenParts・ScreenPerforming" "create-screen: 名前の違う土台は、渡さなければ NG" same_module
 expect OK "create-screen: 土台の名前を、アプリの名前に置き換える" same_module ScreenParts=AppParts ScreenPerforming=Performing Store=Persistence
@@ -153,7 +153,7 @@ check "create-screen: 置き換えた名前で書く" grep -q 'public init(parts
 check "create-screen: 既定の名前を残さない" test -z "$(grep -rlE 'ScreenParts|ScreenPerforming|import Store' "$features" "$named/ios/Packages/DemoApp/Tests")"
 check "create-screen: モジュールの名前も置き換える" grep -qx 'import Persistence' "$features/StampListModel.swift"
 check "create-screen: 同じターゲットのモデルは、画面から import しない" test -z "$(grep -l '^import Features$' "$features/StampListView.swift")"
-check "create-screen: テストは、モデルのターゲットを import する" grep -qx 'import Features' "$named/ios/Packages/DemoApp/Tests/FeaturesTests/Stamps/StampListModelTests.swift"
+check "create-screen: テストは、モデルのターゲットを import する" grep -qx 'import Features' "$named/ios/Packages/DemoApp/Tests/FeatureModelsTests/Stamps/StampListModelTests.swift"
 expect OK "ひな形: モデルと画面が同じターゲットでも、検査を通る" checked "$features" .swift code-design-check swift-style-check
 
 expect "NG Database= は async・sync のどちらか" "create-screen: 知らない DB の呼び方は NG" swift_screen "$app" list Screens/Notes Screen=NoteList Item=Note Database=fast

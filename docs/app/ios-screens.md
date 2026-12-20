@@ -26,7 +26,7 @@ flowchart LR
 | 場面 | 決まり |
 | --- | --- |
 | モデルを置く | 処理のある画面だけ `@Observable` のモデルを置く。表示だけの画面には置かない |
-| 置き場所 | `FeatureModels` の、画面と同じ名前のフォルダに置く。テストは `FeaturesTests` に置く |
+| 置き場所 | `FeatureModels` の、画面と同じ名前のフォルダに置く。テストは `FeatureModelsTests` に置く |
 | 受け取るもの | DB と時計を包んだ `ScreenParts` を、init の引数で受け取る |
 | ほかの画面を開く | 開く関数は、Core の型だけを使う（`open<画面>(<型>.ID)`） |
 | 子の画面 | 開いている画面は、親のモデルの `state.presented` の 1 つの値で持つ。子のモデルは、親のモデルの関数が作る |

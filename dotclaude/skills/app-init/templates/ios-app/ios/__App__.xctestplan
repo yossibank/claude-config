@@ -43,8 +43,8 @@
     {
       "target" : {
         "containerPath" : "container:Packages\/__App__App",
-        "identifier" : "FeaturesTests",
-        "name" : "FeaturesTests"
+        "identifier" : "FeatureModelsTests",
+        "name" : "FeatureModelsTests"
       }
     }
   ],

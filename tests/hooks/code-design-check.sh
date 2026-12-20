@@ -177,9 +177,9 @@ body Third 20 third >"$features/Third.swift"
 git -C "$app" add ios/Features/Third.swift
 both=$(bash "$hooks" code-design-check "$features/First.swift" "$features/Third.swift" </dev/null 2>&1)
 match "まとめて確かめる時は、同じ組を 1 回だけ出す" "$(grep -c '同じ形' <<<"$both")" 1
-mkdir -p "$app/ios/FeaturesTests"
-body FirstTests 20 first >"$app/ios/FeaturesTests/FirstTests.swift"
-design_case 0 "テストのファイルは、同じ形でも見ない" "$app/ios/FeaturesTests/FirstTests.swift" "$(body FirstTests 20 first)"
+mkdir -p "$app/ios/FeatureModelsTests"
+body FirstTests 20 first >"$app/ios/FeatureModelsTests/FirstTests.swift"
+design_case 0 "テストのファイルは、同じ形でも見ない" "$app/ios/FeatureModelsTests/FirstTests.swift" "$(body FirstTests 20 first)"
 body MigrationV001 20 first >"$features/MigrationV001.swift"
 design_case 0 "通し番号のファイルは、同じ形でも見ない" "$features/MigrationV001.swift" "$(body MigrationV001 20 first)"
 body First 20 first | sed 's/^struct/class/' >"$features/First.kt"
@@ -377,7 +377,7 @@ design_case 2 "Layout の辞書は、値の型で見る" "$view" "$(screen $'   
 design_case 2 "Layout の型を読み取れない値は、型を書くよう止める" "$view" "$(screen $'    struct Layout {\n        var width = 0\n    }')" "CaseView.swift:3: Layout の値には、型を書く: width"
 design_case 2 "拡張に置いた Layout の中も見る" "$features/CaseView+Layout.swift" $'extension CaseView {\n    struct Layout {\n        var isOpen = false\n    }\n}' "CaseView+Layout.swift:3: Layout の値には、型を書く: isOpen"
 design_case 0 "DesignSystem の部品の @State は見ない" "$app/ios/DesignSystem/Components/CaseSwitch.swift" $'struct CaseSwitch: View {\n    @State private var isPressed = false\n    @State private var width: CGFloat = 0\n}'
-design_case 0 "テストの View の @State は見ない" "$app/ios/FeaturesTests/CaseViewTests.swift" $'struct CaseViewTests: View {\n    @State private var isOn = false\n}'
+design_case 0 "テストの View の @State は見ない" "$app/ios/FeatureModelsTests/CaseViewTests.swift" $'struct CaseViewTests: View {\n    @State private var isOn = false\n}'
 rm -f "$features/CaseLift.swift" "$features/CaseView+Layout.swift"
 
 effect="画面で Task を始めない。モデルの口から始め、結果は state の変化で受ける"
@@ -403,7 +403,7 @@ design_case 2 "View の @State に入れる Task は止める" "$view" "$(screen
 design_case 2 "View の中で宣言した保存プロパティに入れる Task は止める" "$view" "$(screen $'    private var task: Task<Void, Never>?\n\n    init() {\n        task = Task {}\n        task?.cancel()\n    }')" "CaseView.swift:5: $effect"
 design_case 2 "View からほかの型のプロパティに入れる Task は止める" "$view" "$(screen $'    func save() {\n        holder.task?.cancel()\n        holder.task = Task {}\n    }')"$'\n\nfinal class CaseViewHolder {\n    var task: Task<Void, Never>?\n}' "CaseView.swift:4: $effect"
 design_case 0 "DesignSystem の部品の Task は見ない" "$app/ios/DesignSystem/Components/CaseSwitch.swift" $'struct CaseSwitch: View {\n    func flash() {\n        Task {}\n    }\n}'
-design_case 0 "テストの View の Task は見ない" "$app/ios/FeaturesTests/CaseViewTests.swift" $'struct CaseViewTests: View {\n    func run() {\n        Task {}\n    }\n}'
+design_case 0 "テストの View の Task は見ない" "$app/ios/FeatureModelsTests/CaseViewTests.swift" $'struct CaseViewTests: View {\n    func run() {\n        Task {}\n    }\n}'
 rm -f "$view" "$features"/Case{Lift,Notice,Model,Model+Pro,Scroll,View+Actions}.swift
 
 compose="$features/CaseView.kt"
