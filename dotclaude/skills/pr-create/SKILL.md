@@ -60,11 +60,11 @@ allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*), Bash(git push *), Bash(gh pr
 
 | 重さ | 条件 | 確認 | レビュー |
 | --- | --- | --- | --- |
-| `docs` | `.md` と `docs/` の下だけ | Makefile に `verify-docs` があれば `make verify-docs`。無ければ、変えた `.md` への `docs-check.py` | 自分で差分を読む |
+| `docs` | `.md` と `docs/` の下だけ | Makefile に `verify` があれば `make verify`。無ければ、変えた `.md` への `docs-check.py` | 自分で差分を読む |
 | `small` | 200 行まで | Makefile に `verify` があれば `make verify`。無ければ CLAUDE.md の確認のコマンド | `reviewer` を呼ぶ時に、Agent の `model` に `sonnet` を指定する |
 | `large` | 200 行を超える。または移行・スキーマ・fixtures・プロジェクトの設定・フック・settings に触れる | `small` と同じ | `reviewer`（opus）に頼む |
 
-`pr-required` には、確認のコマンドを書く。書くのは、`make verify` か `make verify-docs` の時だけである。
+`pr-required` は、`classify-diff.sh` が書く。確認が `make verify` の時だけ、そのコマンドを書く。
 それ以外の時は、`pr-required` を消す。
 `pr-required` は、git のフォルダの中に置く。
 

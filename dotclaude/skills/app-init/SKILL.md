@@ -25,7 +25,7 @@ allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/create-app.sh *)
 1. 名前と表示名を人に確かめる。`app-plan` の下書きがあれば、その名前を使う。
 2. `create-app.sh` を走らせる。
 3. 作ったリポジトリで `make setup` と `make verify` を通す。
-4. GitHub にリポジトリを作るかを人に聞く。作る時は、人の承認を得てから `gh repo create` する。
+4. GitHub にリポジトリを作るかを人に聞く。
 
 ```sh
 ${CLAUDE_SKILL_DIR}/scripts/create-app.sh <名前> <表示名>
@@ -49,8 +49,10 @@ ${CLAUDE_SKILL_DIR}/scripts/create-app.sh <名前> <表示名>
 
 | 印 | 値 | `kakeibot` の例 |
 | --- | --- | --- |
-| `<App>` | 名前の頭を大文字にしたもの | `Kakeibot` |
+| `__App__` | 名前の頭を大文字にしたもの | `Kakeibot` |
+| `__app__` | 引数の名前 | `kakeibot` |
 | `__DisplayName__` | 引数の表示名 | 引数のとおり |
+| `__Summary__` | overview の最初の 1 文。無ければ、未記入を示す文 | 文のとおり |
 | Bundle ID | `com.yossibank.<名前>` | `com.yossibank.kakeibot` |
 | App Group | `group.com.yossibank.<名前>` | `group.com.yossibank.kakeibot` |
 
@@ -83,3 +85,7 @@ ${CLAUDE_SKILL_DIR}/scripts/create-app.sh <名前> <表示名>
 - `make verify` の結果
 - GitHub に作ったか（作った時は URL）
 - 公開の前に要ること（空の `AppIcon` に入れるアプリアイコンなど）
+
+## 制約
+
+GitHub にリポジトリを作る時は、人の承認を得てから `gh repo create` する。

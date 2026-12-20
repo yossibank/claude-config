@@ -73,7 +73,7 @@ private const val header = "日付,金額"
 | K4 | 深さ | 入れ子の型は 2 段までにする。`A.B.C` までは書け、その中に型を宣言しない |
 | K4 | 数えない物 | `companion object` と `enum` の値は、段に数えない |
 
-`!!` と `require`・`check` を使わず、正しい値だけを作れる型で表す。
+`!!` と `require`・`check` を使わず、正しい値だけを作れる型やファクトリで表す。テストとパースの失敗は `error(...)` でよい。
 
 ```kotlin
 class BackupModel(
@@ -86,7 +86,11 @@ class BackupModel(
 
     class State {
         var file: BackupFile? by mutableStateOf(null)
-            internal set
+            private set
+
+        fun load(file: BackupFile?) {
+            this.file = file
+        }
     }
 
     class Input
@@ -100,7 +104,7 @@ class BackupModel(
     }
 
     private suspend fun read() {
-        state.file = load()
+        state.load(load())
     }
 
     companion object {
@@ -127,7 +131,7 @@ class BackupModel(
 | 関数と型の前の空行 | ktlint の `blank-line-before-declaration` が見る。この決まりは、それと食い違わない |
 
 ```kotlin
-class Layout {
+class Cursor {
     var width = 0
     var height = 0
 

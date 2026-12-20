@@ -20,4 +20,4 @@ Swift・Kotlin のコードと、設定・シェルスクリプト・CI を読�
 | --- | --- |
 | 1 行目のシェバン | `#!/bin/bash` |
 | `Package.swift` の 1 行目 | `// swift-tools-version: 6.0` |
-| 整形と検査の道具への指定 | `// swiftlint:`、`// swiftformat:`、`# shellcheck`、`// ktlint-` |
+| 整形と検査の道具への指定 | `// swiftlint:`、`// swiftformat:`、`# shellcheck`、`// ktlint-`、`// @formatter:`、`# yaml-language-server:` |

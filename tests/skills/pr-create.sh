@@ -110,12 +110,12 @@ rm -f "$checks"
 rm -f "$repo/Makefile"
 docs_repo="$work/docs-repo"
 clone_with_origin "$docs_repo"
-printf 'verify-docs:\n\ttrue\n' >"$docs_repo/Makefile"
+printf 'verify:\n\ttrue\n' >"$docs_repo/Makefile"
 commit "$docs_repo" makefile
 git -C "$docs_repo" push -q origin main
 echo b >>"$docs_repo/a.md"
 bash "$scripts/classify-diff.sh" "$docs_repo" origin/main >/dev/null
-check "classify-diff: docs の差分は make verify-docs を要る確認にする" test "$(cat "$(git_file "$docs_repo" pr-required)")" == "make verify-docs"
+check "classify-diff: docs の差分でも verify があれば make verify を要る確認にする" test "$(cat "$(git_file "$docs_repo" pr-required)")" == "make verify"
 check "classify-diff: 消す前に要る確認の記録がある" test -e "$required"
 echo b >"$repo/b.md"
 bash "$scripts/classify-diff.sh" "$repo" origin/main >/dev/null
