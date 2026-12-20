@@ -4,7 +4,8 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lib"))
 
-from hook_io import block_on_findings, run_hook, target_paths  # noqa: E402
+from hook_baseline import VERIFY_PREFIX  # noqa: E402
+from hook_io import block_on_findings, run_check, target_paths  # noqa: E402
 from swift_source import mask  # noqa: E402
 
 WIDTH = 100
@@ -271,4 +272,4 @@ def main():
 
 
 if __name__ == "__main__":
-    run_hook("swift-style-check", main)
+    run_check("swift-style-check", main, VERIFY_PREFIX)

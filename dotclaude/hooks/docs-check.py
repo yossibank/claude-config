@@ -25,7 +25,8 @@ from hooks.docs_check.readability import (  # noqa: E402
     check_words,
 )
 from hooks.docs_check.rows import BOLD, check_list_endings, check_rows, check_short_lists, tables  # noqa: E402
-from hook_io import notify, run_hook, target_paths  # noqa: E402
+from hook_baseline import VERIFY_PREFIX  # noqa: E402
+from hook_io import notify, run_check, target_paths  # noqa: E402
 from md_blocks import fence_marks  # noqa: E402
 from md_doc import CODE, LINK, body_start, read_doc, rule_problems, without_links  # noqa: E402
 
@@ -277,6 +278,7 @@ def tell(text, problems):
 
 def main():
     advice_text = ""
+    blocked = False
     try:
         paths = target_paths(".md")
         report = [f"{path}:{n}: {m}" for path in paths for n, m in check(path)]
@@ -284,16 +286,20 @@ def main():
         if report:
             notes = [ADVICE_HEADER, *advice] if advice else []
             print("\n".join([HEADER, *report, *notes]), file=sys.stderr)
+            blocked = True
             sys.exit(2)
         if advice:
             advice_text = "\n".join([ADVICE_HEADER, *advice])
     finally:
         problems = "\n".join(f"docs-check: {problem}" for problem in rule_problems())
-        if advice_text:
+        if blocked:
+            if problems:
+                print(problems, file=sys.stderr)
+        elif advice_text:
             tell(advice_text, problems)
         elif problems:
             notify(problems)
 
 
 if __name__ == "__main__":
-    run_hook("docs-check", main)
+    run_check("docs-check", main, VERIFY_PREFIX)

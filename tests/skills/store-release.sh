@@ -128,6 +128,8 @@ expect "同じ name のページが 2 つある" "create-custom-pages: 同じ na
 
 write_plan '{"name": "節約", "keywords": ["家計簿"], "lead": ["99-z.png"]}'
 expect "のフォルダに無い画像" "create-custom-pages: lead にフォルダに無い画像があれば NG" python3 -I "$pages" "$repo" --dry-run
+write_plan '{"name": "節約", "keywords": ["家計簿"], "lead": "03-c.png"}'
+expect "lead は画像のファイル名の配列" "create-custom-pages: lead が配列でなければ NG" python3 -I "$pages" "$repo" --dry-run
 
 limit=$(printf 'あ%.0s' $(seq 170))
 write_plan "{\"name\": \"節約\", \"keywords\": [\"家計簿\"], \"promotionalText\": \"$limit\"}"

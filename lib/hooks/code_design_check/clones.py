@@ -2,10 +2,10 @@ import hashlib
 import json
 import os
 import re
-import tempfile
 
 from git import git, git_root
 from hook_state import prepare_state, safe_name, state_folder
+from script_io import write_json
 from hooks.code_design_check.files import SERIAL, is_test, is_tooling, stem
 
 WINDOW = 20
@@ -151,10 +151,7 @@ def load_cache(path):
 
 def save_cache(path, cache):
     try:
-        handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
-        with os.fdopen(handle, "w", encoding="utf-8") as file:
-            json.dump(cache, file)
-        os.replace(temporary, path)
+        write_json(path, cache)
     except OSError:
         pass
 

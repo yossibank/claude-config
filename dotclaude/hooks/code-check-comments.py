@@ -8,7 +8,7 @@ import kotlin_source  # noqa: E402
 import shell_source  # noqa: E402
 import swift_source  # noqa: E402
 from hook_baseline import VERIFY_PREFIX, from_verify  # noqa: E402
-from hook_io import block_on_findings, run_gate, run_hook, target_paths  # noqa: E402
+from hook_io import block_on_findings, run_check, target_paths  # noqa: E402
 
 HEADER = "コメントがある（rules/code-comments.md）。消す。要ると判断したら、書かずに提案する。"
 MESSAGE = "コメントを消す"
@@ -78,7 +78,4 @@ def main():
 
 
 if __name__ == "__main__":
-    if from_verify():
-        run_gate("code-check-comments", main, VERIFY_PREFIX)
-    else:
-        run_hook("code-check-comments", main)
+    run_check("code-check-comments", main, VERIFY_PREFIX)

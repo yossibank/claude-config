@@ -22,6 +22,7 @@ case "$1 $2" in
             *) echo "HTTP 500" >&2; exit 1 ;;
         esac ;;
     "api graphql")
+        [[ ${GH_GRAPHQL:-} == error ]] && { echo "HTTP 502" >&2; exit 1; }
         if [[ $* == *reviewThreads* ]]; then
             emit "{\"data\": {\"repository\": {\"pullRequest\": {\"reviewThreads\": {\"nodes\": [
               {\"id\": \"T1\", \"isResolved\": false, \"path\": \"a.swift\", \"line\": 3, \"comments\": {\"nodes\": [{\"author\": {\"login\": \"reviewer\"}, \"body\": \"直す\\n詳しく\"}]}},
@@ -53,6 +54,7 @@ check "fetch-threads: 読むだけの権限なら、返信と解決は人がす�
 out=$(GH_CHECKS=none bash "$threads" "$repo" 1)
 check "fetch-threads: 確認が無い PR は、確認の行を出さずにスレッドを集める" test -z "$(grep '^CI' <<<"$out")"
 check "fetch-threads: 確認が無くてもスレッドを出す" grep -qF "THREAD T1" <<<"$out"
+GH_GRAPHQL=error expect "NG gh api graphql が通らない" "fetch-threads: スレッドの取得が失敗したら NG を出して 1 で終わる" bash "$threads" "$repo" 1
 GH_CHECKS=error expect "NG gh pr checks が通らない" "fetch-threads: 確認の取得が別の理由で失敗したら NG" bash "$threads" "$repo" 1
 
 finish

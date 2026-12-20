@@ -81,5 +81,12 @@ style_case 0 "計算プロパティを挟めば見ない" $'struct A {\n    var 
 style_case 0 "関数の中の let と var は見ない" $'struct A {\n    func a() {\n        var b = 1\n        let c = 2\n    }\n}'
 style_case 0 "class func の中の let と var は見ない" $'final class A: XCTestCase {\n    override class func setUp() {\n        let b = 1\n        var c = 2\n        c += b\n    }\n}'
 style_case 0 "class var の getter の中の let と var は見ない" $'final class A {\n    class var shared: Int {\n        let b = 1\n        var c = 2\n        c += b\n        return c\n    }\n}'
+style_case 0 "囲みのコメントの入れ子の /*/ で閉じたことにしない" $'var a: Int {\n    /* /*/ */ b && c ? 1 : 2 */\n    d\n}'
+printf 'let a = 1\n\xff\xfe\n' >"$work/Broken.swift"
+out=$(python3 -I "$root/dotclaude/hooks/swift-style-check.py" "$work/Broken.swift" 2>&1)
+status=$?
+check "swift-style-check: verify から呼ぶ時は、読めないファイルで落ちたら NG の行で止める" test "$status" = 2 -a "$(grep -c '^NG フックが確かめられなかったので止める（swift-style-check: UnicodeDecodeError' <<<"$out")" = 1
+out=$(file_call "$work/Broken.swift" | python3 -I "$root/dotclaude/hooks/swift-style-check.py" 2>&1)
+check "swift-style-check: フックとして呼ぶ時は、読めないファイルで落ちても止めずに知らせる" test "$?" = 0 -a -n "$out"
 
 finish

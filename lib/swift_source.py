@@ -11,7 +11,10 @@ def mask(text, comments=None):
         if block:
             if text.startswith("/*", i):
                 block += 1
-            elif text.startswith("*/", i):
+                out.append("  ")
+                i += 2
+                continue
+            if text.startswith("*/", i):
                 block -= 1
                 out.append("  ")
                 i += 2

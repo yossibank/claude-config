@@ -706,4 +706,17 @@ printf 'struct Case {}\n' >"$base/Sources/Case.swift"
 bash "$hooks" code-design-check --write-baseline "$base/Sources/Case.swift" "$base/Sources/Fine.swift" </dev/null >/dev/null 2>&1
 check "外れが無くなったら、--write-baseline は基準線のファイルを消す" test ! -e "$base/.claude/code-design-baseline.txt"
 
+mkdir -p "$work/cache-dir/target.json"
+out=$(python3 -I - "$root" "$work/cache-dir/target.json" 2>&1 <<'EOF'
+import os
+import sys
+exec(os.environ["PY_PRELUDE"])
+from hooks.code_design_check import clones
+
+clones.save_cache(sys.argv[2], {"a": 1})
+print("残り", [name for name in os.listdir(os.path.dirname(sys.argv[2])) if name.endswith(".tmp")])
+EOF
+)
+match "code-design-check: キャッシュを置けなくても、一時ファイルを残さず落ちない" "$out" "残り \[\]"
+
 finish

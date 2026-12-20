@@ -79,6 +79,7 @@ run_checks() {
 }
 
 prepare_worktree() {
+    git -C "$repo" worktree prune
     if [[ ! -d $wt ]]; then
         git -C "$repo" worktree add -q --detach "$wt" "$oid"
         return
@@ -223,13 +224,20 @@ run_repo() {
 }
 
 run_all() {
-    local target
+    local target holder
     mkdir -p "$state"
-    mkdir "$state/lock" 2>/dev/null || {
-        echo "SKIP 前の回がまだ動いている" >&2
-        exit 0
-    }
-    trap 'rmdir "$state/lock"' EXIT
+    if ! mkdir "$state/lock" 2>/dev/null; then
+        holder=$(cat "$state/lock/pid" 2>/dev/null || true)
+        if [[ -n $holder ]] && ! kill -0 "$holder" 2>/dev/null; then
+            rm -rf "$state/lock"
+        fi
+        mkdir "$state/lock" 2>/dev/null || {
+            echo "SKIP 前の回がまだ動いている" >&2
+            exit 0
+        }
+    fi
+    trap 'rm -rf "$state/lock"' EXIT
+    echo $$ >"$state/lock/pid"
     for target in "$@"; do
         (run_repo "$target") || echo "NG $target を回せなかった"
     done

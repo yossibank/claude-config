@@ -1,4 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone")) | .udid][0] // empty'
+udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone")) | .udid][0] // empty') || {
+    echo "NG xcrun simctl が失敗した"
+    exit 1
+}
+echo "$udid"

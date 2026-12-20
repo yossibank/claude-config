@@ -147,11 +147,11 @@ def optional_text(frequency, day):
 
 
 def year_texts(year):
-    """年のレポートを返す。まだ無ければ、その年の月のレポートで埋める。どちらも無ければ空にする。"""
+    """年のレポートと、年のレポートだったかを返す。まだ無ければ、その年の月のレポートで埋める。どちらも無ければ空にする。"""
     text = optional_text("YEARLY", str(year))
     if text is not None:
-        return [text]
-    return [text for m in range(1, 13) if (text := optional_text("MONTHLY", f"{year}-{m:02d}")) is not None]
+        return [text], True
+    return [text for m in range(1, 13) if (text := optional_text("MONTHLY", f"{year}-{m:02d}")) is not None], False
 
 
 def history_by_app(month, today=None):
@@ -168,11 +168,14 @@ def history_by_app(month, today=None):
         if not previous_texts and today < first + timedelta(days=10):
             previous_texts = list(daily_texts(month_days(previous, today)).values())
         years = []
+        add_previous = True
         year = first.year - 1
         while year >= FIRST_YEAR:
-            filled = year_texts(year)
+            filled, yearly = year_texts(year)
             if not filled:
                 break
+            if previous[:4] != str(first.year) and previous[:4] == str(year):
+                add_previous = not (yearly or (texts[previous] and texts[previous] in filled))
             years += filled
             year -= 1
     except (*ASC_ERRORS, EOFError, zlib.error) as error:
@@ -180,7 +183,7 @@ def history_by_app(month, today=None):
     try:
         previous_totals = totals_of(*previous_texts)
         months = [totals_of(text) for key, text in texts.items() if text and key != previous and key[:4] == str(first.year)]
-        before = added(previous_totals if previous[:4] == str(first.year) else {}, *months, totals_of(*years))
+        before = added(previous_totals if add_previous else {}, *months, totals_of(*years))
     except (KeyError, ValueError, ArithmeticError) as error:
         raise Failure(f"レポートの中身が想定と違う（{type(error).__name__}: {error}）") from error
     return previous_totals, before

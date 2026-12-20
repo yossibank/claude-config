@@ -118,4 +118,30 @@ check "--fix: CRLF のファイルにも空行を足す" grep -qx $'\r' "$base/s
 layout_case 0 "K3: interface の本体の無い要求は、保存プロパティと同じ先頭に置ける" $'interface Case {\n    val icon: Int\n\n    fun validate()\n\n    fun total(): Int = icon + 1\n}'
 layout_case 2 "K3: interface の要求を、既定の実装の後に置けば止める" $'interface Case {\n    fun total(): Int = icon + 1\n\n    val icon: Int\n}' "K3: クラスの中の順が違う。「保存プロパティと要求」は「公開の関数と計算プロパティ」より前に置く"
 
+printf '#!/bin/bash\necho 壊れた理由 >&2\nexit 3\n' >"$work/broken-layout"
+printf '#!/bin/bash\nsleep 5\n' >"$work/slow-layout"
+chmod +x "$work/broken-layout" "$work/slow-layout"
+out=$(python3 -I - "$root" "$work/broken-layout" "$work/slow-layout" 2>&1 <<'EOF'
+import os
+import subprocess
+import sys
+exec(os.environ["PY_PRELUDE"])
+from hooks.kotlin_layout_check import runner
+
+base = [sys.argv[2]]
+try:
+    runner.run(base, ["a.kt"])
+except RuntimeError as error:
+    print("失敗:", error)
+base = [sys.argv[3]]
+runner.RUN_TIMEOUT = 1
+try:
+    runner.run(base, ["a.kt"])
+except subprocess.TimeoutExpired:
+    print("時間切れ")
+EOF
+)
+match "kotlin-layout-check: 検査の実行が落ちたら、終了コードと stderr を文に入れる" "$out" "*失敗: kotlin-layout が終了コード 3 で終わった:*壊れた理由*"
+match "kotlin-layout-check: 検査の実行に時間切れがある" "$out" "*時間切れ*"
+
 finish

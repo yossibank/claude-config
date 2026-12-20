@@ -68,6 +68,8 @@ def check_page(page, folders, used, names):
     if not isinstance(promotion, str) or len(promotion) > PROMOTION_LIMIT:
         raise Failure(f"{name}: promotionalText は {PROMOTION_LIMIT} 字までの文字列にする")
     lead = page.get("lead", [])
+    if not isinstance(lead, list) or not all(isinstance(file, str) for file in lead):
+        raise Failure(f"{name}: lead は画像のファイル名の配列にする")
     for kind, (path, files) in folders.items():
         missing = [file for file in lead if file not in files]
         if missing:

@@ -54,7 +54,10 @@ def entries_of(path, month):
     for entry in entries(path):
         if not entry.get("timestamp"):
             continue
-        when = to_jst(entry["timestamp"])
+        try:
+            when = to_jst(entry["timestamp"])
+        except (AttributeError, TypeError, ValueError):
+            continue
         if when.strftime("%Y-%m") == month:
             yield entry, when
 

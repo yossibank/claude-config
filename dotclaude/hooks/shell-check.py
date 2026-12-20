@@ -6,7 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lib"))
 
-from hook_io import block_on_findings, run_hook, target_paths  # noqa: E402
+from hook_baseline import VERIFY_PREFIX  # noqa: E402
+from hook_io import block_on_findings, run_check, target_paths  # noqa: E402
 
 VAR_BEFORE_WIDE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7F]")
 
@@ -32,4 +33,4 @@ def main():
 
 
 if __name__ == "__main__":
-    run_hook("shell-check", main)
+    run_check("shell-check", main, VERIFY_PREFIX)

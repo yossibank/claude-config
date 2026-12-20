@@ -74,6 +74,17 @@ def run_hook(name, main):
         notify(f"{name} が想定外の失敗で確かめられなかった（{type(error).__name__}: {error}）")
 
 
+def from_verify():
+    return len(sys.argv) > 1
+
+
+def run_check(name, main, prefix=""):
+    if from_verify():
+        run_gate(name, main, prefix)
+    else:
+        run_hook(name, main)
+
+
 def hook_off(name):
     return name in os.environ.get("CC_HOOKS_OFF", "").split()
 

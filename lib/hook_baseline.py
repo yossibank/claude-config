@@ -4,14 +4,11 @@ import sys
 from collections import Counter
 
 from code_files import root_of
+from hook_io import from_verify
 
 LINE_REF = re.compile(r":\d+")
 VERIFY_PREFIX = "NG "
 WRITE_BASELINE = "--write-baseline"
-
-
-def from_verify():
-    return len(sys.argv) > 1
 
 
 class Baseline:

@@ -62,7 +62,14 @@ remove_copy() {
 }
 
 lock_copy() {
-    mkdir "$1.lock" 2>/dev/null || return 1
+    local holder
+    if ! mkdir "$1.lock" 2>/dev/null; then
+        holder=$(cat "$1.lock/pid" 2>/dev/null || true)
+        if [[ -n $holder ]] && ! kill -0 "$holder" 2>/dev/null; then
+            rm -rf "$1.lock"
+        fi
+        mkdir "$1.lock" 2>/dev/null || return 1
+    fi
     echo $$ >"$1.lock/pid"
 }
 

@@ -39,6 +39,7 @@ rows = [
     use("p1", "Bash", {"command": f"git -C {app} push"}),
     result("p1", "PreToolUse:Bash hook error: " + pr),
     result("g1", "Exit code 2\n" + app + "/hooks/x.py:1: " + rules),
+    {"type": "user", "timestamp": "壊れた", "cwd": cwd, "message": {"content": "x"}},
 ]
 text = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
 open(path, "w").write(text + text)
