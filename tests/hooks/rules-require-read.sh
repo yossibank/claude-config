@@ -121,7 +121,7 @@ open(os.path.join(sessions, "s1", "subagents", "a.jsonl"), "w").close()
 import datetime
 start = datetime.datetime.now(transcripts.JST) - datetime.timedelta(days=1)
 projects = os.path.join(work, "projects")
-print(len(transcripts.sessions_since(projects, start)), len(transcripts.subagents_since(projects, start)), len(transcripts.subagents_of(os.path.join(sessions, "s1.jsonl"))))
+print(len(transcripts.sessions_since(projects, start)), len(transcripts.subagents_since(projects, start)), len(transcripts.subagents_of(os.path.join(sessions, "s1.jsonl"), start)))
 print(len(transcripts.sessions_since(projects, start + datetime.timedelta(days=3))))
 EOF
 )

@@ -27,8 +27,8 @@ def subagents_since(projects, start):
     return touched_since(os.path.join(projects, "*", "*", "subagents", "*.jsonl"), start)
 
 
-def subagents_of(session):
-    return glob.glob(os.path.join(session.removesuffix(".jsonl"), "subagents", "*.jsonl"))
+def subagents_of(session, start):
+    return touched_since(os.path.join(session.removesuffix(".jsonl"), "subagents", "*.jsonl"), start)
 
 
 def parse_entry(line):

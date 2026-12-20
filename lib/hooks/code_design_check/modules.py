@@ -2,6 +2,7 @@ import functools
 import os
 import re
 
+import kotlin_source
 import swift_source
 from hooks.code_design_check.files import is_test
 from hooks.code_design_check.state import SWIFT_ACCESS, observable_classes
@@ -45,10 +46,24 @@ def sources(module, suffix):
     return tuple(path for path in found if not is_test(path))
 
 
-def swift_holds(text, part):
+@functools.cache
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as file:
+            return file.read()
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+@functools.cache
+def masked(path):
+    return (swift_source if path.endswith(".swift") else kotlin_source).mask(read(path))
+
+
+def swift_holds(path, text, part):
     if OBSERVABLE not in text or part not in text:
         return False
-    code = swift_source.mask(text)
+    code = masked(path)
     for start, end, _, indent in observable_classes(code):
         member = re.compile("^" + indent + "    " + SWIFT_ACCESS + r"(?:let|var)\s+" + part + r"\s*[:=]")
         if any(member.match(code[index]) for index in range(start + 1, end)):
@@ -57,12 +72,8 @@ def swift_holds(text, part):
 
 
 def holds(path, part):
-    try:
-        with open(path, encoding="utf-8") as file:
-            text = file.read()
-    except (OSError, UnicodeDecodeError):
-        return False
-    return swift_holds(text, part) if path.endswith(".swift") else bool(KOTLIN_HOLDER.search(text))
+    text = read(path)
+    return swift_holds(path, text, part) if path.endswith(".swift") else bool(KOTLIN_HOLDER.search(text))
 
 
 @functools.cache

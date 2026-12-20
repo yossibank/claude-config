@@ -151,6 +151,7 @@ def rows_of(lines):
     return rows
 
 
+@functools.cache
 def read_doc(path):
     lines = Path(path).read_text(encoding="utf-8", errors="replace").split("\n")
     readme = os.path.basename(path).lower() == "readme.md"

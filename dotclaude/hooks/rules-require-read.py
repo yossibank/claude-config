@@ -1,3 +1,4 @@
+import functools
 import json
 import os
 import re
@@ -44,6 +45,7 @@ def to_regex(pattern):
     return re.compile(out + "$")
 
 
+@functools.cache
 def rule_paths(path):
     fields = front_matter(Path(path).read_text(encoding="utf-8").split("\n")) or {}
     paths = fields.get("paths")

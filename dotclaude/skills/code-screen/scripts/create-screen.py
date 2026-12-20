@@ -125,13 +125,13 @@ def calls_of(calls, language, kind):
     return calls
 
 
-def tokens_of(language, kind, asked, renames, folders, root, calls):
+def tokens_of(language, kind, asked, renames, folders, root, calls, existing):
     tokens = {}
     if kind != "base":
         screen, item = asked["Screen"], asked["Item"]
         tokens |= {"__Screen__": screen, "__View__": asked.get("View", f"{screen}View"), "__Item__": item, "__item__": lower_first(item)}
     base = [renames.get(name, name) for name in BASE[language] if name not in UNUSED[calls]]
-    found = find(base, root, SUFFIXES[language])
+    found = {name: existing[name] for name in base if name in existing}
     if kind == "base":
         if len(found) == len(base):
             raise Failure(f"土台の型が既にある: {'・'.join(sorted(found))}")
@@ -229,10 +229,10 @@ def main():
     folders = dict(zip(ROLES, map(os.path.abspath, sys.argv[3:6])))
     asked, renames, calls = parse(sys.argv[6:], language, kind)
     root = repository(folders["model"]) or os.path.commonpath(list(folders.values()))
-    tokens = tokens_of(language, kind, asked, renames, folders, root, calls)
+    existing = find([renames.get(name, name) for name in BASE[language]], root, SUFFIXES[language])
+    tokens = tokens_of(language, kind, asked, renames, folders, root, calls, existing)
     template = kind if calls == CALLS[0] else f"{kind}-{calls}"
-    present = set(find([renames.get(name, name) for name in BASE[language]], root, SUFFIXES[language])) if kind == "base" else set()
-    present = {name for name in BASE[language] if renames.get(name, name) in present}
+    present = {name for name in BASE[language] if renames.get(name, name) in existing} if kind == "base" else set()
     files = list(plan(language, template, folders, tokens, renames, present))
     for target, text in files:
         os.makedirs(os.path.dirname(target), exist_ok=True)

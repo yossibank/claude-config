@@ -79,7 +79,7 @@ def main():
         if not session or not session["requests"]:
             continue
         sub = 0
-        for agent in subagents_of(path):
+        for agent in subagents_of(path, start):
             sub += weighted(usage_of(agent, seen, month)["total"])
         main_weight = weighted(session["total"])
         rows.append((main_weight + sub, sub, session))
