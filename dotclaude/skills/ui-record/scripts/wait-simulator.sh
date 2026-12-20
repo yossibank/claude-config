@@ -9,7 +9,14 @@ limit="${2:-120}"
 command -v axe >/dev/null || { echo "NG axe が無い。brew install cameroncooke/axe/axe で入れる"; exit 1; }
 
 xcrun simctl boot "$device" >/dev/null 2>&1 || true
-xcrun simctl bootstatus "$device" >/dev/null 2>&1 || { echo "NG 起動を待てなかった: $device"; exit 1; }
+xcrun simctl bootstatus "$device" >/dev/null 2>&1 &
+pid=$!
+start=$SECONDS
+while kill -0 "$pid" 2>/dev/null; do
+    ((SECONDS - start < limit)) || { kill "$pid" 2>/dev/null || true; echo "NG 起動を ${limit} 秒待ったが終わらない: $device"; exit 1; }
+    sleep 1
+done
+wait "$pid" || { echo "NG 起動を待てなかった: $device"; exit 1; }
 
 start=$SECONDS
 last=""

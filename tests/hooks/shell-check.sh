@@ -36,4 +36,8 @@ EOF
 )
 check "shell: bash -n が時間切れなら、指摘として返す" grep -qF "bash -n を走らせられなかった（TimeoutExpired）" <<<"$out"
 
+out=$(python3 -I "$root/dotclaude/hooks/shell-check.py" "$work/broken.sh" 2>&1)
+status=$?
+check "shell: verify から呼ぶ時は NG の行で止める" test "$status" = 2 -a "$(grep -c "^NG $work/broken.sh:" <<<"$out")" -ge 1
+
 finish

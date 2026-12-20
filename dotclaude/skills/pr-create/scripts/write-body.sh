@@ -7,8 +7,8 @@ source "$(dirname "$0")/../../../../lib/git.sh"
 
 use_repo "$1"
 base=$(merge_base_of "$repo" "$2") || { echo "$base"; exit 1; }
-status=$("$(dirname "$0")/run-check.sh" "$repo" --status) || { grep '^NG' <<< "$status" || echo "NG run-check.sh --status が失敗した"; exit 1; }
 size=$("$(dirname "$0")/classify-diff.sh" "$repo" "$2") || { echo "$size"; exit 1; }
+status=$("$(dirname "$0")/run-check.sh" "$repo" --status) || { grep '^NG' <<< "$status" || echo "NG run-check.sh --status が失敗した"; exit 1; }
 size=${size%%$'\n'*}
 shift 2
 

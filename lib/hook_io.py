@@ -6,6 +6,7 @@ import sys
 
 from hook_messages import GATE_FAILED
 
+VERIFY_PREFIX = "NG "
 SEGMENT = re.compile(r"&&|\|\||;|\||\n")
 SEPARATOR_CHARS = set(";&|()\n")
 HIDDEN = {char: chr(0xE000 + index) for index, char in enumerate(sorted(SEPARATOR_CHARS))}
@@ -48,7 +49,8 @@ def target_paths(suffix):
     return [path for path in map(os.path.abspath, filter(None, paths)) if path.endswith(suffix) and os.path.isfile(path)]
 
 
-def block_on_findings(header, paths, check, prefix=""):
+def block_on_findings(header, paths, check):
+    prefix = VERIFY_PREFIX if from_verify() else ""
     report = [f"{prefix}{path}:{n}: {m}" for path in paths for n, m in check(path)]
     if report:
         print(header + "\n" + "\n".join(report), file=sys.stderr)

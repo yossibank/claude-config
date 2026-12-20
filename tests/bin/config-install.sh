@@ -88,6 +88,7 @@ echo '{ broken' >"$settings"
 out=$(bash "$config/bin/config-install.sh" 2>&1)
 status=$?
 check "config-install: 壊れた settings.json では止まる" test "$status" -ne 0
+check "config-install: 壊れた settings.json を NG の行で知らせる" grep -qF "NG $settings を JSON として読めない" <<<"$out"
 check "config-install: 壊れた settings.json は書き換えない" grep -qF '{ broken' "$settings"
 cp "$work/settings.good" "$settings"
 
@@ -96,6 +97,7 @@ echo '[ broken' >"$claude/claude-config-allow.json"
 out=$(bash "$config/bin/config-install.sh" 2>&1)
 status=$?
 check "config-install: 壊れた許可の一覧では止まる" test "$status" -ne 0
+check "config-install: 壊れた許可の一覧を NG の行で知らせる" grep -qF "NG $claude/claude-config-allow.json を JSON として読めない" <<<"$out"
 check "config-install: 壊れた許可の一覧は書き換えない" grep -qF '[ broken' "$claude/claude-config-allow.json"
 cp "$work/allow.good" "$claude/claude-config-allow.json"
 

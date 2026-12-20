@@ -7,8 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 import kotlin_source  # noqa: E402
 import shell_source  # noqa: E402
 import swift_source  # noqa: E402
-from hook_baseline import VERIFY_PREFIX, from_verify  # noqa: E402
-from hook_io import block_on_findings, run_check, target_paths  # noqa: E402
+from hook_io import VERIFY_PREFIX, block_on_findings, run_check, target_paths  # noqa: E402
 
 HEADER = "コメントがある（rules/code-comments.md）。消す。要ると判断したら、書かずに提案する。"
 MESSAGE = "コメントを消す"
@@ -74,7 +73,7 @@ def check(path):
 
 def main():
     paths = [path for path in target_paths("") if is_target(path)]
-    block_on_findings(HEADER, paths, check, VERIFY_PREFIX if from_verify() else "")
+    block_on_findings(HEADER, paths, check)
 
 
 if __name__ == "__main__":

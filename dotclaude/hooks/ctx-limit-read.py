@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 from hook_io import read_payload, run_hook, tool_input  # noqa: E402
 
 LIMIT = 30_000
-TEXT = (".md", ".swift", ".kt", ".py", ".sh", ".js", ".ts", ".html", ".json", ".jsonl", ".txt", ".log", ".yml", ".yaml", ".csv")
+TEXT = (".md", ".swift", ".kt", ".kts", ".py", ".sh", ".js", ".ts", ".html", ".json", ".jsonl", ".txt", ".log", ".yml", ".yaml", ".toml", ".jq", ".csv")
 
 
 def main():

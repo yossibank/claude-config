@@ -5,8 +5,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lib"))
 
 from code_blocks import block_end, blank_between, check_spacing, statements  # noqa: E402
-from hook_baseline import VERIFY_PREFIX  # noqa: E402
-from hook_io import block_on_findings, run_check, target_paths  # noqa: E402
+from hook_io import VERIFY_PREFIX, block_on_findings, run_check, target_paths  # noqa: E402
 from swift_source import mask  # noqa: E402
 
 WIDTH = 100

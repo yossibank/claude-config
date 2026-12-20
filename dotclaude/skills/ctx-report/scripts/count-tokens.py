@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "lib"))
 
-from dates import month_of, month_start, to_jst  # noqa: E402
+from dates import month_start, to_jst  # noqa: E402
 from script_io import fail, require_month, run_main  # noqa: E402
 from transcripts import entries, projects_dir, repo_of, sessions_since, subagents_of  # noqa: E402
 
@@ -31,8 +31,14 @@ def usage_of(path, seen, month):
             usage = message.get("usage")
             key = entry.get("requestId") or message.get("id")
             stamp = entry.get("timestamp")
-            if usage and key and stamp and month_of(stamp) == month:
-                requests[key] = (usage, to_jst(stamp))
+            if not (usage and key and stamp):
+                continue
+            try:
+                moment = to_jst(stamp)
+            except (AttributeError, TypeError, ValueError):
+                continue
+            if moment.strftime("%Y-%m") == month:
+                requests[key] = (usage, moment)
     total = {name: 0 for name in WEIGHTS}
     counted = 0
     first = None
@@ -76,7 +82,7 @@ def main():
     rows = []
     for path in sessions_since(projects, start):
         session = usage_of(path, seen, month)
-        if not session or not session["requests"]:
+        if not session["requests"]:
             continue
         sub = 0
         for agent in subagents_of(path, start):

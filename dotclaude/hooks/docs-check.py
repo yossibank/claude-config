@@ -25,8 +25,7 @@ from hooks.docs_check.readability import (  # noqa: E402
     check_words,
 )
 from hooks.docs_check.rows import BOLD, check_list_endings, check_rows, check_short_lists, tables  # noqa: E402
-from hook_baseline import VERIFY_PREFIX  # noqa: E402
-from hook_io import notify, run_check, target_paths  # noqa: E402
+from hook_io import VERIFY_PREFIX, from_verify, notify, run_check, target_paths  # noqa: E402
 from md_blocks import fence_marks  # noqa: E402
 from md_doc import CODE, LINK, body_start, read_doc, rule_problems, without_links  # noqa: E402
 
@@ -266,7 +265,7 @@ def advise(path):
 
 
 def tell(text, problems):
-    if len(sys.argv) > 1:
+    if from_verify():
         print(text)
         if problems:
             notify(problems)
@@ -281,7 +280,8 @@ def main():
     blocked = False
     try:
         paths = target_paths(".md")
-        report = [f"{path}:{n}: {m}" for path in paths for n, m in check(path)]
+        prefix = VERIFY_PREFIX if from_verify() else ""
+        report = [f"{prefix}{path}:{n}: {m}" for path in paths for n, m in check(path)]
         advice = [f"{path}:{n}: {m}" for path in paths for n, m in advise(path)]
         if report:
             notes = [ADVICE_HEADER, *advice] if advice else []

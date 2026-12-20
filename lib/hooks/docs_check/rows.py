@@ -109,7 +109,7 @@ def check_short_lists(doc):
 def check_polite(row):
     if row.what not in ("body", "list", "table"):
         return []
-    pieces = row.text.strip().strip("|").split("|") if row.what == "table" else [row.text]
+    pieces = table_cells(row.text) if row.what == "table" else [row.text]
     for piece in pieces:
         if POLITE.search(QUOTED.sub("", piece).strip()):
             return [(row.number, "敬体（です・ます）を使わない。常体（である・する）で書く")]
@@ -163,7 +163,7 @@ def tables(doc):
 def pieces_of(row):
     body = re.sub(r"<[^>]*>", "", row.spoken.strip())
     if row.what == "table":
-        return [cell for cell in body.strip("|").split("|") if not re.fullmatch(r"\s*:?-+:?\s*", cell)]
+        return [cell for cell in table_cells(body) if not re.fullmatch(r"\s*:?-+:?\s*", cell)]
     return [re.sub(r"^(>\s*)?([-*]|\d+\.)?\s*", "", body).replace("**", "")]
 
 

@@ -46,8 +46,8 @@ from hooks.code_design_check.state import (  # noqa: E402
     check_swift_state,
 )
 from hooks.code_design_check.view import check_kotlin_view, check_swift_view  # noqa: E402
-from hook_baseline import VERIFY_PREFIX, Baseline, from_verify  # noqa: E402
-from hook_io import run_check, target_paths  # noqa: E402
+from hook_baseline import Baseline  # noqa: E402
+from hook_io import VERIFY_PREFIX, run_check, target_paths  # noqa: E402
 
 HEADER = "設計の決まり（rules/code-design.md）に合わない箇所がある。直す。"
 BASELINE = Baseline("code-design-baseline.txt")

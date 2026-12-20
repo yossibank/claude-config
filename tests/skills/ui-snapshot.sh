@@ -11,6 +11,9 @@ fake_command xcrun "echo '{\"devices\":{\"rt\":[{\"name\":\"iPhone 17\",\"udid\"
 check "find-simulator: iPhone が 1 台だけならその UDID を出す" test "$("$find_simulator")" == FIRST
 fake_command xcrun "echo '{\"devices\":{}}'"
 check "find-simulator: iPhone が無ければ何も出さない" test -z "$("$find_simulator")"
+fake_command xcrun 'echo "boom" >&2; exit 1'
+expect "NG xcrun simctl list が通らない" "find-simulator: xcrun が失敗したら NG を出して 1 で終わる" "$find_simulator"
+fake_command xcrun "echo '{\"devices\":{}}'"
 check "find-simulator: app-init のひな形と中身が同じ" cmp -s "$find_simulator" "$root/dotclaude/skills/app-init/templates/ios-app/scripts/find-simulator.sh"
 
 add_target="$root/dotclaude/skills/ui-snapshot/scripts/add-target.py"
@@ -51,6 +54,9 @@ mkdir -p "$work/busy"
 touch "$work/busy/keep.txt"
 expect "NG 出力先が空でなく" "render-snapshots: 出力先に別のファイルがあれば NG" bash "$render" "$package" "$set_dir" "$work/busy"
 expect "NG iPhone のシミュレーターが無い" "render-snapshots: iPhone が無ければ NG" bash "$render" "$package" "$set_dir" "$work/out"
+fake_command xcrun 'exit 1'
+expect "NG xcrun simctl list が通らない" "render-snapshots: シミュレーターを調べられなければ、その NG を出して止まる" bash "$render" "$package" "$set_dir" "$work/out"
+fake_command xcrun "echo '{\"devices\":{}}'"
 fake_command xcodebuild "echo '{\"workspace\":{\"schemes\":[]}}'"
 CC_UI_DEVICE=MINE expect "NG パッケージのスキームが見つからない" "render-snapshots: CC_UI_DEVICE があれば iPhone を探さない" bash "$render" "$package" "$set_dir" "$work/out"
 cp "$manifest" "$package/Package.swift"
@@ -179,5 +185,11 @@ CC_UI_DEVICE=MINE CC_UI_CHECK_ZONE=UTC ZONE_SUFFIX=x expect "dated.png" "render-
 rm -f "$work/zones"
 CC_UI_DEVICE=MINE bash "$render" "$package" "$set_dir" "$work/out" >/dev/null 2>&1
 match "render-snapshots: CC_UI_CHECK_ZONE が無ければ 1 回だけ描く" "$(tr '\n' ' ' <"$work/zones")" "none "
+
+printf 'raise SystemExit(3)\n' >"$set_dir/patch.py"
+CC_UI_DEVICE=MINE expect "NG セットの patch.py が失敗した" "render-snapshots: patch.py が失敗したら NG を出して止まる" bash "$render" "$package" "$set_dir" "$work/out"
+rm "$set_dir/patch.py"
+fake_command rsync 'exit 23'
+CC_UI_DEVICE=MINE expect "NG 写しを作れなかった（rsync）" "render-snapshots: rsync が失敗したら NG を出して止まる" bash "$render" "$package" "$set_dir" "$work/out"
 
 finish

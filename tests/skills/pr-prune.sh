@@ -224,7 +224,7 @@ check "restack: 見送った子のブランチは元のまま" test "$(git -C "$
 mkdir -p "$repo/pkg/.build"
 git -C "$repo" checkout -q main
 out=$(GH_PR="MERGED x feat/none" bash "$prune" "$repo" feat/none 14 2>&1)
-match "clean: disk-sweep.sh の掃除の行を出す" "$out" "*OK 掃除: DerivedData: * | 写し: * | シンボルのキャッシュ: * | DeviceSupport: * | .build: 1 | 使えないシミュレーター: * | 空き: *"
+match "clean: disk-sweep.sh の掃除の行を出す" "$out" "*OK 掃除: .build: 1 | 空き: *"
 check "clean: リポジトリの .build を消す" test ! -d "$repo/pkg/.build"
 match "prune: 手元のブランチが無く、GitHub にも無ければ「なし」と出す" "$out" "*GitHub 上のブランチ: なし*"
 
@@ -275,7 +275,9 @@ match "prune: GitHub 上のブランチを確かめられなければ「確か�
 
 fake_command df 'exit 1'
 out=$(GH_PR="MERGED x feat/none" bash "$prune" "$repo" feat/none 26 2>&1)
+sweep_status=$?
 rm -f "$work/bin/df"
+check "prune: disk-sweep.sh が途中で止まれば、終了コード 1 で終わる" test "$sweep_status" -eq 1
 match "prune: disk-sweep.sh が途中で止まれば、NG の行を出して続ける" "$out" "*NG 掃除: disk-sweep.sh が途中で止まった*"
 
 stack wtfail

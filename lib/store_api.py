@@ -172,6 +172,8 @@ def asc_reason(error):
     if isinstance(error, urllib.error.HTTPError):
         detail = getattr(error, "detail", "")
         return f"{error.code}: {detail}" if detail else str(error.code)
+    if isinstance(error, (ValueError, Failure)):
+        return str(error)
     return reason(error)
 
 

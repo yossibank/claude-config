@@ -89,7 +89,9 @@ check "disk-sweep: 使えないシミュレーターを消す" grep -qF "simctl 
 
 setup
 out=$(CC_DISK_MIN_FREE_GB=0 bash "$script" run --repo "$work/repo" 2>&1)
-match "disk-sweep: --repo の掃除の行に .build の数を出す" "$out" "OK 掃除: DerivedData: 1 |*| .build: 1 |*"
+match "disk-sweep: --repo で空きがあれば、掃除の行は .build の数と空きだけにする" "$out" "OK 掃除: .build: 1 | 空き: * GB → * GB"
+check "disk-sweep: --repo で空きがあれば、元の無い DerivedData と写しは消さない" test -d "$derived_dir/gone" -a -d "$work/snap/gone-abc"
+check "disk-sweep: --repo で空きがあれば、simctl を呼ばない" test ! -s "$calls"
 check "disk-sweep: --repo でリポジトリの .build を消す" test ! -d "$work/repo/pkg/.build"
 check "disk-sweep: .claude の下の .build は残す" test -d "$repo/.claude/worktrees/live/.build"
 check "disk-sweep: 空きがあれば本体の DerivedData は残す" test -d "$derived_dir/main"
@@ -158,7 +160,7 @@ check "disk-sweep: 外れているボリュームの DerivedData は残す" test
 setup
 mkdir -p "$work/repo/node_modules/dep/.build" "$work/repo/Pods/dep/.build" "$work/repo/.git/dep/.build"
 out=$(CC_DISK_MIN_FREE_GB=0 bash "$script" run --repo "$work/repo" 2>&1)
-match "disk-sweep: .build の数に node_modules・Pods・.git の中を入れない" "$out" "OK 掃除: *| .build: 1 |*"
+match "disk-sweep: .build の数に node_modules・Pods・.git の中を入れない" "$out" "OK 掃除: .build: 1 |*"
 check "disk-sweep: node_modules の中の .build は残す" test -d "$work/repo/node_modules/dep/.build"
 check "disk-sweep: Pods の中の .build は残す" test -d "$work/repo/Pods/dep/.build"
 check "disk-sweep: .git の中の .build は残す" test -d "$work/repo/.git/dep/.build"

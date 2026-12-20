@@ -21,14 +21,14 @@ def mask(text, comments=None):
                 continue
             out.append("\n" if c == "\n" else " ")
         elif shown or top[0] == "interp":
-            if text.startswith("//", i):
+            if shown and text.startswith("//", i):
                 end = text.find("\n", i)
                 end = len(text) if end < 0 else end
                 note(comments, text, i, end)
                 out.append(" " * (end - i))
                 i = end
                 continue
-            if text.startswith("/*", i):
+            if shown and text.startswith("/*", i):
                 block = 1
                 note(comments, text, i, text.find("\n", i))
                 out.append("  ")

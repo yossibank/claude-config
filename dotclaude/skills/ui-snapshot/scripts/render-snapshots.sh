@@ -21,7 +21,8 @@ if [[ ! -f $marker && -n $(ls -A "$out") ]]; then
     exit 1
 fi
 
-device=${CC_UI_DEVICE:-$("$skill/scripts/find-simulator.sh" || true)}
+device=${CC_UI_DEVICE:-}
+[[ -n $device ]] || device=$("$skill/scripts/find-simulator.sh") || { echo "$device"; exit 1; }
 [[ -n $device ]] || { echo "NG iPhone のシミュレーターが無い。CC_UI_DEVICE に UDID を渡す"; exit 1; }
 
 root=$(git -C "$package" rev-parse --show-toplevel 2>/dev/null || true)
@@ -45,13 +46,15 @@ trap 'rm -rf "$lock" "$stage"' EXIT
 echo $$ >"$lock/pid"
 mkdir -p "$copy"
 printf '%s\n' "$root" >"$copy.origin"
-rsync -a --delete --exclude .git --exclude .build --exclude DerivedData --filter=':- .gitignore' "$root/" "$copy/"
+rsync -a --delete --exclude .git --exclude .build --exclude DerivedData --filter=':- .gitignore' "$root/" "$copy/" || { echo "NG 写しを作れなかった（rsync）: $copy"; exit 1; }
 
 scheme=$(cd "$work" && xcodebuild -list -json "-IDECustomDerivedDataLocation=$copy/DerivedData" 2>/dev/null | jq -r '.workspace.schemes as $all | ([$all[] | select(endswith("-Package"))] + $all)[0] // empty') || scheme=""
 [[ -n $scheme ]] || { echo "NG パッケージのスキームが見つからない: $package"; exit 1; }
 
 python3 -I "$skill/scripts/add-target.py" "$work/Package.swift" "$set_dir/targets.txt"
-[[ -f $set_dir/patch.py ]] && python3 -I "$set_dir/patch.py" "$work"
+if [[ -f $set_dir/patch.py ]]; then
+    python3 -I "$set_dir/patch.py" "$work" || { echo "NG セットの patch.py が失敗した: $set_dir/patch.py"; exit 1; }
+fi
 mkdir -p "$tests"
 source_text=$(<"$set_dir/SnapshotTests.swift")
 shopt -u patsub_replacement 2>/dev/null || true
@@ -79,7 +82,7 @@ render() {
 
 render
 if [[ $status -ne 0 ]] && grep -q "No IDATs written" "$log"; then
-    echo "PNG を書けなかったので、描き直す"
+    echo "PNG を書けなかったので、描き直す" >&2
     render
 fi
 

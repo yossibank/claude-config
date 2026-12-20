@@ -199,6 +199,12 @@ run_sweep() {
     low=0
     [[ -n $repo && -n $before ]] && ((before < min_free)) && low=1
 
+    if [[ -n $repo && $low == 0 ]]; then
+        sweep_package_builds
+        echo "OK 掃除: .build: $builds | 空き: ${before:-?} GB → $(free_gb) GB"
+        return
+    fi
+
     sweep_snapshots
     sweep_derived_data
     sweep_simulators

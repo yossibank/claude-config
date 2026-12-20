@@ -248,6 +248,17 @@ EOF
 )
 check "asc_reason: HTTPError の本文の detail を理由に入れる" test "$reason" == "409: 返信が長すぎる"
 
+reason=$(python3 -I - "$root" <<'EOF2'
+import sys
+sys.path.insert(0, sys.argv[1] + "/lib")
+import store_api
+from script_io import Failure
+
+print(store_api.asc_reason(ValueError("作ったページに版が無い")), store_api.asc_reason(Failure("読めない")), store_api.asc_reason(KeyError("x")))
+EOF2
+)
+check "asc_reason: ValueError と Failure は本文を理由に入れ、ほかは型の名前にする" test "$reason" == "作ったページに版が無い 読めない KeyError"
+
 mode=$(python3 -I - "$root" "$work/json/out.json" <<'EOF'
 import os
 import sys

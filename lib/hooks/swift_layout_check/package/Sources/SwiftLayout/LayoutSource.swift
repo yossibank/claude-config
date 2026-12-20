@@ -20,17 +20,13 @@ struct LayoutSource {
         self.tree = tree
         self.converter = SourceLocationConverter(fileName: path, tree: tree)
     }
-
-    init?(path: String) {
-        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
-            return nil
-        }
-
-        self.init(path: path, text: text)
-    }
 }
 
 extension LayoutSource {
+    var hasError: Bool {
+        tree.hasError
+    }
+
     var subject: String {
         stem.split(separator: "+").first.map(String.init) ?? stem
     }
