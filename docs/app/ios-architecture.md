@@ -223,7 +223,7 @@ ios/
 └── Tests/
     ├── AppFeatureTests/
     ├── DesignSystemTests/
-    └── FeaturesTests/
+    └── FeatureModelsTests/
 ```
 
 | フォルダ | 中身 |
@@ -236,7 +236,7 @@ ios/
 | `FeatureModels/Shared/` | 複数の画面で使うモデルと値の型。土台の型と、`state` の枠の部品は `Model/` に置く |
 | `Features/Screens/` | 画面ごとのフォルダ。タブの画面は `Tabs/` の下 |
 | `Features/Shared/` | 複数の画面で使う部品。役割ごとのフォルダ |
-| `FeaturesTests/` | 画面のモデルのテスト。`FeatureModels` と `Store` を読む |
+| `FeatureModelsTests/` | 画面のモデルのテスト。`FeatureModels` と `Store` を読む |
 | `Notifications/` | あるべき通知の予約と、今の予約の差を OS に反映する。押された通知の行き先を受ける |
 
 ## 📱 Features と AppFeature
@@ -274,7 +274,7 @@ ios/
 | --- | --- |
 | Core | Mac の上で `swift test`。fixtures は `#filePath` からの相対パスで読む |
 | Store | メモリ上の DB で、表の形の変更・集計・書き出しの往復 |
-| FeatureModels | 処理のある画面のモデル。テストは `FeaturesTests` に置く |
+| FeatureModels | 処理のある画面のモデル。テストは `FeatureModelsTests` に置く |
 | AppFeature | AppModel と通知の予約。通知の予約係だけテスト用に差し替える |
 | 見た目 | プレビューと ui-snapshot で描いた PNG を目で確かめる。XCUITest の UI テストは書かない |
 

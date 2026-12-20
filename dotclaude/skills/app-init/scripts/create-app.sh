@@ -56,7 +56,7 @@ git -C "$root" init -q -b main
 
 package="$root/ios/Packages/${pascal}App"
 base="Shared/Model"
-placed=$(python3 -I "$skill/../code-screen/scripts/create-screen.py" swift base "$package/Sources/FeatureModels/$base" "$package/Sources/Features/$base" "$package/Tests/FeaturesTests/$base") || {
+placed=$(python3 -I "$skill/../code-screen/scripts/create-screen.py" swift base "$package/Sources/FeatureModels/$base" "$package/Sources/Features/$base" "$package/Tests/FeatureModelsTests/$base") || {
     echo "$placed"
     false
 }

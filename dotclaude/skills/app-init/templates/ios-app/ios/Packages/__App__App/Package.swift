@@ -63,7 +63,7 @@ let package = Package(
             dependencies: ["DesignSystem"]
         ),
         .testTarget(
-            name: "FeaturesTests",
+            name: "FeatureModelsTests",
             dependencies: [
                 "FeatureModels",
                 "Features",

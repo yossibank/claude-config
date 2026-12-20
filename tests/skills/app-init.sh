@@ -97,7 +97,7 @@ check "構成: モデルのターゲットがある" grep -q 'name: "FeatureMode
 check "構成: Store に依存するのは、モデルとテストだけ" test "$(grep -c 'name: "Store"' "$manifest")" = 3
 check "構成: 画面のターゲットに MemberImportVisibility を付ける" grep -q 'enableUpcomingFeature("MemberImportVisibility")' "$manifest"
 check "構成: モデルを、画面と別のターゲットに置く" test -f "$models/Screens/Home/HomeModel.swift" -a -f "$screens/Screens/Home/HomeView.swift"
-check "構成: モデルのテストがある" test -f "$package/Tests/FeaturesTests/Screens/Home/HomeModelTests.swift"
+check "構成: モデルのテストがある" test -f "$package/Tests/FeatureModelsTests/Screens/Home/HomeModelTests.swift"
 expect OK "構成: 画面と入口は、Store を import しない" no_store "$demo"
 expect OK "ひな形: 作ったアプリが、code-design-check と swift-style-check を通る" checked "$demo" code-design-check swift-style-check
 
@@ -111,7 +111,7 @@ cp "$work/HomeView.swift" "$home"
 
 screen="$root/dotclaude/skills/code-screen/scripts/create-screen.py"
 stamps="Screens/Stamps"
-expect OK "code-screen: 作ったアプリに、土台を足さずに画面を足せる" python3 -I "$screen" swift list "$models/$stamps" "$screens/$stamps" "$package/Tests/FeaturesTests/$stamps" Screen=StampList Item=Stamp
+expect OK "code-screen: 作ったアプリに、土台を足さずに画面を足せる" python3 -I "$screen" swift list "$models/$stamps" "$screens/$stamps" "$package/Tests/FeatureModelsTests/$stamps" Screen=StampList Item=Stamp
 expect OK "code-screen: 足した画面と最初の画面が、一緒に検査を通る" checked "$demo" code-design-check swift-style-check
 expect OK "code-screen: 画面を足しても、Store を import しない" no_store "$demo"
 
