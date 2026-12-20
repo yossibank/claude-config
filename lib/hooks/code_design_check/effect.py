@@ -2,8 +2,7 @@ import functools
 import os
 import re
 
-import swift_source
-from hooks.code_design_check.modules import module_holds, sources, swift_module
+from hooks.code_design_check.modules import masked, module_holds, read, sources, swift_module
 from hooks.code_design_check.state import block_end, observable_classes
 from hooks.code_design_check.view import ATTRIBUTES, COMPOSABLE, SWIFT_ACCESS, is_part_library, top_lines
 
@@ -42,21 +41,14 @@ def declared(code):
     return views, extended, {name for _, _, name, _ in observable_classes(code)}
 
 
-def read(path):
-    try:
-        with open(path, encoding="utf-8") as file:
-            return file.read()
-    except (OSError, UnicodeDecodeError):
-        return ""
-
-
 @functools.cache
 def folder_types(folder):
     """フォルダの下の、View の型の名前と、@Observable のクラスの名前と、View がモデルを持つかを返す。"""
     views, classes, held = set(), set(), False
-    for text in map(read, sources(folder, ".swift")):
+    for path in sources(folder, ".swift"):
+        text = read(path)
         if EXTENDED_VIEW in text or OBSERVABLE in text:
-            code = swift_source.mask(text)
+            code = masked(path)
             found, _, observed = declared(code)
             views |= found
             classes |= observed
@@ -81,8 +73,8 @@ def named(code):
 def system_called(module):
     """OS が呼ぶ型の名前を返す。NSObject・委譲・ウィジェットと App Intents の型を継ぐ型で、プロトコルを挟んだ型も含める。"""
     parents = {}
-    for text in map(read, sources(module, ".swift")):
-        for name, found in named(swift_source.mask(text)):
+    for path in sources(module, ".swift"):
+        for name, found in named(masked(path)):
             parents.setdefault(name, set()).update(found)
     called = {name for name, found in parents.items() if any(parent in SYSTEM_CALLED or parent.endswith(SYSTEM_SUFFIX) for parent in found)}
     while more := {name for name, found in parents.items() if found & called} - called:

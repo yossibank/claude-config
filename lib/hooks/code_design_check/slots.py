@@ -2,11 +2,9 @@ import functools
 import os
 import re
 
-import kotlin_source
-import swift_source
-from hooks.code_design_check.effect import is_screen, read
+from hooks.code_design_check.effect import is_screen
 from hooks.code_design_check.flags import swift_owner
-from hooks.code_design_check.modules import module_of, sources
+from hooks.code_design_check.modules import masked, module_of, read, sources
 from hooks.code_design_check.state import block_end, kotlin_parts, next_code, observable_classes
 from hooks.code_design_check.view import COMPOSABLE
 
@@ -209,12 +207,12 @@ def model_reads(folder, suffix):
         if "fields" not in text and "Fields" not in text:
             continue
         if suffix == ".swift":
-            code = swift_source.mask(text)
+            code = masked(path)
             if is_screen(path, code):
                 continue
             reads |= own_uses(code)
         else:
-            code = kotlin_source.mask(text)
+            code = masked(path)
             if any(COMPOSABLE.search(line) for line in code):
                 continue
             reads |= kotlin_own_uses(code)

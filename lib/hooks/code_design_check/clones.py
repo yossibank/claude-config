@@ -36,8 +36,8 @@ KEYWORDS = frozenset(
 )
 
 
-def is_source(path):
-    return not is_test(path) and not is_tooling(path) and not SERIAL.search(stem(path))
+def is_source(path, root=None):
+    return not is_test(path) and not is_tooling(path, root) and not SERIAL.search(stem(path))
 
 
 def shape(line):
@@ -189,7 +189,7 @@ class Clones:
         store = cache_path(root, self.suffix)
         cache = load_cache(store)
         paths = sorted({*tracked(root, self.suffix), *(path for path in self.targets if path.startswith(root + os.sep))})
-        paths = [path for path in paths if is_source(path) and os.path.isfile(path)]
+        paths = [path for path in paths if is_source(path, root) and os.path.isfile(path)]
         files = {path: read_rows(path, cache, self.mask) for path in paths}
         save_cache(store, {path: cache[path] for path in paths if path in cache})
         places = {}

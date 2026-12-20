@@ -1,4 +1,5 @@
 import csv
+import functools
 import gzip
 import io
 import json
@@ -61,6 +62,7 @@ def report_requests(app_id):
     return [requests[access] for access in ACCESS], created
 
 
+@functools.cache
 def report_ids(request_id):
     return {
         item["attributes"]["name"]: item["id"]
