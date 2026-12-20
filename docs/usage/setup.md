@@ -25,6 +25,8 @@ flowchart LR
 | 比べる | キーと配列の並びをそろえてから、今の settings.json と案を比べる。並びだけの違いは、変わらないとする |
 | 置き換える | 表示された `mv` のコマンドで、2 つの `.new` を置き換える。変わらない時は、許可の一覧だけをその場で置き換える |
 
+`/handoff` は、claude-config の外にある session-handoff プラグインが出す。共通の CLAUDE.md の「始める・再開する」は、入れた環境が前提になる。
+
 ## 🔧 settings.json の混ぜ方
 
 [dotclaude/settings.json](../../dotclaude/settings.json) は、混ぜるフックと許可の元である。`~/.claude/settings.json` へは、次のように混ぜる。

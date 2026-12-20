@@ -19,10 +19,11 @@ App Store に出す前に要るものをそろえて確かめ、アーカイブ�
 | `store/ja/*.txt` | `${CLAUDE_SKILL_DIR}/templates/ja/` | 名前・サブタイトル・キーワード・説明・宣伝文・更新の説明と、サポートとプライバシーポリシーの URL |
 | `store/screenshots/` | | 6.9 インチの PNG |
 | `store/custom-pages.json` | | カスタムプロダクトページの案。作る時だけ置く |
+| `store/app-id.txt` | | App Store の ID の数字だけ。最初の公開の後に作る |
 
 ## 手順
 
-公開の準備は、次の順に進める。1 つでも `NG` が出たら、直してから次へ進む。各段のやり方は、段ごとのスクリプトの節に、6 の段は「報告」にある。
+公開の準備は、次の順に進める。1 つでも `NG` が出たら、直してから次へ進む。各段のやり方は、段ごとのスクリプトの節に、6 と 7 の段は「報告」にある。
 
 1. プライバシーの申告を確かめる。
 2. 掲載情報を書いて確かめる。
@@ -30,6 +31,7 @@ App Store に出す前に要るものをそろえて確かめ、アーカイブ�
 4. 版の番号を決める。
 5. 人の承認を得てから、アーカイブを作って送る。
 6. 人に、App Store Connect でする作業を渡す。
+7. 最初の公開の後に、人に App Store の ID を聞き、`store/app-id.txt` に数字だけで書く。`create-custom-pages.py` が読む。
 
 ## check-privacy.py がすること
 
@@ -66,6 +68,8 @@ python3 -I ${CLAUDE_SKILL_DIR}/scripts/check-listing.py <アプリのリポジ�
 | 宣伝文 | 170 字 |
 | 説明 | 4000 字 |
 | 更新の説明 | 4000 字 |
+| サポートの URL（`support_url.txt`） | 255 字。`https://` で始める |
+| プライバシーポリシーの URL（`privacy_url.txt`） | 255 字。`https://` で始める |
 
 説明の文は、overview の「解決したい不満」と「最初のリリースの機能」から書く。キーワードはカンマで区切る。名前とサブタイトルにある語は、キーワードに入れない。
 
@@ -114,7 +118,7 @@ python3 -I ${CLAUDE_SKILL_DIR}/scripts/create-custom-pages.py <アプリのリ�
 ```json
 {
   "locale": "ja",
-  "screenshots": {"APP_IPHONE_67": "screenshots/6.9"},
+  "screenshots": {"APP_IPHONE_67": "screenshots"},
   "pages": [
     {"name": "家族", "keywords": ["家族"], "lead": ["09-share.png"], "promotionalText": "…"}
   ]

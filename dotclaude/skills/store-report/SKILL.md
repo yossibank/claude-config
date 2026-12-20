@@ -32,7 +32,6 @@ allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/*), Bash(python3 -I $
 ```sh
 python3 -I ${CLAUDE_SKILL_DIR}/scripts/write-report.py <YYYY-MM>
 python3 -I ${CLAUDE_SKILL_DIR}/scripts/render-report.py <YYYY-MM>
-python3 -I ${CLAUDE_SKILL_DIR}/scripts/fetch-analytics.py <アプリの ID> <YYYY-MM>
 python3 -I ${CLAUDE_SKILL_DIR}/../app-plan/scripts/fetch-rival-reviews.py <アプリの ID> [星の上限]
 ```
 
@@ -151,7 +150,7 @@ python3 -I ${CLAUDE_SKILL_DIR}/../app-plan/scripts/fetch-rival-reviews.py <ア�
 
 掲載を変えた日は、アプリのリポジトリで `store/` を変えた commit の日から作る。言葉は、変えたファイルの種類から日本語で作る。掲載に出ないファイルだけの commit は数えない。
 
-ページの型紙は `templates/report.html` にある。前の版が表の置き場所に置いた表と JSON は `.data/` に移し、グラフの SVG は消す。
+ページの型紙は `templates/report.html` にある。古い形のファイルがあれば片付ける。
 
 ## 報告
 

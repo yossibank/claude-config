@@ -57,7 +57,11 @@ public final class BackupModel {
 
 public extension BackupModel {
     final class State {
-        public var file: BackupFile?
+        public internal(set) var file: BackupFile?
+
+        func load(_ file: BackupFile?) {
+            self.file = file
+        }
     }
 
     struct BackupFile: Equatable {
@@ -67,7 +71,7 @@ public extension BackupModel {
 
 public extension BackupModel {
     func read() async {
-        state.file = await load()
+        state.load(await load())
     }
 }
 

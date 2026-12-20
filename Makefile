@@ -2,9 +2,11 @@ ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
 TESTS := $(wildcard $(ROOT)tests/bin/*.sh $(ROOT)tests/hooks/*.sh $(ROOT)tests/skills/*.sh)
 
-.PHONY: verify audit test
+.PHONY: verify verify-docs audit test
 
 verify: audit test
+
+verify-docs: audit
 
 audit:
 	python3 -I $(ROOT)bin/config-audit.py
