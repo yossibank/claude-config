@@ -14,7 +14,7 @@ from dates import month_range, previous_month  # noqa: E402
 from loader import load_module  # noqa: E402
 from script_io import Failure, fail, require_month, run_main  # noqa: E402
 
-render_report = load_module(os.path.join(HERE, "render-report.py"))
+add_measures = load_module(os.path.join(HERE, "add-measures.py"))
 
 
 STAGE_ROWS = [("インプレッション（延べ）", "impressions"), ("閲覧（延べ）", "page_views"), ("初回 DL", "downloads")]
@@ -167,9 +167,9 @@ def sales_entry(totals, app_id, fetch_sales):
 def main():
     month = require_month(sys.argv[1] if len(sys.argv) > 1 else None, "使い方: write-report.py <YYYY-MM>")
     root = apps_dir()
-    out_dir = render_report.reports_dir()
-    data_dir = render_report.data_dir(out_dir)
-    render_report.move_legacy(out_dir)
+    out_dir = add_measures.reports_dir()
+    data_dir = add_measures.data_dir(out_dir)
+    add_measures.move_legacy(out_dir)
 
     apps = listed_apps(root)
     if not apps:
@@ -253,8 +253,8 @@ def main():
     report = {"month": month, "generated": date.today().isoformat(), "apps": report_apps, "notes": notes,
               "sales_source": sales_source, "provisional": provisional}
     Path(data_dir, f"{month}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    html = render_report.write_html(report, out_dir)
-    render_report.rerender(out_dir, previous_month(month))
+    html = add_measures.write_html(report, out_dir)
+    add_measures.rerender(out_dir, previous_month(month))
     print("\n".join(lines))
     print(f"\nOK {path}")
     print(f"OK {html}")

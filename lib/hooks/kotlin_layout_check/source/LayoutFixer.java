@@ -51,7 +51,7 @@ final class LayoutFixer {
             return LayoutEdit.apply(List.of(members), source.text);
         }
 
-        List<LayoutEdit> blanks = KotlinLayout.findings(source).stream()
+        List<LayoutEdit> blanks = LayoutCommand.findings(source).stream()
             .map(LayoutFinding::edit)
             .filter(Objects::nonNull)
             .toList();

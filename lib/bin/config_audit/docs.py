@@ -16,6 +16,15 @@ LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 ANCHOR_LINK = re.compile(r"\]\(([^)#\s]*)#([^)\s]+)\)")
 INLINE_CODE = re.compile(r"`[^`]*`")
 UNCHECKED_ROOTS = {"docs"}
+SORTED_TABLES = {
+    "docs/usage/components.md": ("ファイル", "エージェント", "スクリプト", "変数"),
+    "docs/usage/hooks.md": ("フック",),
+    "bin/README.md": ("名前の頭",),
+    "lib/README.md": ("名前の頭", "ファイル"),
+    "tests/README.md": ("lib", "テスト", "ファイル"),
+}
+UNSORTED_ROWS = {"無し"}
+LINK_TEXT = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 APP_TEMPLATE = os.path.join(DOTCLAUDE, "skills", "app-init", "templates", "ios-app")
 
 
@@ -133,6 +142,41 @@ def check_ledger():
                 yield ledger, number, f"台帳の場所の先頭にパスが無い: {cells[1]}"
             elif not os.path.exists(os.path.join(ROOT, found.group(1))):
                 yield ledger, number, f"台帳の場所のパスが無い: {found.group(1)}"
+
+
+def table_key(cell):
+    return LINK_TEXT.sub(r"\1", cell).replace("`", "").strip()
+
+
+def table_blocks(path):
+    blocks = []
+    last = None
+    for number, line in outside_code(path):
+        if not line.startswith("|"):
+            continue
+        if last == number - 1:
+            blocks[-1].append((number, line))
+        else:
+            blocks.append([(number, line)])
+        last = number
+    return blocks
+
+
+def check_table_order():
+    for name, headers in SORTED_TABLES.items():
+        path = os.path.join(ROOT, name)
+        for rows in table_blocks(path):
+            cells = [(number, [cell.strip() for cell in line.strip("|").split("|")]) for number, line in rows]
+            if cells[0][1][0] not in headers:
+                continue
+            before = None
+            for number, row in cells[2:]:
+                key = table_key(row[0])
+                if key in UNSORTED_ROWS:
+                    continue
+                if before is not None and key < before:
+                    yield path, number, f"表の行が名前の順でない: {key}（{before} より前に置く）"
+                before = key
 
 
 def check_docs():

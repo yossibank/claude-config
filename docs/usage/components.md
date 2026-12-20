@@ -61,13 +61,13 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | --- | --- | --- |
 | `ASC_ISSUER_ID` ほか `ASC_*` | store-reply、store-report | App Store Connect API のキー |
 | `CC_APPS_DIR` | app-init、store-reply、store-report | アプリのリポジトリの置き場所 |
+| `CC_DISK_MIN_FREE_GB` | disk-sweep.sh（pr-prune から） | `--repo` の時に、空きがこの GB を切ったら、本体のリポジトリの DerivedData と写しも消す。既定は 20 |
 | `CC_HOOKS_OFF` | dotclaude/hooks/run.sh、rules-detect-bash-edits | 空白・改行・タブ・カンマで区切った名前のフックを動かさない。dotclaude/hooks/ に無い名前は stderr に出す（デバッグのログでだけ見える） |
 | `CC_PROJECTS_DIR` | config-learn、ctx-report | 会話の記録の置き場所 |
-| `CC_PRUNE_MIN_FREE_GB` | disk-sweep.sh（pr-prune から） | `--repo` の時に、空きがこの GB を切ったら、本体のリポジトリの DerivedData と写しも消す。既定は 20 |
-| `CC_REPORTS_DIR` | store-report | 月ごとの表の置き場所 |
 | `CC_STORE_ARCHIVE_ONLY` | store-release | 使えない変数。代わりは `CC_STORE_DESTINATION` で、付いていれば `NG` で止まる |
 | `CC_STORE_DESTINATION` | store-release | アーカイブの行き先。`upload`（既定）は送り、`export` は IPA を書き出し、`archive` はアーカイブだけを作る |
 | `CC_STORE_EXPORT` | store-release | 使えない変数。代わりは `CC_STORE_DESTINATION` で、付いていれば `NG` で止まる |
+| `CC_STORE_REPORTS_DIR` | store-report | 月ごとの表の置き場所 |
 | `CC_UI_CHECK_ZONE` | ui-snapshot | 描き直して比べるタイムゾーンの名前（`UTC` など）。描いた結果が、実行する日時とタイムゾーンで変わらないかを見る |
 | `CC_UI_DEVICE` | ui-snapshot | 描くシミュレーターの UDID |
 | `CC_UI_WORK_DIR` | ui-snapshot、disk-sweep.sh | 描く時の写しを置くフォルダ。既定は `~/Library/Caches/ui-snapshot` |

@@ -194,7 +194,7 @@ run_sweep() {
 
     snapshots=${CC_UI_WORK_DIR:-$HOME/Library/Caches/ui-snapshot}
     before=$(free_gb)
-    min_free=${CC_PRUNE_MIN_FREE_GB:-20}
+    min_free=${CC_DISK_MIN_FREE_GB:-20}
     [[ $min_free =~ ^[0-9]+$ ]] || min_free=20
     low=0
     [[ -n $repo && -n $before ]] && ((before < min_free)) && low=1
