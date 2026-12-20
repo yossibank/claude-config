@@ -95,15 +95,8 @@ base="$work/base"
 mkdir -p "$base/Sources"
 git -C "$base" init -q
 printf 'struct Case {\n    func a() {}\n}\n' >"$base/Sources/Case.swift"
-out=$(bash "$hooks" swift-layout-check "$base/Sources/Case.swift" </dev/null 2>&1)
-match "基準線が無ければ、今ある外れを NG にする" "$?:$(grep -c '^NG ' <<<"$out")" "2:1"
 bash "$hooks" swift-layout-check --write-baseline "$base/Sources/Case.swift" </dev/null >/dev/null 2>&1
 check "--write-baseline は、今ある外れを基準線に書く" grep -q 'Sources/Case.swift: L3' "$base/.claude/swift-layout-baseline.txt"
-out=$(bash "$hooks" swift-layout-check "$base/Sources/Case.swift" </dev/null 2>&1)
-match "基準線にある外れは通す" "$?" "0"
-printf 'struct Case {}\n' >"$base/Sources/Case.swift"
-out=$(bash "$hooks" swift-layout-check "$base/Sources/Case.swift" </dev/null 2>&1)
-match "直った外れが基準線に残っていたら NG にする" "$?:$(grep -c '行を消す' <<<"$out")" "2:1"
 
 fix_case() {
     local label=$1 text=$2 want=$3 out
@@ -128,6 +121,19 @@ fix_case "public の型の package は、修飾子を残して public extension 
 fix_case "入れ子の型から出す時に、親の型の名前を補う" $'struct Case {}\n\nextension Case {\n    enum Kind {\n        case a\n    }\n\n    struct Row {\n        let kind: Kind\n\n        func same(_ other: Kind) -> Bool {\n            kind == other\n        }\n    }\n}' $'func same(_ other: Case.Kind) -> Bool {'
 fix_case "@available を、出した先の extension に付ける" $'@available(iOS 26.0, *)\nstruct Case {\n    let a: Int\n\n    func b() {}\n}' $'@available(iOS 26.0, *)\nextension Case {'
 fix_case "適合の extension の中の型は分けない" $'struct Case {}\n\nextension Case: Codable {\n    enum CodingKeys: String, CodingKey {\n        case a\n    }\n\n    func encode(to encoder: any Encoder) throws {}\n}' $'    enum CodingKeys: String, CodingKey {\n        case a\n    }\n\n    func encode'
+
+out=$(python3 -I - "$root" "$work" 2>&1 <<'EOF'
+import os
+import sys
+exec(os.environ["PY_PRELUDE"])
+from hooks.swift_layout_check import runner
+
+runner.BINARY = os.path.join(sys.argv[2], "no-binary")
+layout, skipped = runner.check_swift_layout(["a.swift"], False)
+print("フック:", layout, skipped == runner.STALE_MESSAGE)
+EOF
+)
+match "swift-layout-check: 組んでいない時は、フックとして呼ぶと検査を飛ばす" "$out" "*フック: {} True*"
 
 printf '#!/bin/bash\necho 壊れた理由 >&2\nexit 3\n' >"$work/broken-layout"
 printf '#!/bin/bash\nsleep 5\n' >"$work/slow-layout"

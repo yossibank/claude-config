@@ -7,6 +7,8 @@ source "$root/tests/support/fixtures.sh"
 script="$root/bin/pr-merge.sh"
 calls="$work/calls"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+export HOME="$work/home"
+mkdir -p "$HOME"
 
 fake_gh "case \"\$1 \$2\" in
     'repo view') echo o/r ;;
@@ -14,6 +16,9 @@ fake_gh "case \"\$1 \$2\" in
         while [[ \$# -gt 0 && \$1 != --jq ]]; do shift; done
         jq -r \"\$2\" \"$work/prs.json\" ;;
     'pr view')
+        count=\$(cat \"$work/view-count\" 2>/dev/null || echo 0)
+        echo \$((count + 1)) >\"$work/view-count\"
+        if [[ -f \"$work/unknown\" && \$((count + 1)) -le \$(cat \"$work/unknown\") ]]; then echo UNKNOWN; exit 0; fi
         if git -C \"$work/r.git\" merge-base --is-ancestor main \"\$(cat \"$work/head-\$3\")\"; then echo MERGEABLE; else echo CONFLICTING; fi ;;
     'pr merge')
         [[ -f \"$work/refuse\" ]] && exit 1
@@ -30,6 +35,10 @@ case \$2 in
         echo OK ;;
     *)
         if [[ -f \"$work/claude-ng\" ]]; then echo 'NG 決まらない'; exit 0; fi
+        if [[ -f \"$work/claude-markers\" ]]; then
+            git diff --name-only --diff-filter=U | while read -r file; do printf '<<<<<<< x\\n' >\"\$file\"; done
+            echo OK; exit 0
+        fi
         git diff --name-only --diff-filter=U | while read -r file; do printf 'b\nc\n' >\"\$file\"; done
         echo OK ;;
 esac"
@@ -43,7 +52,7 @@ fake_command sleep "exit 0"
 fake_command launchctl "echo \"launchctl \$1\" >>\"$calls\""
 
 setup() {
-    rm -rf "$work/r" "$work/r.git" "$work/home" "$work"/head-* "$work"/claude-* "$work/verify-fail" "$work/xcodebuild" "$work/refuse"
+    rm -rf "$work/r" "$work/r.git" "$work/home" "$work"/head-* "$work"/claude-* "$work/view-count" "$work/unknown" "$work/verify-fail" "$work/xcodebuild" "$work/refuse"
     : >"$calls"
     export HOME="$work/home"
     mkdir -p "$HOME"
@@ -74,6 +83,12 @@ setup() {
     ]' >"$work/prs.json"
 }
 
+only_feature() {
+    jq -n --arg f "$(git -C "$work/r" rev-parse feature)" '[
+        {number: 1, isDraft: false, headRefName: "feature", headRefOid: $f, url: "u1", title: "feature"}
+    ]' >"$work/prs.json"
+}
+
 expect "NG 使い方" "pr-merge: 引数が無ければ NG" bash "$script"
 expect "NG 使い方" "pr-merge: 知らない指示は NG" bash "$script" stop "$work"
 
@@ -86,6 +101,7 @@ match "pr-merge: 解いた中身を PR のブランチに push する" "$(git -C
 check "pr-merge: 番号の小さい PR から先に回す" test "$(grep '^merge' "$calls" | head -1)" = "merge 1"
 check "pr-merge: verify に test が無ければ test も通す" grep -qx 'make test' "$calls"
 check "pr-merge: 競合を解いてマージしたら通知する" grep -qx 'notify 競合を解いてマージしました' "$calls"
+check "pr-merge: 正常に終わったらロックを消す" test ! -e "$HOME/.claude/state/pr-merge/lock"
 
 setup
 printf 'verify: audit test\n\ttrue\naudit:\n\ttrue\ntest:\n\ttrue\n' >"$work/r/Makefile"
@@ -103,7 +119,9 @@ check "pr-merge: 確認が作ったファイルは直しの commit に入れな�
 
 setup
 touch "$work/refuse"
-bash "$script" run "$work/r" >/dev/null 2>&1
+first=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: 競合の無い PR をマージできなければ、断られたと止める" "$first" "*NG o/r#2 競合は無いのに、マージを断られました*"
+match "pr-merge: 競合を解いて push した後にマージできなければ、止める" "$first" "*NG o/r#1 競合を解いて push しましたが、マージできませんでした*"
 : >"$calls"
 out=$(bash "$script" run "$work/r" 2>&1)
 match "pr-merge: 断られたままの PR は次の回に止め直さない" "$out" "*SKIP o/r#2 前の回に止めたままの中身*"
@@ -143,6 +161,57 @@ touch "$work/claude-ng"
 out=$(bash "$script" run "$work/r" 2>&1)
 match "pr-merge: 解けない競合は理由を付けて止める" "$out" "*NG o/r#1 競合を解けませんでした（決まらない）*"
 check "pr-merge: 解けない時はワークツリーの載せ直しを戻す" test ! -d "$(git -C "$HOME/.claude/worktrees/r-pr-merge" rev-parse --git-path rebase-merge)"
+
+setup
+only_feature
+echo 6 >"$work/unknown"
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: 6 回続けて判定されなければ、次の回に回す" "$out" "*SKIP o/r#1 GitHub がまだ判定していない*"
+match "pr-merge: 判定を待つのは 6 回までにする" "$(cat "$work/view-count")" "6"
+check "pr-merge: 判定されない時は claude を呼ばない" test -z "$(grep -x claude "$calls")"
+
+setup
+only_feature
+echo 5 >"$work/unknown"
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: 6 回目に判定されたら、そのまま解いてマージする" "$out" "*OK o/r#1 競合を解いてマージした*"
+
+setup
+only_feature
+printf '#!/bin/bash\nexit 1\n' >"$work/r.git/hooks/pre-receive"
+chmod +x "$work/r.git/hooks/pre-receive"
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: 解いた後に push できなければ止める" "$out" "*NG o/r#1 PR のブランチに push できませんでした*"
+check "pr-merge: push できなければ PR にコメントする" grep -qx 'comment 1' "$calls"
+check "pr-merge: push できなければマージしない" test -z "$(grep -x 'merge 1' "$calls")"
+
+setup
+only_feature
+printf '#!/bin/bash\nexit 1\n' >"$work/r/.git/hooks/pre-rebase"
+chmod +x "$work/r/.git/hooks/pre-rebase"
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: 載せ直しが競合の外で止まったら、理由を付けて止める" "$out" "*NG o/r#1 競合を解けませんでした（載せ直しが競合の外で止まった）*"
+check "pr-merge: 競合の外で止まった時は claude を呼ばない" test -z "$(grep -x claude "$calls")"
+
+setup
+git -C "$work/r" switch -q feature
+for n in $(seq 2 23); do
+    echo "f$n" >"$work/r/a.md"
+    commit "$work/r" "f$n"
+done
+git -C "$work/r" push -q -f origin feature
+git -C "$work/r" switch -q main
+only_feature
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: 競合が 20 回を超えて続けば、載せ直しを止める" "$out" "*NG o/r#1 競合を解けませんでした（競合が 20 回を超えた）*"
+match "pr-merge: 競合を解く依頼は 20 回までにする" "$(grep -cx claude "$calls")" "20"
+
+setup
+touch "$work/claude-markers"
+only_feature
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: 競合の印が残ったら止める" "$out" "*NG o/r#1 競合を解けませんでした（競合の印が残った）*"
+check "pr-merge: 印が残った時は push しない" test "$(git -C "$work/r.git" show feature:a.md)" = b
 
 setup
 touch "$work/xcodebuild"

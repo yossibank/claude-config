@@ -4,7 +4,8 @@ trap 'rm -rf "$work"' EXIT
 fails=0
 
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
-while IFS= read -r name; do unset "$name"; done < <(compgen -e | grep '^CC_' || true)
+while IFS= read -r name; do unset "$name"; done < <(compgen -e | grep -E '^(CC|ASC)_' || true)
+export LC_ALL=C TZ=UTC
 
 ok() {
     echo "OK $1"

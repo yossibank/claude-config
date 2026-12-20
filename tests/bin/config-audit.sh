@@ -7,7 +7,7 @@ base="$work/base"
 
 prepare_base() {
     mkdir -p "$base" &&
-        (cd "$root" && git ls-files -z -co --exclude-standard | rsync -a --from0 --files-from=- ./ "$base/") &&
+        (cd "$root" && git ls-files -z -c | rsync -a --from0 --files-from=- ./ "$base/") &&
         git -C "$base" init -q &&
         git -C "$base" add -A &&
         git -C "$base" -c user.name=t -c user.email=t@t commit -q -m base
@@ -30,7 +30,7 @@ replace() {
 
 add_ledger_row() {
     local file=$1 tmp
-    tmp=$(mktemp)
+    tmp=$(mktemp "$work/tmp.XXXXXX")
     ROW=$2 awk '{ print } $0 == "## 📝 残っている改善" { print ""; print ENVIRON["ROW"] }' "$file" >|"$tmp" && mv "$tmp" "$file"
 }
 
@@ -592,7 +592,7 @@ expect_check "$d" hook-registered "dotclaude/hooks/shell-extra.py:1 settings.jso
 
 rewrite_settings() {
     local file=$1/dotclaude/settings.json tmp
-    tmp=$(mktemp)
+    tmp=$(mktemp "$work/tmp.XXXXXX")
     jq "$2" "$file" >|"$tmp" && mv "$tmp" "$file"
 }
 

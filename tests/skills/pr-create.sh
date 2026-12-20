@@ -137,6 +137,13 @@ printf 'あ%.0s' $(seq 1 1000) >"$work/long.txt"
 out=$(GH_PERMISSION=READ bash "$route" "$repo" main title "$work/long.txt" 2>/dev/null)
 check "route-pr: 本文が長ければ URL に入れない" test "$out" == "compare https://github.com/o/n/compare/main...main?expand=1&title=title"
 
+head -c 5983 /dev/zero | tr '\0' a >"$work/limit.txt"
+out=$(GH_PERMISSION=READ bash "$route" "$repo" main title "$work/limit.txt" 2>/dev/null)
+check "route-pr: 6000 字ちょうどの URL に本文が入る" grep -qF "&body=$(cat "$work/limit.txt")" <<<"$out"
+head -c 5984 /dev/zero | tr '\0' a >"$work/over.txt"
+out=$(GH_PERMISSION=READ bash "$route" "$repo" main title "$work/over.txt" 2>/dev/null)
+check "route-pr: 6001 字なら本文を URL に入れない" test "$out" == "compare https://github.com/o/n/compare/main...main?expand=1&title=title"
+
 create="$scripts/create-worktree.sh"
 expect "NG 使い方" "create-worktree: 引数が足りなければ NG" bash "$create" "$repo"
 expect "形ではない" "create-worktree: 形の違うブランチ名は NG" bash "$create" "$repo" Feature/X
@@ -150,5 +157,36 @@ git -C "$work/develop" remote add origin "$work/develop.git"
 git -C "$work/develop" fetch -q origin
 expect OK "create-worktree: origin/HEAD が無くても、origin の既定のブランチを読んで切る" bash "$create" "$work/develop" feat/from-develop
 check "create-worktree: 既定のブランチが develop なら develop から切る" test "$(git -C "$HOME/.claude/worktrees/develop/feat-from-develop" rev-parse HEAD)" == "$(git -C "$work/develop" rev-parse origin/develop)"
+
+expect "行き先が既にある" "create-worktree: ワークツリーの行き先が既にあれば NG" bash "$create" "$repo" feat/new-thing
+git -C "$repo" branch -q feat/taken
+expect "ワークツリーを作れない" "create-worktree: ブランチが既にあれば、ワークツリーを作れずに NG" bash "$create" "$repo" feat/taken
+git clone -q "$work/repo.git" "$work/nofetch" 2>/dev/null
+git -C "$work/nofetch" remote set-url origin "$work/nowhere.git"
+expect "origin から fetch できない" "create-worktree: fetch できなければ NG" bash "$create" "$work/nofetch" feat/offline
+check "create-worktree: fetch できなければワークツリーを作らない" test ! -e "$HOME/.claude/worktrees/nofetch/feat-offline"
+
+expect "NG 使い方" "run-check: 引数が足りなければ NG" bash "$scripts/run-check.sh" "$repo"
+expect "NG 確認のコマンドを渡す" "run-check: コマンドが無ければ NG" bash "$scripts/run-check.sh" "$repo" lint
+expect "NG 外す確認の名前を渡す" "run-check: --drop に名前が無ければ NG" bash "$scripts/run-check.sh" "$repo" --drop
+rm -f "$(git_file "$repo" pr-checks)"
+expect "NG run-check.sh で通した確認が無い" "run-check: 記録が無ければ --status は NG" bash "$scripts/run-check.sh" "$repo" --status
+expect "NG 使い方" "hash-state: 引数が無ければ NG" bash "$scripts/hash-state.sh"
+
+mkdir "$work/slowsleep"
+printf '#!/bin/bash\necho x >>"%s/slept"\n[[ ! -f "%s/release" ]] || [[ $(wc -l <"%s/slept") -lt 99 ]] || rmdir "%s"\n' "$work" "$work" "$work" "$lock" >"$work/slowsleep/sleep"
+chmod +x "$work/slowsleep/sleep"
+mkdir "$lock"
+: >"$work/slept"
+out=$(PATH="$work/slowsleep:$PATH" bash "$scripts/run-check.sh" "$repo" held true 2>&1)
+match "run-check: ロックが外れなければ、99 回待って NG にする" "$out" "*NG 確認の記録のロックが外れない*"
+match "run-check: ロックを待つ回数は 99 回までにする" "$(wc -l <"$work/slept" | tr -d ' ')" "99"
+: >"$work/slept"
+touch "$work/release"
+mkdir "$lock" 2>/dev/null || true
+out=$(PATH="$work/slowsleep:$PATH" bash "$scripts/run-check.sh" "$repo" held true 2>&1)
+match "run-check: 99 回待った後にロックが外れれば、100 回目で通す" "$out" "OK held"
+check "run-check: 待った後もロックを残さない" test ! -d "$lock"
+rm -f "$work/release"
 
 finish

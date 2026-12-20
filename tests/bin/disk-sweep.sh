@@ -88,7 +88,7 @@ check "disk-sweep: --repo が無ければ .build は消さない" test -d "$work
 check "disk-sweep: 使えないシミュレーターを消す" grep -qF "simctl delete unavailable" "$calls"
 
 setup
-out=$(bash "$script" run --repo "$work/repo" 2>&1)
+out=$(CC_PRUNE_MIN_FREE_GB=0 bash "$script" run --repo "$work/repo" 2>&1)
 match "disk-sweep: --repo の掃除の行に .build の数を出す" "$out" "OK 掃除: DerivedData: 1 |*| .build: 1 |*"
 check "disk-sweep: --repo でリポジトリの .build を消す" test ! -d "$work/repo/pkg/.build"
 check "disk-sweep: .claude の下の .build は残す" test -d "$repo/.claude/worktrees/live/.build"
@@ -124,6 +124,64 @@ expect "NG 使い方" "disk-sweep: 引数が無ければ NG" bash "$script"
 expect "NG 使い方" "disk-sweep: 知らない指示は NG" bash "$script" stop
 expect "NG 使い方" "disk-sweep: 知らない引数は NG" bash "$script" run --all
 expect "NG Git のリポジトリではない" "disk-sweep: リポジトリでない場所は NG" bash "$script" run --repo "$work/nothing"
+
+fake_free() {
+    fake_command df "printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/x 0 0 %s 0%% /\n' $(($1 * 1048576))"
+}
+
+setup
+fake_free 20
+out=$(CC_PRUNE_MIN_FREE_GB=20 bash "$script" run --repo "$work/repo" 2>&1)
+match "disk-sweep: 空きが上限ちょうどなら、本体の分は消さない" "$out" "OK 掃除: *"
+check "disk-sweep: 空きが上限ちょうどなら、本体の DerivedData は残す" test -d "$derived_dir/main"
+setup
+fake_free 19
+out=$(CC_PRUNE_MIN_FREE_GB=20 bash "$script" run --repo "$work/repo" 2>&1)
+match "disk-sweep: 空きが上限より 1 GB 少なければ、本体の分も消す" "$out" "OK 掃除（空きが少ないので本体の分も消した）: *"
+setup
+fake_free 19
+out=$(CC_PRUNE_MIN_FREE_GB=abc bash "$script" run --repo "$work/repo" 2>&1)
+match "disk-sweep: 数字でない上限は 20 に戻す（19 GB なら少ない）" "$out" "OK 掃除（空きが少ないので本体の分も消した）: *"
+setup
+fake_free 20
+out=$(CC_PRUNE_MIN_FREE_GB=abc bash "$script" run --repo "$work/repo" 2>&1)
+match "disk-sweep: 数字でない上限は 20 に戻す（20 GB なら足りる）" "$out" "OK 掃除: *"
+rm -f "$work/bin/df"
+
+setup
+snapshot_copy vol-xyz "/Volumes/cc-no-such-volume/app"
+derived_data vol "/Volumes/cc-no-such-volume/App.xcworkspace"
+out=$(bash "$script" run 2>&1)
+check "disk-sweep: 外れているボリュームの写しは、元が確かめられないので残す" test -d "$work/snap/vol-xyz"
+check "disk-sweep: 外れているボリュームの DerivedData は残す" test -d "$derived_dir/vol"
+
+setup
+mkdir -p "$work/repo/node_modules/dep/.build" "$work/repo/Pods/dep/.build" "$work/repo/.git/dep/.build"
+out=$(CC_PRUNE_MIN_FREE_GB=0 bash "$script" run --repo "$work/repo" 2>&1)
+match "disk-sweep: .build の数に node_modules・Pods・.git の中を入れない" "$out" "OK 掃除: *| .build: 1 |*"
+check "disk-sweep: node_modules の中の .build は残す" test -d "$work/repo/node_modules/dep/.build"
+check "disk-sweep: Pods の中の .build は残す" test -d "$work/repo/Pods/dep/.build"
+check "disk-sweep: .git の中の .build は残す" test -d "$work/repo/.git/dep/.build"
+
+setup
+fake_command xcrun "echo \"\$*\" >>\"$calls\"
+[[ \"\$*\" == 'simctl delete unavailable' ]] && exit 1
+[[ \"\$*\" == 'simctl list devices' ]] || exit 0
+printf '== Devices ==\n'"
+out=$(bash "$script" run 2>&1)
+match "disk-sweep: simctl delete が失敗したら、消せなかったと出す" "$out" "OK 掃除: *| 使えないシミュレーター: 消せなかった |*"
+
+setup
+nox="$work/nox"
+mkdir -p "$nox"
+for tool in awk basename cat cut df dirname find git grep kill mkdir plutil rm sort tail uname id tr head sed; do
+    [[ -e $nox/$tool ]] || ln -s "$(command -v "$tool")" "$nox/$tool" 2>/dev/null || true
+done
+out=$(PATH="$nox" /bin/bash "$script" run 2>&1)
+match "disk-sweep: xcrun が無ければ、確かめられなかったと出す" "$out" "OK 掃除: *| 使えないシミュレーター: 確かめられなかった |*"
+
+expect "NG 使い方" "disk-sweep: 値の無い --repo は NG" bash "$script" run --repo
+expect "NG 使い方" "disk-sweep: install に余計な引数があれば NG" bash "$script" install extra
 
 out=$(bash "$script" install 2>&1)
 plist="$HOME/Library/LaunchAgents/com.claude-config.disk-sweep.plist"

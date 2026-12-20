@@ -202,11 +202,13 @@ printf '%s' "$chain" >"$work/docs-case/rules/x.md"
 out=$(python3 -I "$root/dotclaude/hooks/docs-check.py" "$work/docs-case/rules/x.md" 2>&1)
 match "docs-check: 引数でファイルを渡した時は、知らせる文を JSON にしない" "$out" "文書の読みやすさで*rules/x.md:3: 「の」を*"
 
-printf '# t\n\nあ。\n' >"$work/unreadable.md"
-chmod 000 "$work/unreadable.md"
-run docs-check 0 "docs-check: 読めないファイルは、落ちずに知らせて通す" "$(file_call "$work/unreadable.md")"
-out=$(echo "$(file_call "$work/unreadable.md")" | bash "$hooks" docs-check 2>&1)
-match "docs-check: 読めないファイルは systemMessage で理由を知らせる" "$out" '{"systemMessage": "docs-check が想定外の失敗で確かめられなかった（'*
+if [[ $(id -u) != 0 ]]; then
+    printf '# t\n\nあ。\n' >"$work/unreadable.md"
+    chmod 000 "$work/unreadable.md"
+    run docs-check 0 "docs-check: 読めないファイルは、落ちずに知らせて通す" "$(file_call "$work/unreadable.md")"
+    out=$(echo "$(file_call "$work/unreadable.md")" | bash "$hooks" docs-check 2>&1)
+    match "docs-check: 読めないファイルは systemMessage で理由を知らせる" "$out" '{"systemMessage": "docs-check が想定外の失敗で確かめられなかった（'*
+fi
 out=$(python3 -I - "$root" "$work/docs-case/README.md" 2>&1 <<'EOF'
 import sys
 import os

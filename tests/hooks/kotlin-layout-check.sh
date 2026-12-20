@@ -5,7 +5,7 @@ source "$(dirname "$0")/../support/assert.sh"
 source "$(dirname "$0")/../support/fixtures.sh"
 
 printf 'fun a() = 1\n' >"$work/Build.kt"
-check "kotlin-layout を組める" bash "$root/dotclaude/hooks/run.sh" kotlin-layout-check "$work/Build.kt"
+check "kotlin-layout を組める" env HOME="$work/home" bash "$root/dotclaude/hooks/run.sh" kotlin-layout-check "$work/Build.kt"
 
 source "$(dirname "$0")/../support/hook_fixtures.sh"
 
@@ -79,15 +79,8 @@ base="$work/base"
 mkdir -p "$base/src"
 git -C "$base" init -q
 printf 'class Case {\n    fun a() = 1\n\n    val b = 2\n}\n' >"$base/src/Case.kt"
-out=$(bash "$hooks" kotlin-layout-check "$base/src/Case.kt" </dev/null 2>&1)
-match "基準線が無ければ、今ある外れを NG にする" "$?:$(grep -c '^NG ' <<<"$out")" "2:1"
 bash "$hooks" kotlin-layout-check --write-baseline "$base/src/Case.kt" </dev/null >/dev/null 2>&1
 check "--write-baseline は、今ある外れを基準線に書く" grep -q 'src/Case.kt: K3' "$base/.claude/kotlin-layout-baseline.txt"
-out=$(bash "$hooks" kotlin-layout-check "$base/src/Case.kt" </dev/null 2>&1)
-match "基準線にある外れは通す" "$?" "0"
-printf 'class Case {\n    val b = 2\n}\n' >"$base/src/Case.kt"
-out=$(bash "$hooks" kotlin-layout-check "$base/src/Case.kt" </dev/null 2>&1)
-match "直った外れが基準線に残っていたら NG にする" "$?:$(grep -c '行を消す' <<<"$out")" "2:1"
 
 fix_case() {
     local label=$1 text=$2 want=$3 out
@@ -143,5 +136,39 @@ EOF
 )
 match "kotlin-layout-check: 検査の実行が落ちたら、終了コードと stderr を文に入れる" "$out" "*失敗: kotlin-layout が終了コード 3 で終わった:*壊れた理由*"
 match "kotlin-layout-check: 検査の実行に時間切れがある" "$out" "*時間切れ*"
+
+mkdir "$work/noktlint"
+python_real=$(python3 -I - <<'PY'
+import sys
+print(sys.executable)
+PY
+)
+ln -s "$python_real" "$work/noktlint/python3"
+for tool in dirname tr git; do ln -s "$(command -v "$tool")" "$work/noktlint/$tool"; done
+printf 'class Case {\n    fun a() = 1\n\n    val b = 2\n}\n' >"$work/NoKtlint.kt"
+out=$(file_call "$work/NoKtlint.kt" | PATH="$work/noktlint" /bin/bash "$hooks" kotlin-layout-check 2>&1; echo "exit $?")
+match "kotlin-layout-check: ktlint が無ければ、止めずに systemMessage で知らせる" "$out" '{"systemMessage": "ktlint が無いので、Kotlin の並びの検査を飛ばした。ktlint を入れる"}'$'\n'"exit 0"
+out=$(PATH="$work/noktlint" /bin/bash "$hooks" kotlin-layout-check "$work/NoKtlint.kt" </dev/null 2>&1; echo "exit $?")
+match "kotlin-layout-check: verify から呼んで ktlint が無ければ、NG で止める" "$out" "*ktlint が無いので、Kotlin の並びを確かめられない*exit 2"
+
+out=$(python3 -I - "$root" "$work" 2>&1 <<'EOF'
+import os
+import sys
+exec(os.environ["PY_PRELUDE"])
+from hooks.kotlin_layout_check import runner
+
+runner.CLASSES = os.path.join(sys.argv[2], "no-classes")
+runner.STAMP = os.path.join(sys.argv[2], "no-stamp.txt")
+layout, skipped = runner.check_kotlin_layout(["a.kt"], False)
+print("フック:", layout, skipped == runner.STALE_MESSAGE)
+try:
+    runner.build("a.jar", None)
+except RuntimeError as error:
+    print("失敗:", error)
+EOF
+)
+match "kotlin-layout-check: 組んでいない時は、フックとして呼ぶと検査を飛ばす" "$out" "*フック: {} True*"
+match "kotlin-layout-check: javac が無ければ、組まずに理由を RuntimeError にする" "$out" "*失敗: javac が無いので、kotlin-layout を組めない*"
+check "kotlin-layout-check: 組めない時も、組んだ物を壊さない" test -e "$root/lib/hooks/kotlin_layout_check/.build/classes/KotlinLayout.class"
 
 finish

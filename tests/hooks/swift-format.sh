@@ -59,7 +59,13 @@ EOF
 match "swift: 時間切れなら、止めずに systemMessage で知らせる" "$out" '{"systemMessage": "swiftformat が 1 秒で終わらなかった"}'$'\n'"exit 0"
 
 mkdir "$work/nomint"
-for tool in python3 dirname tr git; do ln -s "$(command -v "$tool")" "$work/nomint/$tool"; done
+python_real=$(python3 -I - <<'PY'
+import sys
+print(sys.executable)
+PY
+)
+ln -s "$python_real" "$work/nomint/python3"
+for tool in dirname tr git; do ln -s "$(command -v "$tool")" "$work/nomint/$tool"; done
 touch "$app/.swiftformat"
 echo 'nicklockwood/SwiftFormat@0.54.6' >"$app/Mintfile"
 out=$(echo "$payload" | PATH="$work/nomint" /bin/bash "$hooks" swift-format 2>&1; echo "exit $?")
