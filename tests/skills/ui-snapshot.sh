@@ -16,6 +16,7 @@ fake_command xcrun "echo '{\"devices\":{}}'"
 check "find-simulator: iPhone が無ければ何も出さない" test -z "$("$find_simulator")"
 fake_command xcrun "exit 1"
 expect "NG xcrun simctl が失敗した" "find-simulator: xcrun が落ちたら NG を出して 1 で終わる" "$find_simulator"
+check "find-simulator: xcrun が落ちたら UDID の出力は空にする" test -z "$("$find_simulator" 2>/dev/null)"
 fake_command xcrun "echo '{\"devices\":{}}'"
 check "find-simulator: app-init のひな形と中身が同じ" cmp -s "$find_simulator" "$root/dotclaude/skills/app-init/templates/ios-app/scripts/find-simulator.sh"
 
