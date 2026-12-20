@@ -3,13 +3,13 @@ import os
 import re
 
 from hooks.code_design_check.modules import masked, module_holds, read, sources, swift_module
-from hooks.code_design_check.state import block_end, observable_classes
-from hooks.code_design_check.view import ATTRIBUTES, COMPOSABLE, SWIFT_ACCESS, is_part_library, top_lines
+from hooks.code_design_check.state import SWIFT_ACCESS, SWIFT_ATTRIBUTES, block_end, observable_classes
+from hooks.code_design_check.view import COMPOSABLE, is_part_library, top_lines
 
 MODEL_PARTS = ("state", "input", "dependencies")
 OBSERVABLE = "@Observable"
 EXTENDED_VIEW = "View"
-SWIFT_HEAD = r"^(\s*)" + ATTRIBUTES + SWIFT_ACCESS + r"(?:final\s+)?"
+SWIFT_HEAD = r"^(\s*)" + SWIFT_ATTRIBUTES + SWIFT_ACCESS + r"(?:final\s+)?"
 SWIFT_SCREEN = re.compile(SWIFT_HEAD + r"(?P<word>struct|class|extension)\s+(?P<name>[\w.]+)(?:<[^>]*>)?\s*:[^{]*\b(?:View|ViewModifier)\b")
 SWIFT_EXTENSION = re.compile(SWIFT_HEAD + r"extension\s+(?P<name>[\w.]+)")
 SWIFT_NAMED = re.compile(SWIFT_HEAD + r"(?:nonisolated\s+)?(?:struct|class|enum|actor|protocol|extension)\s+(?P<name>[\w.]+)(?:<[^>]*>)?\s*(?::(?P<parents>[^{]*))?")

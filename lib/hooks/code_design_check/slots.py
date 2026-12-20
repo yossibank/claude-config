@@ -5,7 +5,15 @@ import re
 from hooks.code_design_check.effect import is_screen
 from hooks.code_design_check.flags import swift_owner
 from hooks.code_design_check.modules import masked, module_of, read, sources
-from hooks.code_design_check.state import block_end, kotlin_parts, next_code, observable_classes
+from hooks.code_design_check.state import (
+    SWIFT_ATTRIBUTES,
+    SWIFT_OBSERVER,
+    block_end,
+    kotlin_class_name,
+    kotlin_parts,
+    next_code,
+    observable_classes,
+)
 from hooks.code_design_check.view import COMPOSABLE
 
 SLOTS = {
@@ -17,17 +25,15 @@ SLOTS = {
     "submodels": "Submodels",
 }
 SCREEN_SLOTS = ("fields", "presented")
-ATTRIBUTES = r"(?:@\w+(?:\([^)]*\))?\s+)*"
 SWIFT_MEMBER = re.compile(
-    "^" + ATTRIBUTES + r"(?P<access>(?:(?:public|package|internal|fileprivate|private|open|nonisolated|static|lazy|weak)(?:\(set\))?\s+)*)"
+    "^" + SWIFT_ATTRIBUTES + r"(?P<access>(?:(?:public|package|internal|fileprivate|private|open|nonisolated|static|lazy|weak)(?:\(set\))?\s+)*)"
     r"(?P<word>var|let)\s+(?P<name>\w+)\s*(?::\s*(?P<type>[^={]+?))?\s*(?:=\s*(?P<value>[^{]*?))?\s*(?P<open>\{)?\s*$"
 )
 SWIFT_CLOSED = re.compile(r"\b(?:internal|fileprivate|private)\(set\)")
-SWIFT_OBSERVER = re.compile(r"^\s*(?:didSet|willSet)\b")
 SWIFT_CALL = re.compile(r"^((?:\w+\.)*[A-Z]\w*(?:<.*>)?)(?:\.init)?\(")
-SWIFT_FIELDS = re.compile(r"^(\s*)" + ATTRIBUTES + r"(?:(?:public|package|internal|fileprivate|private)\s+)?struct\s+Fields\b")
+SWIFT_FIELDS = re.compile(r"^(\s*)" + SWIFT_ATTRIBUTES + r"(?:(?:public|package|internal|fileprivate|private)\s+)?struct\s+Fields\b")
 MARK = re.compile(r"\bScreenEditable\b")
-SWIFT_FIELDS_EXTENSION = re.compile(r"^(\s*)" + ATTRIBUTES + r"(?:(?:public|package|internal|fileprivate|private)\s+)?extension\s+(?:\w+\.)*Fields\b")
+SWIFT_FIELDS_EXTENSION = re.compile(r"^(\s*)" + SWIFT_ATTRIBUTES + r"(?:(?:public|package|internal|fileprivate|private)\s+)?extension\s+(?:\w+\.)*Fields\b")
 KOTLIN_MEMBER = re.compile(
     r"^        (?P<access>(?:(?:public|internal|private|protected|override|open|lateinit)\s+)*)(?P<word>va[lr])\s+(?P<name>\w+)"
     r"\s*(?::\s*(?P<type>.+?))?\s*(?P<rest>(?:=|\bby\b).*)?$"
@@ -36,7 +42,6 @@ KOTLIN_DELEGATE = re.compile(r"^by\s+mutable(?P<kind>\w*)StateOf(?:<(?P<generic>
 KOTLIN_PRIVATE_SET = re.compile(r"^\s*private\s+set\b")
 KOTLIN_CALL = re.compile(r"^((?:\w+\.)*[A-Z]\w*(?:<.*>)?)\(")
 KOTLIN_KINDS = {"Int": "Int", "Long": "Long", "Float": "Float", "Double": "Double"}
-KOTLIN_CLASS = re.compile(r"^(?:(?:public|internal|private|abstract|open|data|sealed)\s+)*class\s+(\w+)")
 KOTLIN_FIELDS = re.compile(r"^(\s*)(?:(?:public|internal|private)\s+)?data\s+class\s+Fields\s*\(")
 KOTLIN_PARAMETER = re.compile(r"\b(?:val|var)\s+(\w+)\s*:")
 FIELDS_READ = re.compile(r"\bfields[?!]?\.(\w+)")
@@ -115,10 +120,6 @@ def check_swift_slots(code):
                 yield index + 1, message
 
 
-def kotlin_owner(code):
-    return next((found.group(1) for line in code if (found := KOTLIN_CLASS.match(line))), "モデル")
-
-
 def declaration_end(code, index, end):
     """複数行の mutableStateOf の初めの値は、閉じかっこの行までを宣言と見る。"""
     if code[index].rstrip().endswith("("):
@@ -128,7 +129,7 @@ def declaration_end(code, index, end):
 
 def check_kotlin_slots(code):
     """入れ子の class State の直下を見る。var は private set にし、枠の名前は決まった型に使う。"""
-    owner = kotlin_owner(code)
+    owner = kotlin_class_name(code, "モデル")
     for start, end, part in kotlin_parts(code):
         if part != "State":
             continue
@@ -264,7 +265,7 @@ def check_swift_parts(code):
 
 def check_kotlin_parts(code):
     """入れ子の class State の val と var に、部品の型を置いていないか。get() の読み口は見ない。"""
-    owner = kotlin_owner(code)
+    owner = kotlin_class_name(code, "モデル")
     for start, end, part in kotlin_parts(code):
         if part != "State":
             continue
@@ -286,7 +287,6 @@ KOTLIN_STATE_VAR = re.compile(
     r"^        (?:(?:public|internal|private|protected|override)\s+)*var\s+(?P<name>\w+)\s*(?::\s*(?P<type>[^=]+?))?"
     r"\s+by\s+mutable(?P<kind>\w*)StateOf(?:<(?P<generic>[^(]*)>)?\((?P<value>.*?)(?P<close>\))?\s*$"
 )
-KOTLIN_LITERAL_KINDS = {"Int": "Int", "Long": "Long", "Double": "Double", "Float": "Float"}
 BARE_MESSAGE = (
     "{owner} の State の直下に、裸の値を置かない: {name}（{kind}）。"
     "外から来る値は input、計算できる値は output、表示中のものは presented、画面で選ぶ物は fields に送り、残りは意味の名前の値の型に包む"
@@ -355,7 +355,7 @@ def check_swift_bare(code):
 
 def check_kotlin_bare(code):
     """入れ子の class State の mutableStateOf の var に、Boolean・数・文字列・日付・ID の型と、その null・List・Set を置いていないか。"""
-    owner = kotlin_owner(code)
+    owner = kotlin_class_name(code, "モデル")
     for start, end, part in kotlin_parts(code):
         if part != "State":
             continue
@@ -365,7 +365,7 @@ def check_kotlin_bare(code):
                 continue
             value = found.group("value") if found.group("close") else next_code(code, index).strip()
             kind = (
-                KOTLIN_LITERAL_KINDS.get(found.group("kind"))
+                KOTLIN_KINDS.get(found.group("kind"))
                 or (found.group("type") or "").strip()
                 or (found.group("generic") or "").strip()
                 or literal_kind(value, swift=False)

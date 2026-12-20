@@ -4,12 +4,12 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lib"))
 
+from code_blocks import block_end, blank_between, check_spacing, statements  # noqa: E402
 from hook_baseline import VERIFY_PREFIX  # noqa: E402
 from hook_io import block_on_findings, run_check, target_paths  # noqa: E402
 from swift_source import mask  # noqa: E402
 
 WIDTH = 100
-INDENT = 4
 
 LOGICAL = re.compile(r"&&|\|\|")
 ASSIGN = re.compile(r"(?<![=!<>])=(?!=)")
@@ -38,10 +38,6 @@ OBSERVER = re.compile(r"\b(?:didSet|willSet)\b")
 DELEGATING_INIT = re.compile(r"^\s*(?:try\s+)?(?:self|super)\.init\(")
 LABELED_ARGUMENT = re.compile(r"^[A-Za-z_]\w*:\s")
 BINDABLE = re.compile(r"@Bindable\s+(?:(?:public|private|fileprivate|internal|package)(?:\(set\))?\s+)*var\s+(\w+)")
-
-
-def indent_of(line):
-    return len(line) - len(line.lstrip(" "))
 
 
 def ternary_condition(line, mark):
@@ -160,53 +156,19 @@ def check_bindables(code, path):
             yield n, "$ で束縛を作らない値は、@Bindable を付けずに let で持つ"
 
 
-def block_end(code, start):
-    base = indent_of(code[start])
-    for index in range(start + 1, len(code)):
-        line = code[index]
-        if line.strip() and indent_of(line) <= base:
-            return index
-    return len(code)
-
-
-def statements(code, lines, start, end):
-    inner = indent_of(code[start]) + INDENT
-    items = []
-    for index in range(start + 1, end):
-        text = code[index].strip()
-        if not text:
-            continue
-        if indent_of(code[index]) == inner and not CONTINUATION.match(text):
-            items.append([index, index])
-        elif items:
-            items[-1][1] = index
-        else:
-            return []
-    return items
-
-
-def blank_between(lines, first, second):
-    return any(not lines[index].strip() for index in range(first[1] + 1, second[0]))
+VIEW_SPACING = {
+    "excluded": NOT_VIEW,
+    "leading": LEADING_NAME,
+    "same": "同じ型の 1 行のビューが続く時は、間に空行を入れない",
+    "different": "型が変わるビューと、複数行のビューを含む並びは、すべての間に空行を入れる",
+}
 
 
 def check_views(code, lines):
     for start, line in enumerate(code):
-        if not CONTAINER.match(line):
-            continue
-        items = statements(code, lines, start, block_end(code, start))
-        if len(items) < 2:
-            continue
-        heads = [code[first].strip() for first, _ in items]
-        if any(NOT_VIEW.match(head) for head in heads):
-            continue
-        names = {LEADING_NAME.match(head).group(0) if LEADING_NAME.match(head) else head for head in heads}
-        same = len(names) == 1 and all(first == last for first, last in items)
-        for before, after in zip(items, items[1:]):
-            blank = blank_between(lines, before, after)
-            if same and blank:
-                yield after[0] + 1, "同じ型の 1 行のビューが続く時は、間に空行を入れない"
-            elif not same and not blank:
-                yield after[0] + 1, "型が変わるビューと、複数行のビューを含む並びは、すべての間に空行を入れる"
+        if CONTAINER.match(line):
+            items = statements(code, start, block_end(code, start), CONTINUATION)
+            yield from check_spacing(code, lines, items, VIEW_SPACING)
 
 
 def property_group(code, first, last):
@@ -239,7 +201,7 @@ def check_property_groups(code, lines):
     for start, line in enumerate(code):
         if not TYPE_HEAD.match(line):
             continue
-        items = statements(code, lines, start, block_end(code, start))
+        items = statements(code, start, block_end(code, start), CONTINUATION)
         groups = [property_group(code, first, last) for first, last in items]
         for index in range(1, len(items)):
             before, after = groups[index - 1], groups[index]

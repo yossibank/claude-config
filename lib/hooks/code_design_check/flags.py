@@ -1,6 +1,6 @@
 import re
 
-from hooks.code_design_check.state import PARTS, kotlin_parts, observable_classes
+from hooks.code_design_check.state import PARTS, kotlin_class_name, kotlin_parts, observable_classes
 
 SWIFT_FLAG = re.compile(
     r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)(?:\(set\))?\s+)*"
@@ -65,7 +65,7 @@ def check_swift_flags(code):
 
 
 def check_kotlin_flags(code):
-    owner = next((found.group(1) for line in code if (found := re.match(r"^(?:(?:public|internal|private|abstract|open|data|sealed)\s+)*class\s+(\w+)", line))), "モデル")
+    owner = kotlin_class_name(code, "モデル")
     for start, end, part in kotlin_parts(code):
         if part not in PARTS:
             continue

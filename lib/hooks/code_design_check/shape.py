@@ -8,6 +8,7 @@ from hooks.code_design_check.state import (
     SWIFT_ACCESS,
     SWIFT_ATTRIBUTES,
     block_end,
+    kotlin_class_name,
     kotlin_parts,
     next_code,
     observable_classes,
@@ -105,5 +106,5 @@ def check_kotlin_shape(code):
             found = KOTLIN_DIRECT.match(code[index])
             if found:
                 yield index + 1, f"{name} は DB と時計を直接持たない: {found.group('name')}。dependencies にまとめ、値は State・Input・Output に分ける"
-    name = next((found.group(1) for line in code if (found := KOTLIN_CLASS.match(line))), "クラス")
+    name = kotlin_class_name(code, "クラス")
     yield from input_findings(code, name)

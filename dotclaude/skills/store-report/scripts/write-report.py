@@ -3,13 +3,14 @@ import os
 import re
 import subprocess
 import sys
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "lib"))
 
 from store_api import apps_dir, listed_apps  # noqa: E402
+from dates import month_range, previous_month  # noqa: E402
 from loader import load_module  # noqa: E402
 from script_io import Failure, fail, require_month, run_main  # noqa: E402
 
@@ -74,7 +75,7 @@ def store_label(paths):
 
 
 def store_events(repo_dir, month, fetch_analytics):
-    first, last = fetch_analytics.month_range(month)
+    first, last = month_range(month)
     command = ["git", "-C", repo_dir, "log", f"--since={first.isoformat()} 00:00", f"--until={last.isoformat()} 23:59",
                "--date=short", "--format=@@%ad", "--name-only", "--", "store/"]
     result = subprocess.run(command, capture_output=True, text=True, check=False)
@@ -129,9 +130,8 @@ def apply_sales_downloads(funnel, app_id, current, previous, total, by_day):
 
 def is_provisional(month, sales_source, today):
     """月のレポートで作っていないか、月がまだ終わっていなければ速報とする。"""
-    first = date.fromisoformat(f"{month}-01")
-    next_month = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
-    return sales_source != "月のレポート" or today < next_month
+    _, last = month_range(month)
+    return sales_source != "月のレポート" or today <= last
 
 
 def funnel_data(funnel, labels):
@@ -254,7 +254,7 @@ def main():
               "sales_source": sales_source, "provisional": provisional}
     Path(data_dir, f"{month}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     html = render_report.write_html(report, out_dir)
-    render_report.rerender(out_dir, fetch_analytics.previous_month(month))
+    render_report.rerender(out_dir, previous_month(month))
     print("\n".join(lines))
     print(f"\nOK {path}")
     print(f"OK {html}")
