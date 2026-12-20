@@ -9,7 +9,7 @@
 | コマンド | 走らせる時 | 出力 |
 | --- | --- | --- |
 | `make verify` | 変更したら毎回 | 成否と失敗の箇所。失敗した時は、ログのパスが最後の行にある |
-| `make test` | PR を作る前に 1 回。文書だけの PR では走らせない | テストの結果。CI では走らせない |
+| `make test` | PR を作る前に 1 回。文書だけの PR では走らせない | テストの結果 |
 
 見た目は、claude-config の `ui-snapshot` のスキルで確かめる。描く場合のセットはスキルに従って置き、`make snapshot SNAPSHOT=<セット>` で描く。
 
@@ -35,3 +35,4 @@
 | 複数の画面で使う仕組みを足す | [architecture-parts](docs/architecture-parts.md) | architecture-parts |
 | 作る順番の 1 段を終える | [roadmap](docs/roadmap.md) | roadmap の状態 |
 | 構成を共通の形から外す | claude-config の `docs/app/ios-architecture.md` | `docs/architecture.md` |
+| ファイルを足す・名前を付ける | claude-config の `docs/app/ios-naming.md` | |

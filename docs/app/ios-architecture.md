@@ -94,13 +94,15 @@ flowchart TB
 
 | フォルダ・ファイル | 中身 |
 | --- | --- |
+| `docs/` | アプリの文書。作る文書と足す条件は、claude-config の `dotclaude/rules/docs-app.md` にある |
+| `ios/` | Xcode のプロジェクトとパッケージ。中身は [ios フォルダ](#xcode-のプロジェクトとパッケージios) にある |
 | `scripts/find-simulator.sh` | 使える先頭の iPhone のシミュレーターの UDID を出す |
 | `scripts/verify.sh` | 確認の名前とコマンドを受け、成否と失敗の行だけを出す |
-| `docs/` | アプリの文書。作る文書と足す条件は、claude-config の `dotclaude/rules/docs-app.md` にある |
 | `spec/` | 両 OS で同じ結果が要る計算の fixtures と、書き出しの形 |
 | `.claude/rules/` | このアプリだけの決まり |
 | `.claude/skills/` | このアプリだけの手順 |
 | `.pre-commit-config.yaml` | commit の前の確認（SwiftFormat） |
+| `.swiftformat` | SwiftFormat の設定 |
 | `Brewfile` | jq、Mint、pre-commit、xcbeautify |
 | `Makefile` | [動かし方](#-動かし方)の make のコマンド |
 | `Mintfile` | SwiftFormat と LicensePlist の版 |
@@ -140,7 +142,7 @@ ios/
 | ターゲット | `<App>` | `<App>WidgetExtension` |
 | Bundle ID | `com.yossibank.<app>` | `com.yossibank.<app>.widget` |
 | App Group | `group.com.yossibank.<app>` | 同じ |
-| Data Protection | | `NSFileProtectionComplete` |
+| Data Protection | 指定しない | `NSFileProtectionComplete` |
 | ライセンスの一覧 | `<App>/Settings.bundle`。`make licenses` で LicensePlist が作る | 入れない |
 
 ## 🚀 動かし方
@@ -276,7 +278,7 @@ ios/
 | AppFeature | AppModel と通知の予約。通知の予約係だけテスト用に差し替える |
 | 見た目 | プレビューと ui-snapshot で描いた PNG を目で確かめる。XCUITest の UI テストは書かない |
 
-PR ごとに手元で回す。CI の扱いは、[testing](../config/testing.md#-動かし方) にある。
+アプリは CI を置かず、PR ごとに手元で回す。
 
 > [!IMPORTANT]
 > パッケージは、プロジェクトのフォルダとしても登録する。こうしないと、スキームからパッケージのテストターゲットが見えない。

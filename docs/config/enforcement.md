@@ -7,7 +7,7 @@
 
 ## 📏 守り方の強さ
 
-守り方は、強い順に次のように分ける。対応の表のセルは、いちばん強い守り方の名前で始める。
+守り方は、強い順に次のように分ける。対応の表のセルは、いちばん強い守り方の名前で始める。許す決まりは、表に出さず文で書く。
 
 | 順 | 守り方 | 止まる時 | セルの書き方 |
 | --- | --- | --- | --- |
@@ -16,6 +16,8 @@
 | 3 | 正規表現の検査 | `.swift` と `.kt` の Edit・Write の後と、アプリの `make verify` | 検査 |
 | 4 | レビュー | PR を作る前の `reviewer` | レビューのみ |
 | 5 | 決まりの文だけ | 止まらない | 文だけ |
+| - | 未確認 | 守れているか確かめていない | 未確認 |
+| - | 対象外 | その OS に無い決まり | 空のセル |
 
 検査の関数は、`lib/hooks/code_design_check/` にある。入口は `dotclaude/hooks/code-design-check.py` である。
 
@@ -58,13 +60,14 @@
 | 今の時刻 | 検査 `check_swift_clock`。`dependencies.` を使うファイルだけを見る | 検査 `check_kotlin_clock`。`dependencies.` を使うファイルだけを見る |
 | View | 検査 `check_passage`。`.output.state` と `.output.input` だけを見て、転送のプロパティは見ない | 検査 `check_passage`。見る範囲は Swift と同じである |
 | `input` に書く | 検査 `check_swift_input` | 検査 `check_kotlin_input` |
-| 共通の型 | 許す決まりなので、守るものが無い | 許す決まりなので、守るものが無い |
 | 子のモデル | 検査 `check_swift_dependencies`。`self` 以外の `.dependencies` の読み出しを見る | 型。`check_kotlin_shape` が `private val` を求めるので、外から読むとコンパイルで止まる |
 | 外に見せる範囲 | 検査 `check_swift_shape` | Kotlin の形の表にある |
 | DB と時計 | 検査 `check_swift_shape`。型の名前が `Database` か `Clock` で終わる値だけを見る | 検査 `check_kotlin_shape`。見る型は Swift と同じである |
 | 共通のプロトコル | レビューのみ | レビューのみ |
 | `Output` と時刻 | 検査 `check_swift_output`。`Output` の中の `Date()` を見る | 検査 `check_kotlin_output`。`Output` の中の `Instant.now()` などを見る |
 | 見せない持ち物 | レビューのみ | レビューのみ |
+
+共通の型は、許す決まりなので、守るものが無い。
 
 Kotlin の形の表は、次のように守る。
 
@@ -77,7 +80,7 @@ Kotlin の形の表は、次のように守る。
 
 ### モデルを別のモジュールに置いた時
 
-kakeibot で、画面のモジュールに違反を書いてコンパイルした。iOS は `FeatureModels`、Android は `:featuremodels` に分けたブランチで試した。
+画面のモジュールに違反を書いてコンパイルした。iOS は `FeatureModels`、Android は `:featuremodels` に分けて試した。[^1]
 
 | 決まり | Swift | Kotlin |
 | --- | --- | --- |
@@ -91,7 +94,6 @@ kakeibot で、画面のモジュールに違反を書いてコンパイルし�
 | 今の時刻 | 検査。画面の側の拡張に `Date()` を書いても通る | 検査。画面の側の拡張に `Instant.now()` を書いても通る |
 | View | 型。output 越しに読むと止まり、画面の側の拡張で足す転送のプロパティは通る | 型。output 越しに読むと止まり、画面の側の拡張で足す転送のプロパティは通る |
 | `input` に書く | 型。`public internal(set)` なので、代入・`append`・`Bindable` が止まる | 型。`internal set` なので代入が止まり、`List` なので `add` も止まる |
-| 共通の型 | 許す決まりなので、守るものが無い | 許す決まりなので、守るものが無い |
 | 子のモデル | 型。internal の `dependencies` は止まり、`public` にした入れ物は中の DB で止まる | 型。`private` なので止まる |
 | 外に見せる範囲 | 検査。宣言の決まりなので、分けても変わらない | 検査。宣言の決まりなので、分けても変わらない |
 | DB と時計 | 検査。宣言の決まりなので、分けても変わらない | 検査。宣言の決まりなので、分けても変わらない |
@@ -99,19 +101,17 @@ kakeibot で、画面のモジュールに違反を書いてコンパイルし�
 | `Output` と時刻 | 検査。画面の側の拡張に `Date()` を書いても通る | 検査。画面の側の拡張に `Instant.now()` を書いても通る |
 | 見せない持ち物 | 型。`public` を付けない値は、画面から読むと止まる | 未確認 |
 
+共通の型は、許す決まりなので、守るものが無い。
+
 型が守る 2 つの決まりは、使う側の検査を次のように切り替える。
 
-| 場面 | 使う側の検査 |
-| --- | --- |
-| ファイルのモジュールに、`input` か `dependencies` を持つモデルが無い | 走らない。型が守る |
-| ファイルのモジュールに、それを持つモデルがある | 走る。同じモジュールの中は、型が守らない |
-| モジュールを見分けられない | 走る |
+| 場面 | 使う側の検査 | 走る検査 |
+| --- | --- | --- |
+| ファイルのモジュールに、`input` か `dependencies` を持つモデルが無い | 走らない。型が守る | |
+| ファイルのモジュールに、それを持つモデルがある | 走る。同じモジュールの中は、型が守らない | `check_swift_input`・`check_swift_dependencies`・`check_kotlin_input` |
+| モジュールを見分けられない | 走る | `check_swift_input`・`check_swift_dependencies`・`check_kotlin_input` |
 
-使う側の検査は、次のとおりである。モジュールの見分け方は、code-design.md の「守らせる仕組み」にある。
-
-- `check_swift_input`
-- `check_swift_dependencies`
-- `check_kotlin_input`
+使う側の検査のモジュールの見分け方は、code-design.md の「守らせる仕組み」にある。
 
 型の守りを外す宣言は、`check_swift_shape` と `check_kotlin_shape` が止める。
 
@@ -120,3 +120,5 @@ kakeibot で、画面のモジュールに違反を書いてコンパイルし�
 >
 > - 「未確認」の行。画面の側に書ける違反を作れず、コンパイルしていない。
 > - アプリのテストとスナップショットが守る決まり。
+
+[^1]: kakeibot のブランチで試した。

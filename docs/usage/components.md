@@ -15,7 +15,7 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | [dotclaude/rules/code-comments.md](../../dotclaude/rules/code-comments.md) | Swift・Kotlin・設定・シェル | | コメントを書かない |
 | [dotclaude/rules/code-design.md](../../dotclaude/rules/code-design.md) | Swift・Kotlin | | 状態の持ち方、モデルと画面の形、重複と API の形、置き場所と検査で止める数 |
 | [dotclaude/rules/docs-app.md](../../dotclaude/rules/docs-app.md) | `docs/`・`spec/`・README・CLAUDE.md | docs-core | アプリの文書ごとの役割と、足す条件 |
-| [dotclaude/rules/docs-claude.md](../../dotclaude/rules/docs-claude.md) | CLAUDE.md・rules・SKILL.md・agents | docs-core | 飾らない形と、節の並び |
+| [dotclaude/rules/docs-claude.md](../../dotclaude/rules/docs-claude.md) | CLAUDE.md・rules・SKILL.md・agents・output-styles | docs-core | 飾らない形と、節の並び |
 | [dotclaude/rules/docs-core.md](../../dotclaude/rules/docs-core.md) | `.md` | | 運用、文、表現、守らせる仕組み |
 | [dotclaude/rules/docs-human.md](../../dotclaude/rules/docs-human.md) | README・`docs/`・`spec/` | docs-core | 冒頭、見出しの絵文字、技術のアイコン、README の形 |
 | [dotclaude/rules/kotlin-compose.md](../../dotclaude/rules/kotlin-compose.md) | 画面と部品のフォルダ、`*View.kt` | kotlin-core | Composable の分け方、要素の並べ方 |
@@ -35,8 +35,8 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | --- | --- | --- | --- |
 | [debugger](../../dotclaude/agents/debugger.md) | Opus | code-debug、CLAUDE.md の「任せる」 | 仮説ごとに裏付けと反証を集めて返す。書き換えない |
 | [explorer](../../dotclaude/agents/explorer.md) | Haiku | CLAUDE.md の「任せる」 | 場所と事実を探して短く返す。書き換えない |
-| [implementer](../../dotclaude/agents/implementer.md) | Sonnet | CLAUDE.md の「任せる」と「並べる」 | 方針の決まった実装、削除、名前の変更、文書の書き換え |
-| [reviewer](../../dotclaude/agents/reviewer.md) | Opus | pr-create | 差分を読み、マージすると困る所を 5 件まで返す |
+| [implementer](../../dotclaude/agents/implementer.md) | Sonnet | CLAUDE.md の「任せる」 | 方針の決まった実装、削除、名前の変更、文書の書き換え |
+| [reviewer](../../dotclaude/agents/reviewer.md) | Opus | pr-create、CLAUDE.md の「任せる」 | 差分を読み、マージすると困る所を 5 件まで返す |
 | [tester](../../dotclaude/agents/tester.md) | Sonnet | code-debug、CLAUDE.md の「任せる」 | 正常・異常・境界のテストを書いて通す。本体は直さない |
 
 ## 📜 スクリプト
@@ -47,10 +47,10 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | --- | --- | --- |
 | [bin/config-audit.py](../../bin/config-audit.py) | `make audit` の時 | 部品の文書の表・図・参照先と名前の食い違い、置き場所、文書とスクリプトの書き方の違反を見る。引数に検査の名前を並べると、その検査だけを走らせる |
 | [bin/config-install.sh](../../bin/config-install.sh) | 入れる時 | `~/.claude` からリンクを張り、settings.json の案を作る |
-| [bin/docs-section.sh](../../bin/docs-section.sh) | 文書を読む時 | 見出しの一覧か、指定した節だけを出す |
-| [bin/docs-color-swatches.py](../../bin/docs-color-swatches.py) | 文書にテーマの色見本を置く時 | 色の四角と名前・値を、ライトとダークの列に並べた SVG を書く |
-| [bin/docs-tech-icons.py](../../bin/docs-tech-icons.py) | README の技術のアイコンを作る時 | Simple Icons のロゴを取り、アイコンを並べた SVG を書く |
 | [bin/disk-sweep.sh](../../bin/disk-sweep.sh) | launchd が毎週月曜 10 時に。入れる時は `install` | DerivedData・写し・シンボルのキャッシュ・古い DeviceSupport を、どのリポジトリの分も消す。`run --repo` では `.build` も消す |
+| [bin/docs-color-swatches.py](../../bin/docs-color-swatches.py) | 文書にテーマの色見本を置く時 | 色の四角と名前・値を、ライトとダークの列に並べた SVG を書く |
+| [bin/docs-section.sh](../../bin/docs-section.sh) | 文書を読む時 | 見出しの一覧か、指定した節だけを出す |
+| [bin/docs-tech-icons.py](../../bin/docs-tech-icons.py) | README の技術のアイコンを作る時 | Simple Icons のロゴを取り、アイコンを並べた SVG を書く |
 | [bin/pr-merge.sh](../../bin/pr-merge.sh) | launchd が 30 分ごとに。入れる時は `install <リポジトリ>...` | PR を番号の順に squash でマージし、競合は `claude -p` に解かせて確認を通してからマージする。止めた時は、PR にコメントとラベル `auto-merge-stopped` を付け、通知を出す |
 
 ## 🔧 環境変数
@@ -61,12 +61,13 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | --- | --- | --- |
 | `ASC_ISSUER_ID` ほか `ASC_*` | store-reply、store-report | App Store Connect API のキー |
 | `CC_APPS_DIR` | app-init、store-reply、store-report | アプリのリポジトリの置き場所 |
-| `CC_REPORTS_DIR` | store-report | 月ごとの表の置き場所 |
 | `CC_HOOKS_OFF` | dotclaude/hooks/run.sh、rules-detect-bash-edits | 空白・改行・タブ・カンマで区切った名前のフックを動かさない。dotclaude/hooks/ に無い名前は stderr に出す（デバッグのログでだけ見える） |
 | `CC_PROJECTS_DIR` | config-learn、ctx-report | 会話の記録の置き場所 |
 | `CC_PRUNE_MIN_FREE_GB` | disk-sweep.sh（pr-prune から） | `--repo` の時に、空きがこの GB を切ったら、本体のリポジトリの DerivedData と写しも消す。既定は 20 |
-| `CC_STORE_ARCHIVE_ONLY`・`CC_STORE_EXPORT` | store-release | 前の変数。付いていれば、送らずに `NG` で止まる |
+| `CC_REPORTS_DIR` | store-report | 月ごとの表の置き場所 |
+| `CC_STORE_ARCHIVE_ONLY` | store-release | 使えない変数。代わりは `CC_STORE_DESTINATION` で、付いていれば `NG` で止まる |
 | `CC_STORE_DESTINATION` | store-release | アーカイブの行き先。`upload`（既定）は送り、`export` は IPA を書き出し、`archive` はアーカイブだけを作る |
+| `CC_STORE_EXPORT` | store-release | 使えない変数。代わりは `CC_STORE_DESTINATION` で、付いていれば `NG` で止まる |
 | `CC_UI_CHECK_ZONE` | ui-snapshot | 描き直して比べるタイムゾーンの名前（`UTC` など）。描いた結果が、実行する日時とタイムゾーンで変わらないかを見る |
 | `CC_UI_DEVICE` | ui-snapshot | 描くシミュレーターの UDID |
 | `CC_UI_WORK_DIR` | ui-snapshot、disk-sweep.sh | 描く時の写しを置くフォルダ。既定は `~/Library/Caches/ui-snapshot` |
