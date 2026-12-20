@@ -15,15 +15,7 @@ prepare_base() {
 
 if ! prepare_base; then
     ng "config-audit: 検査する写しを作れなかった"
-    d=$(copy table-order)
-replace "$d/docs/usage/components.md" '| `CC_UI_DEVICE` |' '| `CC_APPS_DIR_X` | ui-snapshot | 順の乱れ |
-| `CC_UI_DEVICE` |'
-expect_check "$d" table-order "表の行が名前の順でない: CC_APPS_DIR_X" "表の行が名前の順でない"
-
-d=$(copy table-sorted)
-expect_check "$d" table-order OK "表の行が名前の順なら通る"
-
-finish
+    finish
 fi
 
 copy() {
