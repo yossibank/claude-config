@@ -14,10 +14,10 @@ claude-config を変えたら、`make verify` を通す。
 | `make verify-docs` | `make audit` だけを走らせる。文書だけの差分の確認に、pr-create が使う |
 | `make audit` | config-audit.py で、文書と名前と置き場所と書き方の決まり |
 | `make test` | `tests/` の種類のフォルダの全部で、フックとスクリプトの振る舞い |
-| `make test-<対象>` | 名前が `<対象>.sh` のテストだけ |
+| `make test-<対象>` | 名前が `<対象>.sh` のテストだけ。`tests/` の種類のフォルダ（`hooks`・`bin`・`skills`）から探す |
 
 > [!IMPORTANT]
-> CI は、claude-config もアプリも置かない。PR は、手元の確認を通してから作る。
+> CI は、claude-config に置かない。アプリの CI は、[ios-architecture.md](../app/ios-architecture.md#-テスト) にある。PR は、手元の確認を通してから作る。
 
 ## 🧪 テスト
 

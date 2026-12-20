@@ -11,14 +11,16 @@
 | `bin/config_audit/` | [config-audit.py](../bin/config-audit.py) だけが読む中身。`check_` で始まる関数が、検査として走る |
 | `bin/config_install/` | [config-install.sh](../bin/config-install.sh) だけが読む中身 |
 | `bin/docs_section/` | [docs-section.sh](../bin/docs-section.sh) だけが読む中身 |
+| `build_` | ビルドと確認のログの読み方 |
 | `code_` | コードのファイルの見分け方と、ブロックの切り出し |
 | `hook_` | フックの共通の処理 |
 | `hooks/code_design_check/` | [code-design-check.py](../dotclaude/hooks/code-design-check.py) だけが読む中身 |
 | `hooks/docs_check/` | [docs-check.py](../dotclaude/hooks/docs-check.py) だけが読む中身 |
 | `hooks/kotlin_layout_check/` | [kotlin-layout-check.py](../dotclaude/hooks/kotlin-layout-check.py) だけが読む中身。検査の Java のソースは `source/` に置く |
-| `hooks/swift_layout_check/` | [swift-layout-check.py](../dotclaude/hooks/swift-layout-check.py) だけが読む中身 |
-| `md_` | Markdown の読み方 |
+| `hooks/swift_layout_check/` | [swift-layout-check.py](../dotclaude/hooks/swift-layout-check.py) だけが読む中身。検査の Swift のパッケージは `package/` に置く |
 | `kotlin_`・`store_`・`swift_` | その分類の共通の処理 |
+| `md_` | Markdown の読み方 |
+| `script_` | スクリプトの入口の共通の処理 |
 | 無し | 分類をまたぐ共通の処理 |
 
 ## 📦 ファイル
@@ -54,8 +56,8 @@
 | [hooks/code_design_check/flags.py](hooks/code_design_check/flags.py) | 入れ子の `State` と `Input` の、共通の部品で持つべき Bool の検査 |
 | [hooks/code_design_check/modules.py](hooks/code_design_check/modules.py) | ファイルのモジュールと、そのモジュールが `input`・`dependencies` を持つモデルを置くかの見分け |
 | [hooks/code_design_check/names.py](hooks/code_design_check/names.py) | 拡張の役割の語と、画面の部品の語尾の検査 |
-| [hooks/code_design_check/slots.py](hooks/code_design_check/slots.py) | 入れ子の `State` の枠の名前・型・書ける範囲、直下の裸の値と部品の型、`fields` の値の読み出しの検査 |
 | [hooks/code_design_check/shape.py](hooks/code_design_check/shape.py) | モデルの宣言（DB と時計の持ち方・`Input` と `dependencies` の見せる範囲）の検査 |
+| [hooks/code_design_check/slots.py](hooks/code_design_check/slots.py) | 入れ子の `State` の枠の名前・型・書ける範囲、直下の裸の値と部品の型、`fields` の値の読み出しの検査 |
 | [hooks/code_design_check/state.py](hooks/code_design_check/state.py) | モデルの状態の数・モデルの形・今の時刻の検査 |
 | [hooks/code_design_check/view.py](hooks/code_design_check/view.py) | 画面の形（`@State`・`Layout`・Composable の中の状態）の検査 |
 | [hooks/docs_check/advice.py](hooks/docs_check/advice.py) | 知らせるだけの検査（「の」の続き、大きさ） |

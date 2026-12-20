@@ -10,9 +10,10 @@
 
 ```mermaid
 flowchart LR
-    link["~/.claude からリンクする"] --> clean["壊れたリンクを消す"]
-    clean --> mix["settings.json.new を作り、差分を出す"]
-    mix --> swap["差分を確かめて、mv で置き換える"]
+    link["リンクする"] --> clean["壊れたリンクを消す"]
+    clean --> mix["settings.json.new を作る"]
+    mix --> compare["比べる"]
+    compare --> swap["置き換える"]
 ```
 
 各段の動きは、次のとおりである。

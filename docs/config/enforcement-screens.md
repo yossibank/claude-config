@@ -18,12 +18,12 @@
 | 見た目の値 | 検査 `check_swift_view`。寸法の型の `@State` は、`Layout` にまとめるよう知らせる | 検査 `check_kotlin_view`。寸法の型の `mutableStateOf` は、`Layout` にまとめるよう知らせる |
 | 意味のある状態 | 検査 `check_swift_view`。`@State` の行だけを見る | 検査 `check_kotlin_view`。`mutableStateOf` の仲間だけを見る |
 | `Layout` の中・動きの段階の型 | 検査 `check_swift_layout`。型を読み取れない値も止め、段階の型は名前と同じファイルの宣言を見る | 検査 `check_kotlin_layout`。引数と getter は見ない |
-| Swift の寸法の型 | 検査 `check_swift_layout`。`SWIFT_METRICS` と比べる | Swift の決まりである |
-| SwiftUI の寸法の型 | 検査 `check_swift_layout`。`SWIFT_METRICS` と比べる | Swift の決まりである |
-| Kotlin の dp の型 | Kotlin の決まりである | 検査 `check_kotlin_layout`。`KOTLIN_METRICS` と比べる |
-| Kotlin の px の型 | Kotlin の決まりである | 検査 `check_kotlin_layout`。`KOTLIN_METRICS` と比べる |
+| Swift の寸法の型 | 検査 `check_swift_layout`。`SWIFT_METRICS` と比べる | |
+| SwiftUI の寸法の型 | 検査 `check_swift_layout`。`SWIFT_METRICS` と比べる | |
+| Kotlin の dp の型 | | 検査 `check_kotlin_layout`。`KOTLIN_METRICS` と比べる |
+| Kotlin の px の型 | | 検査 `check_kotlin_layout`。`KOTLIN_METRICS` と比べる |
 | 型の包み | 検査 `check_swift_layout`。包みの中の型を見る | 検査 `check_kotlin_layout`。見方は Swift と同じである |
-| Kotlin の状態 | Kotlin の決まりである | 検査 `check_kotlin_view`。`@Composable` のあるファイルの関数を見る |
+| Kotlin の状態 | | 検査 `check_kotlin_view`。`@Composable` のあるファイルの関数を見る |
 
 次の決まりは、許す決まりなので、守るものが無い。
 
@@ -44,7 +44,8 @@ DesignSystem のフォルダは、`is_part_library` が検査から外す。`@Pr
 | 出口 | レビューのみ | レビューのみ |
 | 画面の寿命の読み込み | レビューのみ。`.task` の中身は見ない | レビューのみ。`LaunchedEffect` の中身は見ない |
 | 画面だけの非同期 | 検査 `check_swift_effect`。`Task<…>?` の保存プロパティへの代入と `cancel()` の有無を見る | 検査 `check_kotlin_effect`。許す形は無く、`LaunchedEffect` か `pointerInput` の中に書く |
-| DesignSystem の部品の非同期 | 許す決まりなので、守るものが無い | 許す決まりなので、守るものが無い |
+
+DesignSystem の部品の非同期は、許す決まりなので、守るものが無い。
 
 ### 画面の部品
 
@@ -61,7 +62,13 @@ DesignSystem のフォルダは、`is_part_library` が検査から外す。`@Pr
 | 部品の型の置き場 | 検査 `check_swift_parts`。直下の保存プロパティの型を、書かれた型か初めの値の呼び出しで読む | 検査 `check_kotlin_parts`。直下と引数の `val`・`var` を見て、`get()` の読み口は見ない |
 | 枠に入らない値の行き先 | レビューのみ。裸の値を送った先が合うかは見ない | レビューのみ |
 
-ほかの部品は、レビューのみで守る。
+次の部品は、レビューのみで守る。
+
+- `EditFlow`・`EditFlowSource`
+- `editSheet`・`EditSheet`
+- `UndoNotice`・`ScreenWait`
+- `ObservationRound`
+- `TabScreen`
 
 ### 重複
 

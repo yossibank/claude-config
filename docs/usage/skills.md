@@ -28,9 +28,9 @@ flowchart LR
         storeReport -->|低い評価| storeReply["store-reply"]
     end
     subgraph care["手入れ（いつでも）"]
-        ctxReport["ctx-report"]
         configLearn["config-learn"]
         configReview["config-review"]
+        ctxReport["ctx-report"]
         docsPolish["docs-polish"]
     end
     appInit --> prCreate
@@ -76,7 +76,7 @@ flowchart LR
 
 | スキル | 呼ぶ人 | すること |
 | --- | --- | --- |
-| [ctx-report](../../dotclaude/skills/ctx-report/SKILL.md) | 🤝 人と Claude | 月ごとに、トークンを多く使った作業を表にする |
 | [config-learn](../../dotclaude/skills/config-learn/SKILL.md) | 🤝 人と Claude | 繰り返した手直しとフックの回数から、決まりの改定案を出す |
 | [config-review](../../dotclaude/skills/config-review/SKILL.md) | 🤝 人と Claude | claude-config を観点ごとに調べ、台帳に無い改善だけを出す |
+| [ctx-report](../../dotclaude/skills/ctx-report/SKILL.md) | 🤝 人と Claude | 月ごとに、トークンを多く使った作業を表にする |
 | [docs-polish](../../dotclaude/skills/docs-polish/SKILL.md) | 🤝 人と Claude | 文字だけが続く節を見つけ、表・図・絵文字で見やすくする案を見本付きで出す |

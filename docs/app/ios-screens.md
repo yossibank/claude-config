@@ -3,7 +3,7 @@
 > [!NOTE]
 > 個人アプリの iOS 版で、画面とモデルの分け方、起動と外からの入口の作り方が分かる。
 > ターゲットと依存の向きは [ios-architecture](ios-architecture.md)、名前の決まりは [ios-naming](ios-naming.md) にある。
-> アプリだけの組み立ては、アプリの `docs/architecture-screens.md` に書く。
+> アプリだけの組み立ては、アプリの `docs/architecture.md` に書く。
 
 ## 📱 画面とモデル
 
@@ -46,21 +46,21 @@ DB を同期で呼ぶアプリは、ひな形の同期の版を使う。見張�
 
 ### 画面とモデルをつなぐ土台
 
-土台の型は、app-init が最初から置く。中身は、`code-screen` のスキルのひな形と同じである。
+土台の型は、app-init が最初から置く。中身は、`code-screen` のスキルのひな形と同じである。使いどころと置き場所は、アプリの `docs/architecture-parts.md`（[ひな形](../../dotclaude/skills/app-init/templates/ios-app/docs/architecture-parts.md)）にある。
 
-| 型・関数 | 役割 | 置き場所 |
-| --- | --- | --- |
-| `ScreenParts` | DB・時計・待ちを包んで、画面からモデルへ渡す。中の DB は `FeatureModels` だけが読む | `FeatureModels/Shared/Model/` |
-| `ScreenClock` | モデルの時計。今の時刻は、ここから受け取る | `FeatureModels/Shared/Model/` |
-| `ScreenPerforming` | 画面がモデルの async の関数を呼ぶ口。`perform` が `Task` を始める | `FeatureModels/Shared/Model/` |
-| `ScreenOutcome` | 保存できた・消した、の結果。モデルが `state` に置く | `FeatureModels/Shared/Model/` |
-| `onOutcome` | 画面が `ScreenOutcome` の変化を 1 か所で受ける modifier | `Features/Shared/Model/` |
-| `ScreenEditable` | 画面が書いてよい値の型の印。`state` の `fields` と `presented` の型に付ける | `FeatureModels/Shared/Model/` |
-| `Shown` | 表示中のシート・確認・メニューを、1 つの値で持つ。`presented` に名前付きで並べる | `FeatureModels/Shared/Model/` |
-| `ModelTask` | 保存などの実行中の印。`task` に置き、二度押しは呼ぶ側が `isRunning` で止める | `FeatureModels/Shared/Model/` |
-| `ScreenWait` | 知らせを消すまでの待ち。`ScreenParts` が持ち、テストでは差し替える | `FeatureModels/Shared/Model/` |
-| `ErrorNotice` | 時間で消えるエラーの知らせ。`notices.error` に置く | `FeatureModels/Shared/Model/` |
-| `Loadable` | 読み込み中・読めた・失敗を、1 つの値で持つ | `FeatureModels/Shared/Model/` |
+| 型・関数 | 役割 |
+| --- | --- |
+| `ScreenParts` | DB・時計・待ちを包んで、画面からモデルへ渡す |
+| `ScreenClock` | モデルの時計 |
+| `ScreenPerforming` | 画面がモデルの async の関数を呼ぶ口 |
+| `ScreenOutcome` | 保存できた・消した、の結果 |
+| `onOutcome` | 画面が `ScreenOutcome` の変化を受ける modifier |
+| `ScreenEditable` | 画面が書いてよい値の型の印 |
+| `Shown` | 表示中のシート・確認・メニューを、1 つの値で持つ |
+| `ModelTask` | 保存などの実行中の印 |
+| `ScreenWait` | 知らせを消すまでの待ち |
+| `ErrorNotice` | 時間で消えるエラーの知らせ |
+| `Loadable` | 読み込み中・読めた・失敗を、1 つの値で持つ |
 
 ほかの画面の部品と使い方は、`dotclaude/rules/code-design.md` の「画面の部品」にある。
 

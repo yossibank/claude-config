@@ -15,7 +15,8 @@
 | rules | `<分類>-<範囲>.md`。範囲は、言語・読み手・主題のどれか | `swift-core.md`、`code-comments.md` |
 | bin | `<分類>-<すること、または名詞>.sh`・`.py` | `docs-section.sh`、`config-audit.py` |
 | スキルのスクリプト | 動詞を先に、`<すること>[-<対象>]` | `check-listing.py`、`create-worktree.sh` |
-| docs/ の文書 | 名詞の kebab-case の `.md`。主題を分ける時は、分けた文書のどれも `<主題>-<分類>.md` にする | `setup.md`、`ios-naming.md`、`ios-architecture.md` |
+| docs/ の文書 | 名詞の kebab-case の `.md`。主題を分ける時は、分けた文書のどれも `<主題>-<分類>.md` にする | `setup.md`、`enforcement-screens.md` |
+| docs/app/ の文書 | `<機体>-<主題>.md`。別の機体の文書も、同じ形で並べる | `ios-naming.md`、`ios-architecture.md` |
 | lib | 中身の名詞を `snake_case` にし、`.sh` も Python の import で読める形にそろえる。頭は分類の名前にし、分類をまたぐものには付けない | `hook_io.py`、`md_doc.py`、`build_log.sh` |
 | lib の子フォルダ | `<種類>/<持ち主>` にし、持ち主の名前を `snake_case` にする。中のファイルは、頭を付けずに中身の名詞にする | `lib/bin/config_audit/names.py`、`lib/hooks/docs_check/rows.py` |
 | tests/support | 中身の名詞を `snake_case` の `.sh` にする | `assert.sh`、`fixtures.sh` |
@@ -130,12 +131,13 @@
 2. 名前の頭を [接頭語の表](#接頭語の表) で確かめる。スキルのスクリプトは、頭の動詞を [動詞の表](#動詞の表) で確かめる。
 3. 本体を置く。スキルは `dotclaude/skills/<名前>/SKILL.md` に置く。フックは `dotclaude/hooks/<名前>.py`、スクリプトは `bin/` に置く。
 4. lib に足した時は、[lib/README.md](../../lib/README.md) の表に行を足す。
-5. フックは、`dotclaude/settings.json` にも登録する。書き方は [スクリプトの書き方](#-スクリプトの書き方) の表にある。環境変数を足した時は、[components.md](../usage/components.md#-環境変数) の表に行を足す。
-6. `tests/<種類>/<名前>.sh` を足し、[tests/README.md](../../tests/README.md) の表に行を足す。
-7. [components.md](../usage/components.md)・[hooks.md](../usage/hooks.md)・[skills.md](../usage/skills.md) の表に行を足す。スキルは、skills.md の使う順の図にも足す。
-8. 文書を足したり書き換えたりする時は、[docs-core](../../dotclaude/rules/docs-core.md)・[docs-human](../../dotclaude/rules/docs-human.md)・[docs-app](../../dotclaude/rules/docs-app.md) の決まりに従う。
-9. [testing.md](testing.md#-動かし方) の `make verify` を通す。
-10. 止める検査を足す時は、[止める検査の入れ方](#-止める検査の入れ方) の順で PR を分ける。
+5. フックは、`dotclaude/settings.json` にも登録する。書き方は [スクリプトの書き方](#-スクリプトの書き方) の表にある。
+6. 環境変数を足した時は、[components.md](../usage/components.md#-環境変数) の表に行を足す。
+7. `tests/<種類>/<名前>.sh` を足し、[tests/README.md](../../tests/README.md) の表に行を足す。
+8. [components.md](../usage/components.md)・[hooks.md](../usage/hooks.md)・[skills.md](../usage/skills.md) の表に行を足す。スキルは、skills.md の使う順の図にも足す。
+9. 文書を足したり書き換えたりする時は、[docs-core](../../dotclaude/rules/docs-core.md)・[docs-human](../../dotclaude/rules/docs-human.md)・[docs-app](../../dotclaude/rules/docs-app.md) の決まりに従う。
+10. [testing.md](testing.md#-動かし方) の `make verify` を通す。
+11. 止める検査を足す時は、[止める検査の入れ方](#-止める検査の入れ方) の順で PR を分ける。
 
 ## 🌿 止める検査の入れ方
 

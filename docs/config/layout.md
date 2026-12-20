@@ -102,4 +102,4 @@ flowchart TD
 
 スキルの中身を lib に初めて置く時は、分ける合図の表に種類が `skills` の行を足す。
 
-`docs/app/` に iOS のほかのアプリの文書が加わる時は、`<機体>-<主題>.md` の名前で並べる。
+別の機体の文書の名前は、[development.md](development.md) の表に従う。
