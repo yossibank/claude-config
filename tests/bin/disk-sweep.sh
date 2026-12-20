@@ -50,6 +50,9 @@ setup() {
     snapshot_copy main-def "$repo/pkg"
     snapshot_copy busy-ghi "$work/busy"
     mkdir -p "$work/snap/busy-ghi.lock" "$work/snap/old-form-aaa" "$work/snap/old-busy-bbb" "$work/snap/old-busy-bbb.lock"
+    snapshot_copy stale-pqr "$work/gone"
+    mkdir -p "$work/snap/stale-pqr.lock"
+    echo 999999 >"$work/snap/stale-pqr.lock/pid"
 
     mkdir -p "$devices/BOOTED-UDID/data/Library/Caches/com.apple.coresymbolicationd" \
         "$devices/STOPPED-UDID/data/Library/Caches/com.apple.coresymbolicationd"
@@ -62,7 +65,7 @@ setup() {
 
 setup
 out=$(bash "$script" run 2>&1)
-match "disk-sweep: 掃除の行を出す" "$out" "OK 掃除: DerivedData: 1 | 写し: 2 | シンボルのキャッシュ: 1 | DeviceSupport: 4 | .build: — | 使えないシミュレーター: 消した | 空き: * GB → * GB"
+match "disk-sweep: 掃除の行を出す" "$out" "OK 掃除: DerivedData: 1 | 写し: 3 | シンボルのキャッシュ: 1 | DeviceSupport: 4 | .build: — | 使えないシミュレーター: 消した | 空き: * GB → * GB"
 check "disk-sweep: 元の無い DerivedData を消す" test ! -d "$derived_dir/gone"
 check "disk-sweep: 消した写しの DerivedData を消す" test ! -d "$derived_dir/snap"
 check "disk-sweep: 元のある DerivedData は残す" test -d "$derived_dir/main"
@@ -71,6 +74,7 @@ check "disk-sweep: 使っているワークツリーの DerivedData は残す" t
 check "disk-sweep: info.plist の無いフォルダは残す" test -d "$derived_dir/ModuleCache.noindex"
 check "disk-sweep: 元の無い写しを消す" test ! -d "$work/snap/gone-abc" -a ! -e "$work/snap/gone-abc.origin"
 check "disk-sweep: 元のある写しは残す" test -d "$work/snap/live-jkl" -a -d "$work/snap/other-mno" -a -d "$work/snap/main-def"
+check "disk-sweep: 止まった回のロックがある写しは取り直して消す" test ! -d "$work/snap/stale-pqr" -a ! -e "$work/snap/stale-pqr.lock"
 check "disk-sweep: .origin の無い写しを消す" test ! -d "$work/snap/old-form-aaa"
 check "disk-sweep: .lock のある写しは残す" test -d "$work/snap/busy-ghi"
 check "disk-sweep: .origin の無い写しも .lock があれば残す" test -d "$work/snap/old-busy-bbb"
@@ -109,7 +113,7 @@ touch "$derived_dir/stuck/Build/locked/file"
 chmod 555 "$derived_dir/stuck/Build/locked"
 out=$(bash "$script" run 2>&1)
 chmod 755 "$derived_dir/stuck/Build/locked"
-match "disk-sweep: 消せないものがあっても、最後まで進んで掃除の行を出す" "$out" "*OK 掃除: DerivedData: 1 | 写し: 2 |*"
+match "disk-sweep: 消せないものがあっても、最後まで進んで掃除の行を出す" "$out" "*OK 掃除: DerivedData: 1 | 写し: 3 |*"
 check "disk-sweep: 消せないものがあっても、ほかの元の無い DerivedData は消す" test ! -d "$derived_dir/gone"
 
 setup

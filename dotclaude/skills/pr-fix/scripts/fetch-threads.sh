@@ -39,7 +39,10 @@ query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
 }' -q '
 .data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)
 | "THREAD \(.id) \(.path):\(.line // "-") @\(.comments.nodes[0].author.login // "-"): \((.comments.nodes[0].body // "") | split("\n")[0] // "")"
-'
+' || {
+    echo "NG gh api graphql が通らない（THREAD）"
+    exit 1
+}
 
 gh api graphql --paginate -F owner="$owner" -F name="$name" -F pr="$pr" -f query='
 query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
@@ -54,7 +57,10 @@ query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
 }' -q '
 .data.repository.pullRequest.reviews.nodes[] | select((.body // "") != "")
 | "REVIEW \(.state) @\(.author.login): \(.body | split("\n")[0]) \(.url)"
-'
+' || {
+    echo "NG gh api graphql が通らない（REVIEW）"
+    exit 1
+}
 
 gh api graphql --paginate -F owner="$owner" -F name="$name" -F pr="$pr" -f query='
 query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
@@ -69,4 +75,7 @@ query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
 }' -q '
 .data.repository.pullRequest.comments.nodes[]
 | "COMMENT @\(.author.login): \((.body // "") | split("\n")[0]) \(.url)"
-'
+' || {
+    echo "NG gh api graphql が通らない（COMMENT）"
+    exit 1
+}

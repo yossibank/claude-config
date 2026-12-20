@@ -129,4 +129,30 @@ fix_case "入れ子の型から出す時に、親の型の名前を補う" $'str
 fix_case "@available を、出した先の extension に付ける" $'@available(iOS 26.0, *)\nstruct Case {\n    let a: Int\n\n    func b() {}\n}' $'@available(iOS 26.0, *)\nextension Case {'
 fix_case "適合の extension の中の型は分けない" $'struct Case {}\n\nextension Case: Codable {\n    enum CodingKeys: String, CodingKey {\n        case a\n    }\n\n    func encode(to encoder: any Encoder) throws {}\n}' $'    enum CodingKeys: String, CodingKey {\n        case a\n    }\n\n    func encode'
 
+printf '#!/bin/bash\necho 壊れた理由 >&2\nexit 3\n' >"$work/broken-layout"
+printf '#!/bin/bash\nsleep 5\n' >"$work/slow-layout"
+chmod +x "$work/broken-layout" "$work/slow-layout"
+out=$(python3 -I - "$root" "$work/broken-layout" "$work/slow-layout" 2>&1 <<'EOF'
+import os
+import subprocess
+import sys
+exec(os.environ["PY_PRELUDE"])
+from hooks.swift_layout_check import runner
+
+runner.BINARY = sys.argv[2]
+try:
+    runner.run(["a.swift"])
+except RuntimeError as error:
+    print("失敗:", error)
+runner.BINARY = sys.argv[3]
+runner.RUN_TIMEOUT = 1
+try:
+    runner.run(["a.swift"])
+except subprocess.TimeoutExpired:
+    print("時間切れ")
+EOF
+)
+match "swift-layout-check: 検査の実行が落ちたら、終了コードと stderr を文に入れる" "$out" "*失敗: swift-layout が終了コード 3 で終わった:*壊れた理由*"
+match "swift-layout-check: 検査の実行に時間切れがある" "$out" "*時間切れ*"
+
 finish

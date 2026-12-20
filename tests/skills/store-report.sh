@@ -159,6 +159,24 @@ serve({
 previous, before = sales.history_by_app("2026-02", date(2026, 2, 20))
 print(f"expired\t{previous['111']['downloads']}\t{before['111']['downloads']}")
 
+serve({
+    ("DAILY", "2025-12-01"): "app1\t111\t\t5\t0\t1F\tJPY\n",
+    ("MONTHLY", "2025-03"): "app1\t111\t\t4\t0\t1F\tJPY\n",
+    ("YEARLY", "2024"): 410,
+    **{("MONTHLY", f"2024-{m:02d}"): 410 for m in range(1, 13)},
+})
+previous, before = sales.history_by_app("2026-01", date(2026, 1, 5))
+print(f"january\t{previous['111']['downloads']}\t{before['111']['downloads']}")
+
+serve({
+    ("MONTHLY", "2025-12"): "app1\t111\t\t5\t0\t1F\tJPY\n",
+    ("YEARLY", "2025"): "app1\t111\t\t10\t0\t1F\tJPY\n",
+    ("YEARLY", "2024"): 410,
+    **{("MONTHLY", f"2024-{m:02d}"): 410 for m in range(1, 13)},
+})
+previous, before = sales.history_by_app("2026-01", date(2026, 1, 5))
+print(f"yearly_january\t{previous['111']['downloads']}\t{before['111']['downloads']}")
+
 print("days", *(len(sales.month_days(m, t)) for m, t in [
     ("2026-02", date(2026, 3, 10)),
     ("2026-12", date(2027, 1, 5)),
@@ -173,6 +191,8 @@ check "fetch-sales: 日ごとのレポートのあった日ごとに合計を返
 check "fetch-sales: 期限の切れた（410）レポートは、無いものとして累計をやめる" grep -qx $'expired\t2\t12' <<<"$daily"
 check "fetch-sales: 月のレポートがあれば、それを使って断り書きを付けない" grep -qx $'monthly\t7\tNone' <<<"$daily"
 check "fetch-sales: 年のレポートが無い年は月のレポートで埋め、どちらも無い年で累計をやめる" grep -qx $'history\t2\t16' <<<"$daily"
+check "fetch-sales: 1 月に前の年の 12 月のレポートが無ければ、12 月を累計に足す" grep -qx $'january\t5\t9' <<<"$daily"
+check "fetch-sales: 1 月でも年のレポートが 12 月を含めば、12 月を二重に足さない" grep -qx $'yearly_january\t5\t10' <<<"$daily"
 check "fetch-sales: 日ごとのレポートも無ければ NG" grep -qx $'none\t2026-11 のレポートがまだ無い' <<<"$daily"
 check "fetch-sales: 日ごとに読む日は、月の初めから前の日まで" grep -qx 'days 28 31 0 3' <<<"$daily"
 

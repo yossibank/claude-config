@@ -156,6 +156,26 @@ out=$(bash "$script" run "$work/r" 2>&1)
 match "pr-merge: 前の回が動いている時は回さない" "$out" "SKIP 前の回がまだ動いている"
 
 setup
+mkdir -p "$HOME/.claude/state/pr-merge/lock"
+echo $$ >"$HOME/.claude/state/pr-merge/lock/pid"
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: 動いている回の pid が書かれたロックは取り直さない" "$out" "SKIP 前の回がまだ動いている"
+
+setup
+mkdir -p "$HOME/.claude/state/pr-merge/lock"
+echo 999999 >"$HOME/.claude/state/pr-merge/lock/pid"
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: 止まった回のロックは取り直して回す" "$out" "*OK o/r#2 マージした*"
+check "pr-merge: 終わったらロックを消す" test ! -e "$HOME/.claude/state/pr-merge/lock"
+
+setup
+touch "$work/claude-ng"
+bash "$script" run "$work/r" >/dev/null 2>&1
+rm -rf "$HOME/.claude/worktrees/r-pr-merge" "$HOME/.claude/state/pr-merge" "$work/claude-ng"
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: フォルダだけ消えた登録済みのワークツリーも作り直して回す" "$out" "*OK o/r#1 競合を解いてマージした*"
+
+setup
 out=$(bash "$script" install "$work/r" 2>&1)
 plist="$HOME/Library/LaunchAgents/com.claude-config.pr-merge.plist"
 match "pr-merge: launchd の plist を入れる" "$out" "OK *を入れた"

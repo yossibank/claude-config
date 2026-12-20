@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 
 from code_files import is_test, is_tooling  # noqa: E402
 from hook_baseline import VERIFY_PREFIX, Baseline, from_verify  # noqa: E402
-from hook_io import notify, run_gate, run_hook, target_paths  # noqa: E402
+from hook_io import notify, run_check, target_paths  # noqa: E402
 from hooks.swift_layout_check.runner import check_swift_layout, fix_swift_layout  # noqa: E402
 
 HEADER = "Swift の並びの決まり（rules/swift-layout.md）に合わない箇所がある。直す。"
@@ -27,7 +27,4 @@ def main():
 
 
 if __name__ == "__main__":
-    if from_verify():
-        run_gate("swift-layout-check", main, VERIFY_PREFIX)
-    else:
-        run_hook("swift-layout-check", main)
+    run_check("swift-layout-check", main, VERIFY_PREFIX)

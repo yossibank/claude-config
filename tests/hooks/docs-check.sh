@@ -87,6 +87,7 @@ doc_case 0 "節の名前と一部だけ重なる表は止めない" rules/x.md $
 doc_case 0 "節の名前で属性を比べる 3 列の表は止めない" rules/x.md $'# t\n\n比べる。\n\n| 画面 | タブ | 会員 |\n| --- | --- | --- |\n| ホーム | 1 | 全員 |\n| 設定 | 4 | 全員 |\n\n## ホーム\n\nう。\n\n## 設定\n\nえ。'
 doc_case 2 "## の見出しに同じ絵文字を 2 度使わない" README.md $'# t\n\n## 🚀 入れ方\n\nあ。\n\n## 🚀 使い方\n\nい。' "同じ絵文字を 2 度使わない（🚀）"
 doc_case 2 "2 列の表の 1 列目に同じ値を繰り返さない" rules/x.md $'# t\n\n決まりは次のとおり。\n\n| 場面 | 決まり |\n| --- | --- |\n| 作る時 | あ |\n| 作る時 | い |' "1 列目に同じ値を繰り返さない（作る時）"
+doc_case 2 "表の 1 列目の \\| は、指摘の文に元のまま出す" rules/x.md $'# t\n\n決まりは次のとおり。\n\n| 場面 | 決まり |\n| --- | --- |\n| a\\|b | あ |\n| a\\|b | い |' "1 列目に同じ値を繰り返さない（a\\|b）"
 doc_case 0 "決定の文書は理由の行を重ねてよい" docs/decisions/x.md "$note"$'\n## 📏 保存\n\n**決定：保存する。**\n\n| 項目 | 内容 |\n| --- | --- |\n| 💡 理由 | あ |\n| 💡 理由 | い |'
 doc_case 0 "条件を組み合わせる 3 列の表は 1 列目が重なってよい" rules/x.md $'# t\n\n案は次のとおり。\n\n| 決まり | 回数 | 案 |\n| --- | --- | --- |\n| 無い | 2 回 | 足す |\n| 無い | 1 回 | 待つ |'
 doc_case 0 "別の表なら 1 列目が同じでもよい" rules/x.md $'# t\n\n一つ目の表。\n\n| a | b |\n| --- | --- |\n| x | 1 |\n\n二つ目の表。\n\n| a | b |\n| --- | --- |\n| x | 2 |'
@@ -244,5 +245,22 @@ True
 ['math', 'math', 'math', 'math', 'body', 'code', 'code']
 ['math', 'body', 'body']
 3 0"
+printf '# t\n\n読み\n\n| a | b |\n| --- | --- |\n| あ | い |\n| あ | う |\n' >"$work/docs-case/rules/blocked.md"
+out=$(python3 -I - "$root" "$work/docs-case/rules/blocked.md" 2>"$work/blocked.err" <<'EOF'
+import os
+import sys
+exec(os.environ["PY_PRELUDE"])
+import md_doc
+md_doc.RULES = ["/nonexistent/docs-core.md"]
+hook = load_hook("docs-check")
+hook.target_paths = lambda suffix: [sys.argv[2]]
+try:
+    hook.main()
+except SystemExit as error:
+    print("終了", error.code)
+EOF
+)
+match "docs-check: 止める時は、rules の表が読めない知らせを stdout に出さない" "$out" "終了 2"
+check "docs-check: 止める時は、rules の表が読めない知らせを stderr に出す" grep -qF "docs-check: /nonexistent/docs-core.md を読めない" "$work/blocked.err"
 
 finish

@@ -49,6 +49,11 @@ rm -rf "$repo/notes.txt" "$repo/db" "$repo/App.xcodeproj" "$repo/sub" "$repo/set
 expect "NG nope との分かれ目が見つからない" "classify-diff: base が無ければ NG" bash "$scripts/classify-diff.sh" "$repo" nope
 expect "NG nope との分かれ目が見つからない" "write-body: base が無ければ NG" bash "$scripts/write-body.sh" "$repo" nope
 
+mkdir -p "$work/silent/dotclaude/skills" "$work/silent/lib"
+cp -R "$root/dotclaude/skills/pr-create" "$work/silent/dotclaude/skills/"
+cp -R "$root/lib/." "$work/silent/lib/"
+printf '#!/bin/bash\nexit 1\n' >"$work/silent/dotclaude/skills/pr-create/scripts/run-check.sh"
+expect "NG run-check.sh --status が失敗した" "write-body: run-check.sh が NG を出さずに落ちても NG を出す" bash "$work/silent/dotclaude/skills/pr-create/scripts/write-body.sh" "$repo" origin/main
 expect "確認が無い" "write-body: 確認が無ければ本文を作らない" bash "$scripts/write-body.sh" "$repo" origin/main
 echo b >"$repo/a|b.md"
 echo b >"$repo/日本語.md"

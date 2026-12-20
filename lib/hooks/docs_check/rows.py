@@ -138,7 +138,7 @@ def check_marks(doc, row):
 
 
 def table_cells(line):
-    return [cell.strip() for cell in line.replace("\\|", "\0").strip().strip("|").split("|")]
+    return [cell.strip().replace("\0", "\\|") for cell in line.replace("\\|", "\0").strip().strip("|").split("|")]
 
 
 def is_separator(row):

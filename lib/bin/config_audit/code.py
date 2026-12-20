@@ -13,7 +13,7 @@ RUNTIME_INPUT = re.compile(r"\bsys\.argv\b|\bopen\(|\binput\(|\bsys\.stdin\b|\bs
 REQUIRED_ARG = re.compile(r"\$\{[0-9]:\?")
 INLINE_PYTHON = re.compile(r"\bpython3?(?: -I)? -c\b")
 TEST_INLINE_PYTHON = re.compile(r"(?:^|[\s$(|;&`])python3?(?: -I)? -c\b")
-ENTRY_CALLS = {"hooks": ("run_gate", "run_hook"), "scripts": ("run_main",)}
+ENTRY_CALLS = {"hooks": ("run_check", "run_gate", "run_hook"), "scripts": ("run_main",)}
 SCRIPT_HEADER = "set -euo pipefail"
 WORKTREES_LITERAL = ".claude/worktrees"
 

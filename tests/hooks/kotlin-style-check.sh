@@ -32,5 +32,9 @@ style_case 0 "val を含む並びは見ない" $'fun A() {\n    Column {\n      
 style_case 0 "文字列とコメントの中の return は見ない" $'fun a(): String {\n    val b = "x ?: return"\n\n    // return\n    c()\n    return b\n}'
 style_case 0 "テンプレートの中の入れ子の文字列も、文字列として見ない" $'fun a(): String {\n    val b = "${c("{")}"\n    return b\n}'
 style_case 0 "文字の中の引用符で、文字列が始まったと見ない" $'fun a(): Char {\n    val b = \'"\'\n    return b\n}'
+printf 'val a = 1\n\xff\xfe\n' >"$work/Broken.kt"
+out=$(python3 -I "$root/dotclaude/hooks/kotlin-style-check.py" "$work/Broken.kt" 2>&1)
+status=$?
+check "kotlin-style-check: verify から呼ぶ時は、読めないファイルで落ちたら NG の行で止める" test "$status" = 2 -a "$(grep -c '^NG フックが確かめられなかったので止める（kotlin-style-check: UnicodeDecodeError' <<<"$out")" = 1
 
 finish

@@ -87,16 +87,17 @@ def command(jar, java):
     return [java, "-cp", os.pathsep.join([CLASSES, jar]), MAIN]
 
 
+def run_chunk(base, arguments):
+    result = subprocess.run([*base, *arguments], capture_output=True, encoding="utf-8", errors="replace", timeout=RUN_TIMEOUT)
+    if result.returncode != 0:
+        raise RuntimeError(f"kotlin-layout が終了コード {result.returncode} で終わった:\n" + result.stderr[-2000:])
+    return result
+
+
 def run(base, paths):
     findings = {}
     for start in range(0, len(paths), CHUNK):
-        result = subprocess.run(
-            [*base, *paths[start : start + CHUNK]],
-            capture_output=True,
-            encoding="utf-8",
-            check=True,
-            timeout=RUN_TIMEOUT,
-        )
+        result = run_chunk(base, paths[start : start + CHUNK])
         for line in result.stdout.splitlines():
             found = FINDING.match(line)
             if found:
@@ -124,9 +125,7 @@ def fix_kotlin_layout(paths):
         return
     base, _ = prepared(True)
     for start in range(0, len(paths), CHUNK):
-        subprocess.run(
-            [*base, "--fix", *paths[start : start + CHUNK]], check=True, stderr=subprocess.DEVNULL, timeout=RUN_TIMEOUT
-        )
+        run_chunk(base, ["--fix", *paths[start : start + CHUNK]])
 
 
 def check_kotlin_layout(paths, can_build):

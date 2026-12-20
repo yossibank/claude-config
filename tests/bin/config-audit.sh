@@ -253,7 +253,7 @@ expect_audit "$d" "sys.exit に文を渡すと" "SystemExit に式を渡す .py"
 
 d=$(copy hook-unwrapped)
 replace "$d/dotclaude/hooks/ctx-limit-read.py" 'run_hook("ctx-limit-read", main)' 'main()'
-expect_audit "$d" "dotclaude/hooks/ctx-limit-read.py:1 main を run_gate か run_hook で包む" "run_hook で包まないフック"
+expect_audit "$d" "dotclaude/hooks/ctx-limit-read.py:1 main を run_check か run_gate か run_hook で包む" "run_hook で包まないフック"
 
 d=$(copy script-unwrapped)
 replace "$d/bin/docs-tech-icons.py" 'run_main(main)' 'main()'

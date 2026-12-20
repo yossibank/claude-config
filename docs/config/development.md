@@ -93,7 +93,7 @@
 
 | 対象 | 決まり |
 | --- | --- |
-| Python | 処理は `main()` に入れ、末尾を `if __name__ == "__main__":` にする。呼び出しは `run_gate`・`run_hook`・`run_main` で包み、`assert` は使わない |
+| Python | 処理は `main()` に入れ、末尾を `if __name__ == "__main__":` にする。呼び出しは `run_check`・`run_gate`・`run_hook`・`run_main` で包み、`assert` は使わない |
 | シェル | スキルと `bin/` の `.sh` は、2 行目を `set -euo pipefail` にする。終了コードを受ける所は `\|\| status=$?` で受ける |
 | 言語を混ぜない | `.sh`（テストも）の中に `python3 -c` を書かない。JSON は jq で読み、長い処理は `.py` に分ける |
 | 結果 | 確かめるスクリプトは、stdout に `OK`・`NG` で始まる行で出す。失敗したら終了コード 1 で終える |
