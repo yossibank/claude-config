@@ -46,17 +46,19 @@ else
     size=small review="reviewer（sonnet）"
 fi
 
-if grep -q '^verify:' "$repo/Makefile" 2>/dev/null; then
-    check="make verify"
+if [[ $size == docs ]] && grep -q '^verify-docs:' "$repo/Makefile" 2>/dev/null; then
+    check="make verify-docs"
 elif [[ $size == docs ]]; then
     check="変えた .md への docs-check.py"
+elif grep -q '^verify:' "$repo/Makefile" 2>/dev/null; then
+    check="make verify"
 else
     check="CLAUDE.md の確認のコマンド"
 fi
 
 required=$(git_file "$repo" pr-required)
 case $check in
-    "make verify") printf '%s\n' "$check" >| "$required" ;;
+    "make verify" | "make verify-docs") printf '%s\n' "$check" >| "$required" ;;
     *) rm -f "$required" ;;
 esac
 

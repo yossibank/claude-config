@@ -11,6 +11,7 @@ claude-config を変えたら、`make verify` を通す。
 | コマンド | 確かめること |
 | --- | --- |
 | `make verify` | `make audit` と `make test` を順に走らせる |
+| `make verify-docs` | `make audit` だけを走らせる。文書だけの差分の確認に、pr-create が使う |
 | `make audit` | config-audit.py で、文書と名前と置き場所と書き方の決まり |
 | `make test` | `tests/` の種類のフォルダの全部で、フックとスクリプトの振る舞い |
 | `make test-<対象>` | 名前が `<対象>.sh` のテストだけ |
