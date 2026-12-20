@@ -30,7 +30,7 @@
 
 | 重さ | 場所 | 中身 |
 | --- | --- | --- |
-| 🟡 低 | `dotclaude/skills/ui-snapshot/scripts/find-simulator.sh` | xcrun が落ちても「シミュレーターが無い」と区別できない。stdout は UDID を返す道なので、NG を出せない。ひな形の Makefile の `$(shell)` も終了コードを見ない |
+| 🟡 低 | `dotclaude/skills/ui-snapshot/scripts/find-simulator.sh` | xcrun の失敗が「シミュレーターが無い」と区別できない。stdout は UDID の道で NG を出せず、Makefile の `$(shell)` も終了コードを見ない |
 
 ### 文書の読みやすさ
 
