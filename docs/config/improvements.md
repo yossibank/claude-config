@@ -30,7 +30,6 @@
 
 | 重さ | 場所 | 中身 |
 | --- | --- | --- |
-| 🟠 中 | `lib/hooks/swift_layout_check/package/Sources/SwiftLayout/LayoutFixer.swift` | `--fix` が CRLF のファイルに LF だけの行を混ぜる。Kotlin 側は改行を保つ |
 | 🟡 低 | `dotclaude/skills/store-report/scripts/fetch-sales.py` | 日ごとと年ごとのレポートを 1 本ずつ順に取る。並べると速くなるかは計っていない |
 
 ### 文書の読みやすさ
