@@ -1,27 +1,25 @@
 import os
 import re
 
-from hooks.code_design_check.state import KOTLIN_TOP, block_end, next_code
+from hooks.code_design_check.state import KOTLIN_TOP, SWIFT_ACCESS, SWIFT_ATTRIBUTES, block_end, next_code
 
 PART_LIBRARY = "designsystem"
 HELD_SUFFIXES = ("Model", "Flow", "Drag")
 SWIFT_METRICS = {"CGFloat", "CGSize", "CGRect", "CGPoint", "CGVector", "EdgeInsets", "ScrollPosition", "ScrollGeometry", "Double", "Angle"}
 KOTLIN_METRICS = {"Dp", "DpSize", "DpOffset", "Float", "Offset", "IntOffset", "Size", "IntSize", "Rect", "IntRect", "PaddingValues"}
-ATTRIBUTES = r"(?:@\w+(?:\([^)]*\))?\s+)*"
-SWIFT_ACCESS = r"(?:(?:public|package|internal|fileprivate|private)(?:\(set\))?\s+)*"
-PHASE = re.compile(r"^\s*" + ATTRIBUTES + SWIFT_ACCESS + r"enum\s+(\w+Phase)\b")
+PHASE = re.compile(r"^\s*" + SWIFT_ATTRIBUTES + SWIFT_ACCESS + r"enum\s+(\w+Phase)\b")
 SWIFT_VALUE = r"\s+(?P<name>\w+)\s*(?::\s*(?P<type>[^={]+?))?\s*(?:=\s*(?P<value>[^{]*?))?\s*$"
-SWIFT_STATE = re.compile(r"^\s*" + ATTRIBUTES + r"@State\s+" + SWIFT_ACCESS + "var" + SWIFT_VALUE)
+SWIFT_STATE = re.compile(r"^\s*" + SWIFT_ATTRIBUTES + r"@State\s+" + SWIFT_ACCESS + "var" + SWIFT_VALUE)
 SWIFT_PREVIEW = re.compile(r"@Previewable\b")
 SWIFT_LAYOUT = re.compile(r"^(\s*)" + SWIFT_ACCESS + r"(?:final\s+)?(?:struct|class)\s+Layout\b")
-SWIFT_HOLDER = re.compile(r"^(\s*)" + ATTRIBUTES + SWIFT_ACCESS + r"(?:final\s+)?(?:struct|class)\s+(\w+)\b.*\{\s*$")
-SWIFT_MEMBER = ATTRIBUTES + SWIFT_ACCESS + r"(?:var|let)" + SWIFT_VALUE
+SWIFT_HOLDER = re.compile(r"^(\s*)" + SWIFT_ATTRIBUTES + SWIFT_ACCESS + r"(?:final\s+)?(?:struct|class)\s+(\w+)\b.*\{\s*$")
+SWIFT_MEMBER = SWIFT_ATTRIBUTES + SWIFT_ACCESS + r"(?:var|let)" + SWIFT_VALUE
 SWIFT_BOX = re.compile(r"(?:Optional|Array|Set|Dictionary)<(.*)>")
 HEAD = re.compile(r"[A-Z]\w*(?:\.[A-Z]\w*)*")
 GENERIC = re.compile(r"<.*>$")
 COMPOSABLE = re.compile(r"@Composable\b")
 KOTLIN_ACCESS = r"(?:(?:public|internal|private|override|inline|suspend|operator)\s+)*"
-KOTLIN_FUN = re.compile("^" + ATTRIBUTES + KOTLIN_ACCESS + r"fun\b")
+KOTLIN_FUN = re.compile("^" + SWIFT_ATTRIBUTES + KOTLIN_ACCESS + r"fun\b")
 KOTLIN_PREVIEW = "@Preview"
 KOTLIN_MADE = re.compile(r"\b(?P<maker>mutable\w*State\w*Of)\s*(?:<(?P<generic>[^(]*)>)?\s*\((?P<held>.*)")
 KOTLIN_NAMED = re.compile(r"\b(?:var|val)\s+(?P<name>\w+)\s*(?::\s*(?P<type>[^=]+?))?\s*(?:\bby\b|=)")

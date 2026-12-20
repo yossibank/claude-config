@@ -67,6 +67,10 @@ KOTLIN_SELF = re.compile(r"\bthis(?:@\w+)?$")
 KOTLIN_CLASS = re.compile(r"^(?:(?:public|internal|private|abstract|open|data|sealed)\s+)*class\s+(\w+)")
 
 
+def kotlin_class_name(code, default):
+    return next((found.group(1) for line in code if (found := KOTLIN_CLASS.match(line))), default)
+
+
 def next_code(code, index):
     for line in code[index + 1 :]:
         if line.strip():
@@ -190,7 +194,7 @@ def check_kotlin_parts(code, name):
 
 
 def check_kotlin_state(code):
-    name = next((found.group(1) for line in code if (found := KOTLIN_CLASS.match(line))), "クラス")
+    name = kotlin_class_name(code, "クラス")
     states = [index for index, line in enumerate(code) if KOTLIN_STATE.match(line)]
     groups = [(index, found) for index, line in enumerate(code) if (found := KOTLIN_GROUP.match(line))]
     if groups:

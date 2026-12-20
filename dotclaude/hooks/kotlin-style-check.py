@@ -4,11 +4,11 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lib"))
 
+from code_blocks import block_end, blank_between, check_spacing, indent_of, statements  # noqa: E402
 from hook_baseline import VERIFY_PREFIX  # noqa: E402
 from hook_io import block_on_findings, run_check, target_paths  # noqa: E402
 from kotlin_source import mask  # noqa: E402
 
-INDENT = 4
 SHORT_BLOCK = 3
 
 RETURN = re.compile(r"^return\b")
@@ -24,43 +24,12 @@ NOT_ELEMENT = re.compile(r"^(?:val|var|@|if\b|when\b|for\b|else\b)")
 CONTINUATION = re.compile(r"^(?:[.)\]}]|\?[.:]|->|else\b|catch\b|finally\b)")
 
 
-def indent_of(line):
-    return len(line) - len(line.lstrip(" "))
-
-
-def block_end(code, start):
-    base = indent_of(code[start])
-    for index in range(start + 1, len(code)):
-        line = code[index]
-        if line.strip() and indent_of(line) <= base:
-            return index
-    return len(code)
-
-
-def statements(code, start, end):
-    inner = indent_of(code[start]) + INDENT
-    items = []
-    for index in range(start + 1, end):
-        text = code[index].strip()
-        if not text:
-            continue
-        if indent_of(code[index]) == inner and not CONTINUATION.match(text):
-            items.append([index, index])
-        elif items:
-            items[-1][1] = index
-        else:
-            return []
-    return items
-
-
 def blocks(code):
-    for start, line in enumerate(code):
-        if line.rstrip().endswith("{"):
-            yield start, statements(code, start, block_end(code, start))
-
-
-def blank_between(lines, first, second):
-    return any(not lines[index].strip() for index in range(first[1] + 1, second[0]))
+    return [
+        (start, statements(code, start, block_end(code, start), CONTINUATION))
+        for start, line in enumerate(code)
+        if line.rstrip().endswith("{")
+    ]
 
 
 def head_of(code, start):
@@ -74,8 +43,8 @@ def head_of(code, start):
     return text
 
 
-def check_returns(code, lines):
-    for _, items in blocks(code):
+def check_returns(code, lines, found):
+    for _, items in found:
         if len(items) < 2 or any(first != last for first, last in items):
             continue
         heads = [code[first].strip() for first, _ in items]
@@ -97,28 +66,25 @@ def exits(code, items):
             yield position
 
 
-def check_exits(code, lines):
-    for _, items in blocks(code):
+def check_exits(code, lines, found):
+    for _, items in found:
         for position in exits(code, items):
             if position + 1 < len(items) and not blank_between(lines, items[position], items[position + 1]):
                 yield items[position + 1][0] + 1, "早く抜ける行と、その後の処理の間には、空行を入れる"
 
 
-def check_elements(code, lines):
-    for start, items in blocks(code):
-        if not CONTAINER.match(head_of(code, start)) or len(items) < 2:
-            continue
-        heads = [code[first].strip() for first, _ in items]
-        if any(NOT_ELEMENT.match(head) for head in heads):
-            continue
-        names = {LEADING_NAME.match(head).group(0) if LEADING_NAME.match(head) else head for head in heads}
-        same = len(names) == 1 and all(first == last for first, last in items)
-        for before, after in zip(items, items[1:]):
-            blank = blank_between(lines, before, after)
-            if same and blank:
-                yield after[0] + 1, "同じ Composable の 1 行の呼び出しが続く時は、間に空行を入れない"
-            elif not same and not blank:
-                yield after[0] + 1, "Composable が変わる並びと、複数行の呼び出しを含む並びは、すべての間に空行を入れる"
+ELEMENT_SPACING = {
+    "excluded": NOT_ELEMENT,
+    "leading": LEADING_NAME,
+    "same": "同じ Composable の 1 行の呼び出しが続く時は、間に空行を入れない",
+    "different": "Composable が変わる並びと、複数行の呼び出しを含む並びは、すべての間に空行を入れる",
+}
+
+
+def check_elements(code, lines, found):
+    for start, items in found:
+        if CONTAINER.match(head_of(code, start)):
+            yield from check_spacing(code, lines, items, ELEMENT_SPACING)
 
 
 def check(path):
@@ -126,10 +92,11 @@ def check(path):
         text = file.read()
     lines = text.split("\n")
     code = mask(text)
+    found = blocks(code)
     findings = [
-        *check_returns(code, lines),
-        *check_exits(code, lines),
-        *check_elements(code, lines),
+        *check_returns(code, lines, found),
+        *check_exits(code, lines, found),
+        *check_elements(code, lines, found),
     ]
     return sorted(set(findings))
 

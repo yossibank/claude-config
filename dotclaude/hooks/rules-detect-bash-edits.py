@@ -99,6 +99,15 @@ def before(data):
     Path(state_file(data)).write_text(json.dumps({"root": root, "files": files}))
 
 
+def findings(paths):
+    found = []
+    for path in paths:
+        name = next((hook for suffix, hook in CHECKS.items() if path.endswith(suffix)), None)
+        if name and not hook_off(name):
+            found += [f"{path}:{n}: {m}" for n, m in load_hook(name).check(path)]
+    return found
+
+
 def after(data):
     try:
         started = os.path.getmtime(state_file(data))
@@ -127,11 +136,7 @@ def after(data):
     if not edited:
         return
     if quiet:
-        found = []
-        for path in edited:
-            name = next((hook for suffix, hook in CHECKS.items() if path.endswith(suffix)), None)
-            if name and not hook_off(name):
-                found += [f"{path}:{n}: {m}" for n, m in load_hook(name).check(path)]
+        found = findings(edited)
         if found:
             print("\n".join(found), file=sys.stderr)
             sys.exit(2)
@@ -145,10 +150,7 @@ def after(data):
         rules = sorted({name for path in edited for name in guard.matching_rules(path, earlier["root"])})
         if rules:
             lines.append("当たる決まり（まだ読んでいなければ Read で読む）: " + "、".join(rules))
-    for path in edited:
-        name = next((hook for suffix, hook in CHECKS.items() if path.endswith(suffix)), None)
-        if name and not hook_off(name):
-            lines += [f"{path}:{n}: {m}" for n, m in load_hook(name).check(path)]
+    lines += findings(edited)
     print("\n".join(lines), file=sys.stderr)
     sys.exit(2)
 

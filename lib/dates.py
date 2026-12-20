@@ -15,3 +15,14 @@ def month_start(month):
 
 def month_of(stamp):
     return to_jst(stamp).strftime("%Y-%m")
+
+
+def month_range(month):
+    first = datetime.date.fromisoformat(f"{month}-01")
+    following = (first.replace(day=28) + datetime.timedelta(days=4)).replace(day=1)
+    return first, following - datetime.timedelta(days=1)
+
+
+def previous_month(month):
+    first, _ = month_range(month)
+    return (first - datetime.timedelta(days=1)).strftime("%Y-%m")

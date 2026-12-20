@@ -12,6 +12,7 @@ from datetime import date, timedelta
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "lib"))
 
 from store_api import ASC_ERRORS, ASC_KEYS, asc_json, asc_pages, asc_reason, require_app_id, require_keys  # noqa: E402
+from dates import month_range, previous_month  # noqa: E402
 from script_io import Failure, fail, require_month, run_main  # noqa: E402
 
 ACCESS = ["ONGOING", "ONE_TIME_SNAPSHOT"]
@@ -27,17 +28,6 @@ SOURCES = {
     "Unavailable": "参照元なし",
 }
 WAIT = "まだ分析のレポートが無い。依頼から 1〜2 日で届く"
-
-
-def month_range(month):
-    first = date.fromisoformat(f"{month}-01")
-    next_month = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
-    return first, next_month - timedelta(days=1)
-
-
-def previous_month(month):
-    first, _ = month_range(month)
-    return (first - timedelta(days=1)).strftime("%Y-%m")
 
 
 def report_requests(app_id):

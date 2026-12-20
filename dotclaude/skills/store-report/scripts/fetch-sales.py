@@ -12,6 +12,7 @@ from decimal import Decimal
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "lib"))
 
 from store_api import ASC_ERRORS, ASC_KEYS, asc_reason, asc_request, require_keys  # noqa: E402
+from dates import month_range, previous_month  # noqa: E402
 from script_io import Failure, fail, require_month, run_main  # noqa: E402
 
 DOWNLOADS = {"1", "1F", "1T", "F1"}
@@ -43,9 +44,8 @@ def fetch_text(frequency, day):
 
 
 def month_days(month, today):
-    first = date.fromisoformat(f"{month}-01")
-    next_month = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
-    last = min(next_month, today) - timedelta(days=1)
+    first, last = month_range(month)
+    last = min(last, today - timedelta(days=1))
     return [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
 
 
@@ -159,7 +159,7 @@ def history_by_app(month, today=None):
     require_keys(KEYS)
     today = today or date.today()
     first = date.fromisoformat(f"{month}-01")
-    previous = (first - timedelta(days=1)).strftime("%Y-%m")
+    previous = previous_month(month)
     try:
         texts = {f"{first.year}-{m:02d}": optional_text("MONTHLY", f"{first.year}-{m:02d}") for m in range(1, first.month)}
         if previous not in texts:

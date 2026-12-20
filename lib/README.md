@@ -11,7 +11,7 @@
 | `bin/config_audit/` | [config-audit.py](../bin/config-audit.py) だけが読む中身。`check_` で始まる関数が、検査として走る |
 | `bin/config_install/` | [config-install.sh](../bin/config-install.sh) だけが読む中身 |
 | `bin/docs_section/` | [docs-section.sh](../bin/docs-section.sh) だけが読む中身 |
-| `code_` | コードのファイルの見分け方 |
+| `code_` | コードのファイルの見分け方と、ブロックの切り出し |
 | `hook_` | フックの共通の処理 |
 | `hooks/code_design_check/` | [code-design-check.py](../dotclaude/hooks/code-design-check.py) だけが読む中身 |
 | `hooks/docs_check/` | [docs-check.py](../dotclaude/hooks/docs-check.py) だけが読む中身 |
@@ -39,8 +39,9 @@
 | [bin/config_install/settings.jq](bin/config_install/settings.jq) | 今の settings.json に、入れるフックと許可を混ぜた案を作る |
 | [bin/docs_section/sections.py](bin/docs_section/sections.py) | 見出しを読み、節を切り出す |
 | [build_log.sh](build_log.sh) | ビルドや確認のログから、エラーと失敗の行を重ねずに出す |
+| [code_blocks.py](code_blocks.py) | インデントでブロックの終わりと文を切り出し、文の間の空行を確かめる |
 | [code_files.py](code_files.py) | テストと道具のファイルの見分け、リポジトリの根 |
-| [dates.py](dates.py) | 日本時間、月の形、記録の日時の月 |
+| [dates.py](dates.py) | 日本時間、月の形、月の範囲と前の月、記録の日時の月 |
 | [git.py](git.py) | タイムアウト付きの git、リポジトリの根、ワークツリーの置き場所 |
 | [git.sh](git.sh) | リポジトリの根、ワークツリーの置き場所、ブランチと変えたファイルの調べ方 |
 | [hook_baseline.py](hook_baseline.py) | アプリの基準線の読み書き、外れを見分ける鍵、基準線と比べた報告 |
