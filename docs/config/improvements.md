@@ -26,6 +26,12 @@
 | --- | --- | --- |
 | 🟡 低 | `tests/bin/config-audit.sh` | expect_audit が、呼ぶたびに全部の検査を走らせるので遅い。docs-check・pr-gate も同じ |
 
+### 処理
+
+| 重さ | 場所 | 中身 |
+| --- | --- | --- |
+| 🟡 低 | `dotclaude/skills/ui-snapshot/scripts/find-simulator.sh` | xcrun が落ちても「シミュレーターが無い」と区別できない。stdout は UDID を返す道なので NG を出せず、ひな形の Makefile の `$(shell)` は終了コードを見ない |
+
 ### 文書の読みやすさ
 
 | 重さ | 場所 | 中身 |
