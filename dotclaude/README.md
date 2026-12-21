@@ -8,7 +8,7 @@
 
 | 場所 | 一覧のある文書 |
 | --- | --- |
-| [CLAUDE.md](CLAUDE.md)・[output-styles/](output-styles/)・[rules/](rules/) | [components.md](../docs/usage/components.md#-決まり) |
+| [CLAUDE.md](CLAUDE.md)・[output-styles/](output-styles/)・[rules/](rules/) | [components.md](../docs/usage/components.md#-決まりと返す形) |
 | [agents/](agents/) | [components.md](../docs/usage/components.md#-エージェント) |
 | [hooks/](hooks/) | [hooks.md](../docs/usage/hooks.md) |
 | [settings.json](settings.json) | [setup.md](../docs/usage/setup.md) |

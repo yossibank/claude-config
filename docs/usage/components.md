@@ -4,13 +4,13 @@
 > claude-config の部品が、それぞれいつ動き、何をするかが分かる。
 > フックは [hooks.md](hooks.md)、スキルは [skills.md](skills.md)、入れ方は [setup.md](setup.md) にある。
 
-## 📏 決まり
+## 📏 決まりと返す形
 
 CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを読み書きする時だけ読み込まれる。足して読む元がある rules は、元の rules と一緒に読み込まれる。
 
 | ファイル | 読み込まれる時 | 足して読む元 | 決めること |
 | --- | --- | --- | --- |
-| [CLAUDE.md](../../dotclaude/CLAUDE.md) | いつも | | 言語・進め方・使う量・報告と、ブランチ・commit・PR |
+| [dotclaude/CLAUDE.md](../../dotclaude/CLAUDE.md) | いつも | | 言語・進め方・使う量・報告と、ブランチ・commit・PR |
 | [dotclaude/output-styles/report.md](../../dotclaude/output-styles/report.md) | いつも。config-install.sh が `outputStyle` に入れる | | 結論を先に書き、表と状態の印で組む日本語の報告の形 |
 | [dotclaude/rules/code-comments.md](../../dotclaude/rules/code-comments.md) | Swift・Kotlin・設定・シェル | | コメントを書かない |
 | [dotclaude/rules/code-design.md](../../dotclaude/rules/code-design.md) | Swift・Kotlin | | 状態の持ち方、モデルと画面の形、重複と API の形、置き場所と検査で止める数 |
@@ -64,9 +64,7 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | `CC_DISK_MIN_FREE_GB` | disk-sweep.sh（pr-prune から） | `--repo` の時に、空きがこの GB を切ったら、本体のリポジトリの DerivedData と写しも消す。既定は 20 |
 | `CC_HOOKS_OFF` | dotclaude/hooks/run.sh、rules-detect-bash-edits | 空白・改行・タブ・カンマで区切った名前のフックを動かさない。dotclaude/hooks/ に無い名前は stderr に出す（デバッグのログでだけ見える） |
 | `CC_PROJECTS_DIR` | config-learn、ctx-report | 会話の記録の置き場所 |
-| `CC_STORE_ARCHIVE_ONLY` | store-release | 使えない変数。代わりは `CC_STORE_DESTINATION` で、付いていれば `NG` で止まる |
 | `CC_STORE_DESTINATION` | store-release | アーカイブの行き先。`upload`（既定）は送り、`export` は IPA を書き出し、`archive` はアーカイブだけを作る |
-| `CC_STORE_EXPORT` | store-release | 使えない変数。代わりは `CC_STORE_DESTINATION` で、付いていれば `NG` で止まる |
 | `CC_STORE_REPORTS_DIR` | store-report | 月ごとの表の置き場所 |
 | `CC_UI_CHECK_ZONE` | ui-snapshot | 描き直して比べるタイムゾーンの名前（`UTC` など）。描いた結果が、実行する日時とタイムゾーンで変わらないかを見る |
 | `CC_UI_DEVICE` | ui-snapshot | 描くシミュレーターの UDID |

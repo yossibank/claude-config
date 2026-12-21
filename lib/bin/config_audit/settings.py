@@ -7,9 +7,17 @@ from hook_io import FILE_EDIT_TOOLS
 from loader import DOTCLAUDE
 
 SETTINGS = os.path.join(DOTCLAUDE, "settings.json")
-HOOK_NAME = re.compile(r"\.claude/hooks/run\.sh\\?\"? ([A-Za-z0-9_-]+)")
+HOOK_CALL = re.compile(r"\.claude/hooks/run\.sh\\?\"? ((?:--all )?[A-Za-z0-9_ -]+)")
 EVENT_ORDER = ["PreToolUse", "PostToolUse", "Stop"]
 PERMISSION = re.compile(r"^(\w+)(?:\((.*)\))?$")
+
+
+def hook_names(command):
+    names = []
+    for found in HOOK_CALL.findall(command):
+        parts = found.split()
+        names += parts[1:] if parts[0] == "--all" else parts[:1]
+    return names
 
 
 def settings_data():
@@ -25,7 +33,7 @@ def check_settings():
         for entry in group:
             for hook in entry.get("hooks", []):
                 command = hook.get("command", "")
-                names = HOOK_NAME.findall(command)
+                names = hook_names(command)
                 if not names:
                     yield SETTINGS, 1, f"フックを hooks/run.sh で呼んでいない: {command[:60]}"
                 for name in names:
@@ -38,7 +46,7 @@ def check_settings():
 
 def check_hook_registered():
     commands = [hook.get("command", "") for group in hook_groups().values() for entry in group for hook in entry.get("hooks", [])]
-    registered = {name for command in commands for name in HOOK_NAME.findall(command)}
+    registered = {name for command in commands for name in hook_names(command)}
     for path in tracked("dotclaude/hooks/*.py"):
         name = os.path.splitext(os.path.basename(path))[0]
         if name not in registered:
@@ -67,7 +75,7 @@ def check_settings_order():
         if matcher is not None:
             yield SETTINGS, 1, f"{event} の matcher は名前の順に並べる: {matcher}"
         for entry in group:
-            names = [(HOOK_NAME.findall(hook.get("command", "")) or [""])[0] for hook in entry.get("hooks", [])]
+            names = [(hook_names(hook.get("command", "")) or [""])[0] for hook in entry.get("hooks", [])]
             name = first_unsorted(names)
             if name is not None:
                 yield SETTINGS, 1, f"{event} の {entry.get('matcher')} のフックは名前の順に並べる: {name}"

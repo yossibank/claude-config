@@ -18,7 +18,6 @@ cat >"$settings" <<'JSON'
   "outputStyle": "mine",
   "hooks": {
     "Stop": [{"hooks": [
-      {"type": "command", "command": "python3 \"$HOME/Applications/AI/claude-config/hooks/old.py\""},
       {"type": "command", "command": "echo mine"}
     ]}]
   }
@@ -32,10 +31,9 @@ check "config-install: CLAUDE.md をリンクする" test -L "$claude/CLAUDE.md"
 check "config-install: スキルをリンクする" test -L "$claude/skills/pr-create"
 check "config-install: hooks をリンクする" test -L "$claude/hooks"
 check "config-install: 壊れたスキルのリンクを消す" test ! -L "$claude/skills/gone"
-check "config-install: settings.json は直接書き換えない" grep -q 'old.py' "$settings"
+check "config-install: settings.json は直接書き換えない" grep -q 'echo mine' "$settings"
 check "config-install: 置き換えの案を出す" test -f "$settings.new"
 check "config-install: ほかのフックを残す" jq -e '[.hooks.Stop[].hooks[].command] | index("echo mine")' "$settings.new"
-check "config-install: 古い claude-config のフックを外す" jq -e '[.. | .command? // empty] | map(select(contains("old.py"))) | length == 0' "$settings.new"
 check "config-install: 今のフックを run.sh で入れる" jq -e '[.. | .command? // empty] | map(select(contains("/.claude/hooks/run.sh"))) | length > 0' "$settings.new"
 check "config-install: output style をリンクする" test -L "$claude/output-styles/report.md"
 check "config-install: 自分で決めた outputStyle を残す" jq -e '.outputStyle == "mine"' "$settings.new"

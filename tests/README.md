@@ -18,7 +18,7 @@ lib のテストは、専用のファイルを置かず、主な持ち主のテ�
 | `hook_io.py` | [pr-gate.sh](hooks/pr-gate.sh)・[rules-require-read.sh](hooks/rules-require-read.sh) |
 | `hook_layout.py` | [kotlin-layout-check.sh](hooks/kotlin-layout-check.sh) |
 | `hook_state.py`・`transcripts.py` | [rules-require-read.sh](hooks/rules-require-read.sh) |
-| `http_fake.sh` の確かめ | [store-release.sh](skills/store-release.sh) |
+| `http_fixtures.sh` の確かめ | [store-release.sh](skills/store-release.sh) |
 | `launchd.sh` | [disk-sweep.sh](bin/disk-sweep.sh) |
 | `md_doc.py` | [docs-check.sh](hooks/docs-check.sh) |
 | `script_io.py`・`store_api.py` | [store-reply.sh](skills/store-reply.sh) |
@@ -82,5 +82,5 @@ lib のテストは、専用のファイルを置かず、主な持ち主のテ�
 | [support/assert.sh](support/assert.sh) | 一時のフォルダ、`OK`・`NG` の出し方、結果の数え方 |
 | [support/fixtures.sh](support/fixtures.sh) | 作り物のリポジトリと、偽の gh・偽のコマンド |
 | [support/hook_fixtures.sh](support/hook_fixtures.sh) | フックのテストの作り物のアプリと、入力の作り方 |
-| [support/http_fake.sh](support/http_fake.sh) | 通信の境界を差し替える Python の部品と、偽の鍵 |
+| [support/http_fixtures.sh](support/http_fixtures.sh) | 通信の境界を差し替える Python の部品と、偽の鍵 |
 | [support/screen_package.sh](support/screen_package.sh) | 画面のひな形をコンパイルする、仮の Swift パッケージ。DB は非同期と同期の 2 通り |

@@ -6,7 +6,7 @@
 
 ## 🪝 呼ばれる時と動き
 
-フックは、決まりを守らせるために、止める・直させる・整えるのどれかをする。どれも [run.sh](../../dotclaude/hooks/run.sh) が名前で受け、同じフォルダの `<名前>.py` を `python3 -I` で走らせる。
+フックは、決まりを守らせるために、止める・直させる・整えるのどれかをする。どれも [run.sh](../../dotclaude/hooks/run.sh) が名前で受け、同じフォルダの `<名前>.py` を `python3 -I` で走らせる。`run.sh --all <名前…>` は、標準入力を 1 回読み、名前の順に同じ入力を渡して走らせ、最大の終了コードで終わる。
 
 直させる（🔁）は、止めずに、Claude に直すよう返す動きである。
 
@@ -20,10 +20,10 @@ flowchart LR
     editBefore --> detect["rules-detect-bash-edits"]
     editAfter["Edit・Write の後"] -->|.md だけ| docs["docs-check"]
     editAfter -->|コードと設定| comments["code-comments-check"]
-    editAfter -->|.swift だけ| swift["swift-format"]
-    swift --> swiftStyle["swift-style-check"]
+    editAfter -->|.swift だけ| swiftFormat["swift-format"]
+    swiftFormat --> swiftStyle["swift-style-check"]
     swiftStyle --> design["code-design-check"]
-    design -->|.swift だけ| layout["swift-layout-check"]
+    design -->|.swift だけ| swiftLayout["swift-layout-check"]
     editAfter -->|.kt だけ| kotlinStyle["kotlin-style-check"]
     kotlinStyle --> design
     design -->|.kt だけ| kotlinLayout["kotlin-layout-check"]
@@ -39,8 +39,8 @@ flowchart LR
     classDef fix fill:#d6e9f8,stroke:#2e86c1,color:#000
     classDef tidy fill:#d5f5e3,stroke:#239b56,color:#000
     class limit,require,gate,japanese block
-    class comments,design,docs,kotlinLayout,kotlinStyle,layout,swiftStyle,shell,detect fix
-    class swift tidy
+    class comments,design,docs,kotlinLayout,kotlinStyle,swiftLayout,swiftStyle,shell,detect fix
+    class swiftFormat tidy
 ```
 
 | フック | 動き | 呼ばれる時 | 動く条件 |

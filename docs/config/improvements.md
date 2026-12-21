@@ -40,17 +40,6 @@
 | --- | --- | --- |
 | 🟡 低 | `dotclaude/rules/swift-core.md` | blankLineAfterSwitchCase と 1 行の case の決まりが合うか未検証 |
 
-### 名前と並び
-
-| 重さ | 場所 | 中身 |
-| --- | --- | --- |
-| 🟡 低 | `README.md` | 技術のアイコン（Bash、Git）と実行環境の表（jq）で、道具が合わない |
-| 🟡 低 | `dotclaude/skills/app-init/templates/ios-app/ios/Packages/__App__App/Package.swift` | `AppFeature/` と `Features/`、`__App__App` の名前が紛らわしい |
-| 🟡 低 | `bin/config-install.sh` | `claude-config-allow.json` の名前が役目を表さない。入れた先のファイル名なので、改名は移行が要る |
-| 🟡 低 | `dotclaude/skills/app-init/templates/ios-app/docs/images/tech.svg` | docs/images/tech.svg と同じ名前で中身が違う |
-| 🟡 低 | `dotclaude/output-styles/report.md`・`dotclaude/skills/store-report/`・`dotclaude/skills/ctx-report/` | `report` の名前が 3 つの物を指す |
-| 🟡 低 | `dotclaude/settings.json` | swift の 2 段のフックの長い行を Edit と Write で 2 回書く |
-
 ## ⚠️ 直さないと決めたこと
 
 調べ直しで出ても、次のものは指摘にしない。
@@ -82,3 +71,8 @@
 | `create-app.sh` の既定の置き場所を lib の apps_dir にそろえる | シェルから読める形が lib に無い |
 | ui-record の正の数の確かめを 1 つのファイルにする | 共通のファイルを置くと、テストと 1 対 1 の決まりに当たる |
 | wait-simulator と take-screenshot の起動待ちを 1 つにする | 待ち方が違い、スキルをまたぐ置き場所も無い |
+| ひな形の `AppFeature/`・`Features/`・`__App__App` の名前を変える | 作り済みの 3 つのアプリが同じ形で使い、検査も名前を見ている |
+| `claude-config-allow.json` の改名 | 入れた先のファイル名で、改名に移し替えが要る割に益が小さい |
+| ひな形の docs/images/tech.svg の改名 | アプリの README が、決まりの置き場所の名前を使う |
+| `report` の名前が 3 つの物を指すのを直す | スキルは人が打つ名前、output style は設定で選ぶ名前で、変えると移行が要る |
+| code-comments-check の 16 項目を `{a,b}` でまとめる | `if` が中括弧を展開するか確かめられない |

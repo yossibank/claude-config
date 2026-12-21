@@ -63,6 +63,17 @@ print(" ".join(name for name in ["x", "x1", "x2", "x3", "x4", "x5", "x6", "x1,x2
 PY
 out=$(CC_HOOKS_OFF="$off"$'\r'x6 bash "$work/probe/run.sh" probe 2>/dev/null)
 match "rules: hook_io の hook_off は run.sh が分けた名前の並びを使い、\\r も区切る" "$out" "x1 x2 x3 x4 x5 x6"
+printf 'import sys\nprint("a", sys.stdin.read())\n' >"$work/probe/all-a.py"
+printf 'import sys\nprint("b", sys.stdin.read())\nsys.exit(2)\n' >"$work/probe/all-b.py"
+printf 'import sys\nprint("c", sys.stdin.read())\nsys.exit(1)\n' >"$work/probe/all-c.py"
+out=$(echo 'in' | bash "$work/probe/run.sh" --all all-a all-b all-c 2>&1; echo "exit $?")
+match "run.sh: --all は同じ入力を名前の順に渡し、最大の終了コードで終わる" "$out" $'a in\nb in\nc in\nexit 2'
+out=$(echo 'in' | CC_HOOKS_OFF="all-b" bash "$work/probe/run.sh" --all all-a all-b all-c 2>&1; echo "exit $?")
+match "run.sh: --all は CC_HOOKS_OFF の名前を飛ばす" "$out" $'a in\nc in\nexit 1'
+out=$(echo 'in' | bash "$work/probe/run.sh" --all all-a none 2>&1; echo "exit $?")
+match "run.sh: --all は無い名前を NG にして、残りを走らせる" "$out" "*a in*NG フックが無い: *none.py*exit 1"
+out=$(echo 'in' | bash "$work/probe/run.sh" --all 2>&1; echo "exit $?")
+match "run.sh: --all に名前が無ければ NG" "$out" "NG --all にはフックの名前が要る"$'\nexit 1'
 
 inc="$work/inc.jsonl"
 : >"$inc"
