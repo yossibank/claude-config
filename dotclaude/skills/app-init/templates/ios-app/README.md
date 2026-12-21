@@ -4,12 +4,6 @@ __Summary__
 
 <img src="docs/images/tech.svg" alt="iOS 18 以上、Swift 6、SwiftUI、GRDB">
 
-## ✨ 機能
-
-| <機能の名前> | <機能の名前> |
-| :---: | :---: |
-| <img src="docs/images/screens/<セット>/<画面>.png" width="280" alt="<画面の要点>"> | <img src="docs/images/screens/<セット>/<画面>.png" width="280" alt="<画面の要点>"> |
-
 ## 💻 実行環境
 
 | 道具 | 版 |
