@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > [code-design.md](../../dotclaude/rules/code-design.md) の画面の形から置き場所までの決まりを、今は何で守っているかが分かる。
-> 守り方の強さとセルの書き方は、[enforcement.md](enforcement.md) にある。
+> 守り方の強さとセルの書き方は、[enforcement-models.md](enforcement-models.md) にある。
 
 ## 🗺️ 決まりと守り方
 

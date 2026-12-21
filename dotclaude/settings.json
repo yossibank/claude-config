@@ -173,12 +173,12 @@
           {
             "type": "command",
             "if": "Edit(//**/*.kt)",
-            "command": "input=$(cat); printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" kotlin-style-check; style=$?; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" code-design-check; design=$?; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" kotlin-layout-check; layout=$?; exit $((style > design ? (style > layout ? style : layout) : (design > layout ? design : layout)))"
+            "command": "bash \"$HOME/.claude/hooks/run.sh\" --all kotlin-style-check code-design-check kotlin-layout-check"
           },
           {
             "type": "command",
             "if": "Write(//**/*.kt)",
-            "command": "input=$(cat); printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" kotlin-style-check; style=$?; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" code-design-check; design=$?; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" kotlin-layout-check; layout=$?; exit $((style > design ? (style > layout ? style : layout) : (design > layout ? design : layout)))"
+            "command": "bash \"$HOME/.claude/hooks/run.sh\" --all kotlin-style-check code-design-check kotlin-layout-check"
           },
           {
             "type": "command",
@@ -197,12 +197,12 @@
           {
             "type": "command",
             "if": "Edit(//**/*.swift)",
-            "command": "input=$(cat); printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" swift-format; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" swift-style-check; style=$?; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" code-design-check; design=$?; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" swift-layout-check; layout=$?; exit $((style > design ? (style > layout ? style : layout) : (design > layout ? design : layout)))"
+            "command": "bash \"$HOME/.claude/hooks/run.sh\" --all swift-format swift-style-check code-design-check swift-layout-check"
           },
           {
             "type": "command",
             "if": "Write(//**/*.swift)",
-            "command": "input=$(cat); printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" swift-format; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" swift-style-check; style=$?; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" code-design-check; design=$?; printf '%s' \"$input\" | bash \"$HOME/.claude/hooks/run.sh\" swift-layout-check; layout=$?; exit $((style > design ? (style > layout ? style : layout) : (design > layout ? design : layout)))"
+            "command": "bash \"$HOME/.claude/hooks/run.sh\" --all swift-format swift-style-check code-design-check swift-layout-check"
           }
         ]
       }

@@ -8,7 +8,7 @@ Claude Code の全リポジトリに共通の決まりを、`~/.claude` から�
 
 | 部品 | できること | 一覧 |
 | --- | --- | --- |
-| 決まり | 文書・コード（Swift・Kotlin）・設計・報告の書き方を、当たるファイルを触る時に読み込ませる | [components.md](docs/usage/components.md#-決まり) |
+| 決まり | 文書・コード（Swift・Kotlin）・設計・報告の書き方を、当たるファイルを触る時に読み込ませる | [components.md](docs/usage/components.md#-決まりと返す形) |
 | フック | 決まりを読まずに進めた時や、確認の前に出そうとした時に止める。書き方の外れは、直すよう返す | [hooks.md](docs/usage/hooks.md) |
 | スキル | 企画・PR・App Store・手入れを、決まった手順で進める | [skills.md](docs/usage/skills.md) |
 | エージェント | 探す・作る・確かめる仕事を、重さに合うモデルに任せる | [components.md](docs/usage/components.md#-エージェント) |
@@ -85,6 +85,8 @@ claude-config/
 | --- | --- |
 | Claude Code | 最新 |
 | Python | 3.9 以上 |
+| Bash | |
+| Git | |
 | jq | 最新 |
 
 ## 🚀 入れ方
@@ -117,7 +119,7 @@ git clone https://github.com/yossibank/claude-config ~/Applications/AI/claude-co
 | 文書 | 読む時 | 中身 |
 | --- | --- | --- |
 | [docs/config/development.md](docs/config/development.md) | claude-config を直す時 | 名前の付け方・スクリプトの書き方・共通の処理・足し方 |
-| [docs/config/enforcement.md](docs/config/enforcement.md) | 状態・モデルの検査を足す・消す時 | 状態とモデルの決まりごとの守り方（型・検査・レビュー） |
+| [docs/config/enforcement-models.md](docs/config/enforcement-models.md) | 状態・モデルの検査を足す・消す時 | 状態とモデルの決まりごとの守り方（型・検査・レビュー） |
 | [docs/config/enforcement-screens.md](docs/config/enforcement-screens.md) | 画面・置き場所の検査を足す・消す時 | 画面・重複・API・置き場所の決まりごとの守り方 |
 | [docs/config/improvements.md](docs/config/improvements.md) | claude-config を調べ直す時 | まだ直していない改善と、直さないと決めたこと |
 | [docs/config/layout.md](docs/config/layout.md) | ファイルを置く・分ける時 | フォルダの分け方、置ける場所、数が増えた時に分ける合図 |
@@ -137,5 +139,6 @@ git clone https://github.com/yossibank/claude-config ~/Applications/AI/claude-co
 | 文書 | 読む時 | 中身 |
 | --- | --- | --- |
 | [dotclaude/rules/docs-app.md](dotclaude/rules/docs-app.md) | アプリの文書を書く時 | アプリの文書ごとの役割と、足す条件 |
+| [dotclaude/rules/docs-claude.md](dotclaude/rules/docs-claude.md) | Claude が読む文書を書く時 | 飾らない形と、節の並び |
 | [dotclaude/rules/docs-core.md](dotclaude/rules/docs-core.md) | 文書を書く時 | 文書の運用・文・表現 |
 | [dotclaude/rules/docs-human.md](dotclaude/rules/docs-human.md) | 人が読む文書を書く時 | README と docs の見た目、README の形 |

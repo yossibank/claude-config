@@ -19,7 +19,7 @@
 | `hooks/docs_check/` | [docs-check.py](../dotclaude/hooks/docs-check.py) だけが読む中身 |
 | `hooks/kotlin_layout_check/` | [kotlin-layout-check.py](../dotclaude/hooks/kotlin-layout-check.py) だけが読む中身。検査の Java のソースは `source/` に置く |
 | `hooks/swift_layout_check/` | [swift-layout-check.py](../dotclaude/hooks/swift-layout-check.py) だけが読む中身。検査の Swift のパッケージは `package/` に置く |
-| `kotlin_`・`store_`・`swift_` | その分類の共通の処理 |
+| `kotlin_`・`shell_`・`store_`・`swift_` | その分類の共通の処理 |
 | `md_` | Markdown の読み方 |
 | `script_` | スクリプトの入口の共通の処理 |
 | 無し | 分類をまたぐ共通の処理 |

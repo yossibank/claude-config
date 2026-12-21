@@ -1,7 +1,7 @@
 ---
 name: store-reply
 description: 全アプリの、まだ返信していない星 2 以下のレビューに返信案を書き、人が承認した案だけを App Store に送る。人がレビューへの返信を頼んだ時だけ使う。
-allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/fetch-unreplied-reviews.py*)
+allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/fetch-unreplied-reviews.py *)
 ---
 
 # レビューに返信する

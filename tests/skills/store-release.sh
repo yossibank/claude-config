@@ -3,7 +3,7 @@ set -uo pipefail
 
 source "$(dirname "$0")/../support/assert.sh"
 source "$(dirname "$0")/../support/fixtures.sh"
-source "$(dirname "$0")/../support/http_fake.sh"
+source "$(dirname "$0")/../support/http_fixtures.sh"
 
 archive="$root/dotclaude/skills/store-release/scripts/archive-app.sh"
 screenshot="$root/dotclaude/skills/store-release/scripts/take-screenshot.sh"
@@ -12,7 +12,6 @@ privacy="$root/dotclaude/skills/store-release/scripts/check-privacy.py"
 pages="$root/dotclaude/skills/store-release/scripts/create-custom-pages.py"
 
 expect "NG 使い方" "archive-app: 引数が足りなければ NG" bash "$archive" a b
-CC_STORE_EXPORT=export expect "NG CC_STORE_EXPORT と CC_STORE_ARCHIVE_ONLY は読まない" "archive-app: 前の変数が付いていれば、送らずに NG" bash "$archive" a b "$work/out"
 CC_STORE_DESTINATION=x expect "NG CC_STORE_DESTINATION は upload・export・archive" "archive-app: 行き先が違えば NG" bash "$archive" a b "$work/out"
 fake_command xcodebuild 'echo "$*" >>"'"$work"'/xcodebuild.args"; [[ " $* " != *" -showBuildSettings "* ]] || echo "    DEVELOPMENT_TEAM = TEAM1"'
 check "archive-app: 送れたら行き先とログの場所を OK で出す" grep -qxF "OK upload（ログ: $work/out/archive.log）" <<<"$(bash "$archive" a b "$work/out")"
@@ -260,7 +259,7 @@ except urllib.error.URLError as error:
 report_unknown()
 EOF
 )
-match "http_fake: 知っている URL には応答し、知らない URL は URLError と UNKNOWN にする" "$out" '{"ok": 1}
+match "http_fixtures: 知っている URL には応答し、知らない URL は URLError と UNKNOWN にする" "$out" '{"ok": 1}
 URLError 知らない URL: GET /v1/other
 UNKNOWN GET /v1/other'
 

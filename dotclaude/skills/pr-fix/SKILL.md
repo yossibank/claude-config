@@ -2,7 +2,7 @@
 name: pr-fix
 description: 開いている PR の、落ちた CI と未解決のレビューの指摘を集めて直し、push し直す。CI が落ちた時や、人が PR の指摘への対応を頼んだ時に使う。
 argument-hint: "<リポジトリ> <PR 番号>"
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../pr-create/scripts/*), Bash(git push *), Bash(gh pr checks *), Bash(gh run view *), Bash(gh api graphql *), Bash(gh pr comment *)
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../pr-create/scripts/*), Bash(git push *), Bash(gh run view *), Bash(gh api graphql *), Bash(gh pr comment *)
 ---
 
 # PR の指摘を直す

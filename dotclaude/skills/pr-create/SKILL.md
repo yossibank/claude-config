@@ -2,7 +2,7 @@
 name: pr-create
 description: 変更をブランチに切り出し、差分の大きさに合わせた確認とレビューを通して PR を作る。人が「PR にして」「出して」など PR を作るよう頼んだ時だけ使う。自分の判断では使わない。
 argument-hint: "[<type>/<summary>]"
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*), Bash(git push *), Bash(gh pr create *), Bash(gh pr checks *)
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*), Bash(git push *), Bash(gh pr create *)
 ---
 
 # PR を作る

@@ -10,14 +10,14 @@
 
 | 対象 | 形 | 例 |
 | --- | --- | --- |
-| スキル | `<分類>-<すること>` | `pr-create`、`ctx-report` |
+| スキル | `<分類>-<すること>`。すること の代わりに名詞でもよい | `pr-create`、`ctx-report`、`code-screen`、`ui-snapshot` |
 | フック | `<分類>-<すること>[-<対象>].py`、または `<分類>-<名詞>.py`。新しく足す時は、動詞を対象より先に置き、検査は `<対象>-check` にする | `docs-check.py`、`rules-require-read.py`、`pr-gate.py` |
 | rules | `<分類>-<範囲>.md`。範囲は、言語・読み手・主題のどれか | `swift-core.md`、`code-comments.md` |
 | bin | `<分類>-<すること、または名詞>.sh`・`.py` | `docs-section.sh`、`config-audit.py` |
 | スキルのスクリプト | 動詞を先に、`<すること>[-<対象>]` | `check-listing.py`、`create-worktree.sh` |
 | docs/ の文書 | 名詞の kebab-case の `.md`。主題を分ける時は、分けた文書のどれも `<主題>-<分類>.md` にする | `setup.md`、`enforcement-screens.md` |
 | docs/app/ の文書 | `<機体>-<主題>.md`。別の機体の文書も、同じ形で並べる | `ios-naming.md`、`ios-architecture.md` |
-| lib | 中身の名詞を `snake_case` にし、`.sh` も Python の import で読める形にそろえる。頭は分類の名前にし、分類をまたぐものには付けない | `hook_io.py`、`md_doc.py`、`build_log.sh` |
+| lib | 中身の名詞を `snake_case` にし、`.sh` も Python の import で読める形にそろえる。頭は [README](../../lib/README.md) の名前の頭の表から選び、分類をまたぐものには付けない | `hook_io.py`、`md_doc.py`、`build_log.sh` |
 | lib の子フォルダ | `<種類>/<持ち主>` にし、持ち主の名前を `snake_case` にする。中のファイルは、頭を付けずに中身の名詞にする | `lib/bin/config_audit/names.py`、`lib/hooks/docs_check/rows.py` |
 | tests/support | 中身の名詞を `snake_case` の `.sh` にする | `assert.sh`、`fixtures.sh` |
 | エージェント | 役割の名詞（`-er`） | `explorer` |
@@ -33,8 +33,8 @@
 
 | 対象 | 順 |
 | --- | --- |
-| docs の表と一覧 | 名前の順。手順・段階・重さのように順に意味がある時は、その順 |
-| 部品の一覧 | `docs/usage/` の部品の表と、`bin`・`lib`・`tests` の README の表は、1 列目の名前の順。config-audit が見る |
+| 部品の一覧 | `components.md`・`hooks.md` と、`bin`・`lib`・`tests` の README の表は、名前の順。config-audit が見る |
+| ほかの表と一覧 | 手順・段階・重さのように順に意味がある時は、その順。skills.md の表は使う順 |
 | 許可（`dotclaude/settings.json`） | 道具の名前の順。同じ道具は、コマンドの名前と引数の順 |
 | フック（`dotclaude/settings.json`） | イベントは処理の順（Pre → Post → Stop）、matcher と、その中のフックは名前の順。matcher の無い項目は先頭に置く |
 

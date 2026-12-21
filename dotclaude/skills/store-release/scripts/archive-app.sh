@@ -12,7 +12,6 @@ archive="$out/$scheme.xcarchive"
 log="$out/archive.log"
 options="$out/ExportOptions.plist"
 destination="${CC_STORE_DESTINATION:-upload}"
-[[ -z ${CC_STORE_EXPORT:-}${CC_STORE_ARCHIVE_ONLY:-} ]] || { echo "NG CC_STORE_EXPORT と CC_STORE_ARCHIVE_ONLY は読まない。CC_STORE_DESTINATION にする"; exit 1; }
 
 case "$destination" in
     upload | export | archive) ;;
