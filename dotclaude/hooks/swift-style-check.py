@@ -227,7 +227,7 @@ def check(path):
         *check_views(code, lines),
         *check_property_groups(code, lines),
     ]
-    return sorted(set(findings))
+    return sorted(findings)
 
 
 def main():

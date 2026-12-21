@@ -89,5 +89,4 @@ def tail_lines(path, limit, marker=None, chunk=4_000_000):
             start = data.rfind(b"\n", 0, index) + 1 if index >= 0 else -1
             if start > 0 or (start == 0 and position == 0):
                 return complete_lines(data[start:], position + start)
-    lines, offset = complete_lines(data, position)
-    return (lines[1:] if position > 0 else lines), offset
+    return complete_lines(data, position)

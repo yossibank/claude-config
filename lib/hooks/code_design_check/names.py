@@ -4,7 +4,6 @@ import re
 
 from git import git
 from hooks.code_design_check.files import WORD
-from hooks.code_design_check.modules import swift_module
 from hooks.code_design_check.state import SWIFT_ACCESS, SWIFT_ATTRIBUTES
 from hooks.code_design_check.view import HELD_SUFFIXES
 
@@ -91,6 +90,11 @@ def check_swift_role(path, code, root):
         yield 1, f"拡張の役割の語は、足す物の名前か、名前の文書の表の語にする: +{role}"
 
 
+def module_of(path):
+    parts = os.path.normpath(path).split(os.sep)
+    return parts[parts.index("Sources") + 1] if "Sources" in parts[:-1] else ""
+
+
 def header_of(code, index):
     parts = []
     for line in code[index:]:
@@ -113,7 +117,7 @@ def viewed_names(code):
 
 
 def check_swift_suffix(path, code):
-    if os.path.basename(swift_module(path)) not in SCREEN_MODULES:
+    if module_of(path) not in SCREEN_MODULES:
         return
     viewed = viewed_names(code)
     for index, line in enumerate(code):

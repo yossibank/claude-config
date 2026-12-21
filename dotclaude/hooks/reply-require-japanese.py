@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import re
 import sys
@@ -8,7 +9,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 
 from hook_io import read_payload, run_hook  # noqa: E402
 from hook_state import prepare_state, session_key, state_folder  # noqa: E402
-from transcripts import parse_entry, tail_lines  # noqa: E402
 
 MIN_WORDS = 8
 TAIL = 64 * 1024
@@ -29,11 +29,20 @@ def last_reply(data):
     path = data.get("transcript_path")
     if not isinstance(path, str) or not os.path.isfile(path):
         return "", ""
-    lines, _ = tail_lines(path, TAIL, chunk=TAIL)
+    with open(path, "rb") as transcript:
+        transcript.seek(0, os.SEEK_END)
+        size = transcript.tell()
+        transcript.seek(max(0, size - TAIL))
+        lines = transcript.read().decode("utf-8", errors="replace").split("\n")
+    if size > TAIL:
+        lines = lines[1:]
     key, reply = "", ""
     for line in lines:
-        entry = parse_entry(line)
-        if entry is None:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict):
             continue
         content = (entry.get("message") or {}).get("content")
         if entry.get("type") == "user" and is_prompt(content):

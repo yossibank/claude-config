@@ -71,6 +71,27 @@ expect "環境変数が無い" "fetch-sales: キーが無ければ、月の形�
 ASC_ISSUER_ID=x ASC_KEY_ID=y ASC_KEY_PATH=z ASC_VENDOR_NUMBER=1 \
     expect "月は YYYY-MM で書く" "fetch-sales: キーがあれば月の形を確かめる" python3 -I "$scripts/fetch-sales.py" 2026-13
 
+{
+    printf 'SKU\tApple Identifier\tParent Identifier\tUnits\tDeveloper Proceeds\tProduct Type Identifier\tCurrency of Proceeds\n'
+    printf 'app1\t111\t\t10\t0\t1F\tJPY\n'
+    printf 'app1\t111\t\t2\t0\t7F\tJPY\n'
+    printf 'coin\t901\tapp1\t3\t100\tIA1\tJPY\n'
+    printf 'coin\t901\tapp1\t1\t1.5\tIA1\tUSD\n'
+    printf 'app2\t222\t\t5\t0\t1\tJPY\n'
+} >"$work/sales.tsv"
+summary=$(python3 -I - "$root" "$scripts/fetch-sales.py" "$work/sales.tsv" <<'EOF'
+import sys
+from pathlib import Path
+import os
+exec(os.environ["PY_PRELUDE"])
+module = load_module(sys.argv[2])
+totals = module.totals_of(Path(sys.argv[3]).read_text())
+print("\n".join("\t".join([app, *module.formatted(total)]) for app, total in sorted(totals.items())))
+EOF
+)
+check "fetch-sales: 課金をアプリにまとめ、ダウンロードと通貨ごとの収益を数える" \
+    test "$summary" = $'111\t10\t300.00 JPY 1.50 USD\n222\t5\t0'
+
 asc_keys
 export ASC_VENDOR_NUMBER=1
 daily=$(python3 -I - "$root" "$scripts/fetch-sales.py" <<'EOF'
