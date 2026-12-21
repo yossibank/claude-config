@@ -19,11 +19,10 @@ LIMITS = {
 OPTIONAL = {"promotional_text.txt", "release_notes.txt"}
 
 
-def check_file(folder, name, limit):
-    path = os.path.join(folder, name)
-    if not os.path.exists(path):
+def check_file(name, raw, limit):
+    if raw is None:
         return None if name in OPTIONAL else f"NG {name} が無い"
-    text = Path(path).read_text(encoding="utf-8").strip()
+    text = raw.strip()
     count = len(text)
     if not text and name not in OPTIONAL:
         return f"NG {name} が空"
@@ -47,13 +46,15 @@ def check_keywords(text):
 
 
 def check_folder(folder):
+    texts = {}
     for name, limit in LIMITS.items():
-        line = check_file(folder, name, limit)
+        path = os.path.join(folder, name)
+        texts[name] = Path(path).read_text(encoding="utf-8") if os.path.exists(path) else None
+        line = check_file(name, texts[name], limit)
         if line:
             yield line
-    keywords = os.path.join(folder, "keywords.txt")
-    if os.path.exists(keywords):
-        yield from check_keywords(Path(keywords).read_text(encoding="utf-8"))
+    if texts["keywords.txt"] is not None:
+        yield from check_keywords(texts["keywords.txt"])
 
 
 def main():

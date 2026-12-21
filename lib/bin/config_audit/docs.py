@@ -28,7 +28,7 @@ LINK_TEXT = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 APP_TEMPLATE = os.path.join(DOTCLAUDE, "skills", "app-init", "templates", "ios-app")
 
 
-def check_readme():
+def check_component_table():
     docs = [os.path.join(ROOT, "docs", "usage", name) for name in COMPONENT_DOCS]
     links = {os.path.normpath(os.path.join("docs", "usage", target.rstrip("/"))) for path in docs for target in LINK.findall(read(path))}
     entries = [f"dotclaude/skills/{name}/SKILL.md" for name in skill_names()]

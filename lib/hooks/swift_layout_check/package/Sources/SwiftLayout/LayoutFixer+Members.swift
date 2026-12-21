@@ -87,24 +87,7 @@ private extension LayoutFixer {
     }
 
     static func path(of node: DeclSyntax) -> String? {
-        var names: [String] = []
-        var current: Syntax? = Syntax(node)
-
-        while let syntax = current {
-            if let parent = syntax.as(ExtensionDeclSyntax.self) {
-                guard parent.genericWhereClause == nil else {
-                    return nil
-                }
-
-                names.insert(parent.extendedType.trimmedDescription.replacing(/<.*>/, with: ""), at: 0)
-            } else if let name = syntax.as(DeclSyntax.self)?.typeName {
-                names.insert(name, at: 0)
-            }
-
-            current = syntax.parent
-        }
-
-        return names.joined(separator: ".")
+        LayoutSection.typePath(from: Syntax(node), allowsWhere: false)?.joined(separator: ".")
     }
 
     static func grouped(

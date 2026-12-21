@@ -1,6 +1,8 @@
 import os
 import re
 
+from hooks.docs_check.rows import NON_PROSE
+
 SIZE_LIMIT = 15_000
 SIZE_WARNING = SIZE_LIMIT * 9 // 10
 NO_CHAIN = 4
@@ -18,7 +20,7 @@ def check_size_near(doc):
 def check_no_chains(doc):
     found = []
     for row in doc.rows:
-        if row.what in ("code", "math", "blank", "heading"):
+        if row.what in NON_PROSE:
             continue
         chain = NO_RUN.search(row.spoken)
         if chain:

@@ -13,9 +13,13 @@ from script_io import Failure
 
 REVIEWS = "https://itunes.apple.com/jp/rss/customerreviews/page={page}/id={app}/sortby=mostrecent/json"
 PAGES = 10
+LOW_RATING = 2
 ASC_API = "https://api.appstoreconnect.apple.com"
 ASC_KEYS = ["ASC_ISSUER_ID", "ASC_KEY_ID", "ASC_KEY_PATH"]
 ASC_ERRORS = (urllib.error.URLError, OSError, CalledProcessError, TimeoutExpired, ValueError)
+TOKEN_LIFETIME = 1200
+TOKEN_MARGIN = 60
+cached_token = {}
 
 
 class ReviewPageError(Exception):
@@ -104,7 +108,7 @@ def raw_signature(der):
 def token():
     now = int(time.time())
     header = {"alg": "ES256", "kid": os.environ["ASC_KEY_ID"], "typ": "JWT"}
-    payload = {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 1200, "aud": "appstoreconnect-v1"}
+    payload = {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + TOKEN_LIFETIME, "aud": "appstoreconnect-v1"}
     signing = b64(json.dumps(header).encode()) + b"." + b64(json.dumps(payload).encode())
     der = subprocess.run(
         ["openssl", "dgst", "-sha256", "-sign", os.environ["ASC_KEY_PATH"]],
@@ -116,15 +120,11 @@ def token():
     return (signing + b"." + b64(raw_signature(der))).decode()
 
 
-TOKEN_MARGIN = 60
-cached_token = {}
-
-
 def cached(env):
     now = time.time()
     entry = cached_token.get(env)
     if entry is None or entry[1] - TOKEN_MARGIN <= now:
-        entry = (token(), now + 1200)
+        entry = (token(), now + TOKEN_LIFETIME)
         cached_token[env] = entry
     return entry[0]
 

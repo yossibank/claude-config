@@ -124,6 +124,15 @@ def count_broken(entry, tally):
         tally.broken[(attachment.get("hookName") or "", first if len(first) <= 100 else "…" + first[-100:])] += 1
 
 
+def correction_of(entry):
+    if entry.get("type") != "user" or entry.get("isSidechain"):
+        return ""
+    text = text_of((entry.get("message") or {}).get("content"))
+    if not text or text.lstrip().startswith("<") or len(text) > 400 or not CUE.search(text):
+        return ""
+    return " ".join(text.split())
+
+
 def record_correction(entry, path, when, tally):
     place = repo_of(entry.get("cwd") or "")
     flat = correction_of(entry) if place and "/subagents/" not in path else ""
@@ -183,15 +192,6 @@ def print_corrections(corrections):
         print(f"- {when:%m-%d} {place}：{clip(flat)}")
     if not corrections:
         print("なし")
-
-
-def correction_of(entry):
-    if entry.get("type") != "user" or entry.get("isSidechain"):
-        return ""
-    text = text_of((entry.get("message") or {}).get("content"))
-    if not text or text.lstrip().startswith("<") or len(text) > 400 or not CUE.search(text):
-        return ""
-    return " ".join(text.split())
 
 
 def print_guards(stats, broken):

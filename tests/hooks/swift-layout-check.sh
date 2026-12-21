@@ -165,13 +165,13 @@ from hooks.swift_layout_check import runner
 
 runner.BINARY = sys.argv[2]
 try:
-    runner.run(["a.swift"])
+    runner.hook_layout.run("swift-layout", [runner.BINARY], ["a.swift"])
 except RuntimeError as error:
     print("失敗:", error)
 runner.BINARY = sys.argv[3]
-runner.RUN_TIMEOUT = 1
+runner.hook_layout.RUN_TIMEOUT = 1
 try:
-    runner.run(["a.swift"])
+    runner.hook_layout.run("swift-layout", [runner.BINARY], ["a.swift"])
 except subprocess.TimeoutExpired:
     print("時間切れ")
 EOF

@@ -7,7 +7,7 @@ from hooks.code_design_check.state import (
     KOTLIN_TOP,
     SWIFT_ACCESS,
     SWIFT_ATTRIBUTES,
-    block_end,
+    closing_line,
     kotlin_class_name,
     kotlin_parts,
     next_code,
@@ -58,7 +58,7 @@ def check_swift_shape(code):
         if not head:
             continue
         member = re.compile("^" + head.group(1) + "    " + SWIFT_PUBLIC_MEMBER)
-        for index in range(start + 1, block_end(code, start, head.group(1))):
+        for index in range(start + 1, closing_line(code, start, head.group(1))):
             found = member.match(code[index])
             if found:
                 yield index + 1, f"Dependencies の中身を public にしない: {found.group(1)}。DB と時計は、モデルの関数だけが使う"

@@ -1,6 +1,4 @@
-import json
 import os
-import re
 import subprocess
 import sys
 from datetime import date
@@ -12,9 +10,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 from store_api import apps_dir, listed_apps  # noqa: E402
 from dates import month_range, previous_month  # noqa: E402
 from loader import load_module  # noqa: E402
-from script_io import Failure, fail, require_month, run_main  # noqa: E402
+from script_io import Failure, fail, require_month, run_main, write_json  # noqa: E402
 
-add_measures = load_module(os.path.join(HERE, "add-measures.py"))
+
+def sibling(name):
+    return load_module(os.path.join(HERE, name))
+
+
+add_measures = sibling("add-measures.py")
 
 
 STAGE_ROWS = [("インプレッション（延べ）", "impressions"), ("閲覧（延べ）", "page_views"), ("初回 DL", "downloads")]
@@ -74,7 +77,7 @@ def store_label(paths):
     return f"{'・'.join(parts)}を変えた" if parts else None
 
 
-def store_events(repo_dir, month, fetch_analytics):
+def store_events(repo_dir, month):
     first, last = month_range(month)
     command = ["git", "-C", repo_dir, "log", f"--since={first.isoformat()} 00:00", f"--until={last.isoformat()} 23:59",
                "--date=short", "--format=@@%ad", "--name-only", "--", "store/"]
@@ -153,15 +156,15 @@ def funnel_data(funnel, labels):
 def kept_next_steps(path):
     if not Path(path).exists():
         return []
-    match = re.search(r"^## 次の施策\s*$.*?(?=^## |\Z)", Path(path).read_text(encoding="utf-8"), re.M | re.S)
+    match = add_measures.NEXT_STEPS.search(Path(path).read_text(encoding="utf-8"))
     return ["", *match.group(0).rstrip().splitlines()] if match else []
 
 
 def sales_entry(totals, app_id, fetch_sales):
     if totals is None:
         return None
-    downloads, proceeds = fetch_sales.formatted(totals.get(app_id, {"downloads": 0, "proceeds": {}}))
-    return {"downloads": int(downloads), "proceeds": proceeds}
+    total = totals.get(app_id, {"downloads": 0, "proceeds": {}})
+    return {"downloads": total["downloads"], "proceeds": fetch_sales.formatted(total)[1]}
 
 
 def main():
@@ -175,9 +178,9 @@ def main():
     if not apps:
         fail(f"store/app-id.txt を持つアプリが無い: {root}")
 
-    fetch_sales = load_module(os.path.join(HERE, "fetch-sales.py"))
-    fetch_ratings = load_module(os.path.join(HERE, "fetch-ratings.py"))
-    fetch_analytics = load_module(os.path.join(HERE, "fetch-analytics.py"))
+    fetch_sales = sibling("fetch-sales.py")
+    fetch_ratings = sibling("fetch-ratings.py")
+    fetch_analytics = sibling("fetch-analytics.py")
     current = previous = total = None
     by_day = {}
     notes = []
@@ -217,7 +220,7 @@ def main():
         entry = {"repo": repo, "downloads": downloads, "proceeds": proceeds, "rating": rating[0],
                  "rating_count": rating[1], "reviews": rating[2], "low": rating[3], "funnel": None,
                  "previous_sales": sales_entry(previous, app_id, fetch_sales), "total_sales": totals,
-                 "events": store_events(os.path.join(root, repo), month, fetch_analytics)}
+                 "events": store_events(os.path.join(root, repo), month)}
         report_apps.append(entry)
         try:
             funnel, notices = fetch_analytics.funnel(app_id, month)
@@ -252,7 +255,7 @@ def main():
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
     report = {"month": month, "generated": date.today().isoformat(), "apps": report_apps, "notes": notes,
               "sales_source": sales_source, "provisional": provisional}
-    Path(data_dir, f"{month}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_json(os.path.join(data_dir, f"{month}.json"), report)
     html = add_measures.write_html(report, out_dir)
     add_measures.rerender(out_dir, previous_month(month))
     print("\n".join(lines))

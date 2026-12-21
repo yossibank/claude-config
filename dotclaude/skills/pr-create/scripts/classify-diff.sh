@@ -14,9 +14,8 @@ changes() {
     local path count
     git -C "$repo" diff --numstat -z --no-renames "$base" | tr '\0' '\n' || return 1
     untracked_paths "$repo" | tr '\0' '\n' | while IFS= read -r path; do
-        count=0
-        [[ -f $repo/$path && -r $repo/$path ]] && count=$(wc -l < "$repo/$path" | tr -d ' ')
-        printf '%s\t0\t%s\n' "$count" "$path"
+        count=$({ git -C "$repo" diff --no-index --numstat -- /dev/null "$path" 2>/dev/null || true; } | cut -f1)
+        printf '%s\t0\t%s\n' "${count:-0}" "$path"
     done
 }
 
@@ -46,11 +45,13 @@ else
     size=small review="reviewer（sonnet）"
 fi
 
-if [[ $size == docs ]] && grep -q '^verify-docs:' "$repo/Makefile" 2>/dev/null; then
+targets=$(grep -E '^verify(-docs)?:' "$repo/Makefile" 2>/dev/null || true)
+
+if [[ $size == docs && $targets == *verify-docs:* ]]; then
     check="make verify-docs"
 elif [[ $size == docs ]]; then
     check="変えた .md への docs-check.py"
-elif grep -q '^verify:' "$repo/Makefile" 2>/dev/null; then
+elif [[ $targets == *verify:* ]]; then
     check="make verify"
 else
     check="CLAUDE.md の確認のコマンド"

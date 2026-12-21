@@ -2,20 +2,21 @@ import os
 import re
 
 from code_files import is_test, is_tooling, root_of  # noqa: F401
+from hooks.code_design_check.state import SWIFT_ACCESS, SWIFT_ATTRIBUTES
 
 LINE_LIMIT = 400
 HEAD_LIMIT = 20
 
 SWIFT_TYPE = re.compile(
-    r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:(public|package|internal|fileprivate|private)\s+)?"
+    "^" + SWIFT_ATTRIBUTES + r"(?:(public|package|internal|fileprivate|private)\s+)?"
     r"(?:(?:final|indirect|nonisolated)\s+)*(?:struct|class|enum|actor|protocol)\s+(\w+)"
 )
-SWIFT_EXTENSION = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?extension\s+([\w.\[]+)")
+SWIFT_EXTENSION = re.compile("^" + SWIFT_ATTRIBUTES + SWIFT_ACCESS + r"extension\s+([\w.\[]+)")
 KOTLIN_TYPE = re.compile(
     r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:(public|internal|private)\s+)?"
     r"(?:(?:abstract|data|enum|sealed|value|open|annotation|fun)\s+)*(?:class|interface|object)\s+(\w+)"
 )
-SWIFT_PROTOCOL = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:(public|package|internal|fileprivate|private)\s+)?protocol\s+(\w+)")
+SWIFT_PROTOCOL = re.compile("^" + SWIFT_ATTRIBUTES + r"(?:(public|package|internal|fileprivate|private)\s+)?protocol\s+(\w+)")
 HIDDEN = {"private", "fileprivate"}
 PARTS_DOC = "docs/architecture-parts.md"
 SERIAL = re.compile(r"\d$")

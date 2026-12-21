@@ -1,3 +1,4 @@
+import calendar
 import datetime
 import re
 
@@ -19,8 +20,7 @@ def month_of(stamp):
 
 def month_range(month):
     first = datetime.date.fromisoformat(f"{month}-01")
-    following = (first.replace(day=28) + datetime.timedelta(days=4)).replace(day=1)
-    return first, following - datetime.timedelta(days=1)
+    return first, first.replace(day=calendar.monthrange(first.year, first.month)[1])
 
 
 def previous_month(month):

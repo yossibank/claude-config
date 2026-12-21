@@ -3,6 +3,10 @@ import os
 import re
 
 from git import git
+from hooks.code_design_check.files import WORD
+from hooks.code_design_check.modules import swift_module
+from hooks.code_design_check.state import SWIFT_ACCESS, SWIFT_ATTRIBUTES
+from hooks.code_design_check.view import HELD_SUFFIXES
 
 COMMON_DOC = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "docs", "app", "ios-naming.md")
 APP_DOC = os.path.join("docs", "architecture-naming.md")
@@ -10,16 +14,14 @@ ROLE_WORD = re.compile(r"^\|\s*`\+(\w+)`", re.M)
 VERSION = re.compile(r"^V\d+(?:_\d+)*$")
 IMPORT = re.compile(r"^import\s+(\w+)")
 TYPE = re.compile(
-    r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:(public|package|internal|fileprivate|private)\s+)?"
+    "^" + SWIFT_ATTRIBUTES + r"(?:(public|package|internal|fileprivate|private)\s+)?"
     r"(?:(?:final|indirect|nonisolated)\s+)*(struct|class|enum|actor)\s+(\w+)([^{]*)"
 )
 OBSERVABLE = re.compile(r"@Observable\b")
-EXTENSION = re.compile(r"^(?:(?:public|package|internal|fileprivate|private)\s+)?extension\s+(\w+)\s*:")
+EXTENSION = re.compile("^" + SWIFT_ACCESS + r"extension\s+(\w+)\s*:")
 VIEW_SUFFIXES = ("View", "Sheet", "Card", "Row", "Tile", "Banner", "Drawer")
 VIEW_ROLES = re.compile(r"\b(?:View|ViewModifier|Shape|Layout|ButtonStyle|UIViewRepresentable|PreviewProvider)\b")
-MODEL_SUFFIXES = ("Model", "Flow", "Drag")
 SCREEN_MODULES = ("FeatureModels", "Features", "AppFeature")
-WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
 DECLARED = re.compile(r"\b(?:func|var|let|case|struct|class|enum|actor|protocol|typealias)\s+`?(\w+)")
 ENDINGS = ("ing", "ion", "es", "s")
 STEM_MIN = 3
@@ -89,11 +91,6 @@ def check_swift_role(path, code, root):
         yield 1, f"拡張の役割の語は、足す物の名前か、名前の文書の表の語にする: +{role}"
 
 
-def module_of(path):
-    parts = os.path.normpath(path).split(os.sep)
-    return parts[parts.index("Sources") + 1] if "Sources" in parts[:-1] else ""
-
-
 def header_of(code, index):
     parts = []
     for line in code[index:]:
@@ -116,7 +113,7 @@ def viewed_names(code):
 
 
 def check_swift_suffix(path, code):
-    if module_of(path) not in SCREEN_MODULES:
+    if os.path.basename(swift_module(path)) not in SCREEN_MODULES:
         return
     viewed = viewed_names(code)
     for index, line in enumerate(code):
@@ -126,7 +123,7 @@ def check_swift_suffix(path, code):
         kind, name = found.group(2), found.group(3)
         conformances = header_of(code, index)[found.end(3) :]
         observable = any(OBSERVABLE.search(text) for text in attributes_of(code, index))
-        suffix = next((end for end in MODEL_SUFFIXES if name.endswith(end)), None)
+        suffix = next((end for end in HELD_SUFFIXES if name.endswith(end)), None)
         if suffix and not (kind == "class" and observable):
             yield index + 1, f"語尾の {suffix} は、@Observable のクラスだけに付ける: {name}"
         elif name.endswith(VIEW_SUFFIXES) and not (VIEW_ROLES.search(conformances) or name in viewed):

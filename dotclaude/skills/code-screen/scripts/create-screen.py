@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "lib"))
 
+from git import git_root  # noqa: E402
 from script_io import Failure, fail, run_main  # noqa: E402
 
 USAGE = "使い方: create-screen.py <swift|kotlin> <list|edit|base> <モデルのフォルダ> <画面のフォルダ> <テストのフォルダ> [<名前>=<値>...]"
@@ -39,14 +40,6 @@ BASE_HINT = "先に、形を base にして土台を足す。名前が違う時�
 def declared(name):
     kinds = r"(?:struct|class|protocol|interface|object|enum|actor|typealias)"
     return re.compile(rf"\b{kinds}\s+{name}\b|\bfunc?\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?{name}\s*[(<]")
-
-
-def repository(folder):
-    path = Path(folder).resolve()
-    for parent in (path, *path.parents):
-        if (parent / ".git").exists():
-            return str(parent)
-    return ""
 
 
 def sources(root, suffix):
@@ -207,10 +200,11 @@ def plan(language, kind, folders, tokens, renames, present):
     placed = set()
     for role in ROLES:
         for template in sorted((source / role).glob("*")):
-            target = os.path.join(folders[role], render(template.name, tokens, renames))
-            text = render(template.read_text(encoding="utf-8"), tokens, renames)
-            if kind == "base" and is_present(language, template.read_text(encoding="utf-8"), present):
+            source_text = template.read_text(encoding="utf-8")
+            if kind == "base" and is_present(language, source_text, present):
                 continue
+            target = os.path.join(folders[role], render(template.name, tokens, renames))
+            text = render(source_text, tokens, renames)
             if os.path.lexists(target) or target in placed:
                 raise Failure(f"ファイルが既にある: {target}")
             placed.add(target)
@@ -228,7 +222,7 @@ def main():
         fail(USAGE)
     folders = dict(zip(ROLES, map(os.path.abspath, sys.argv[3:6])))
     asked, renames, calls = parse(sys.argv[6:], language, kind)
-    root = repository(folders["model"]) or os.path.commonpath(list(folders.values()))
+    root = git_root(folders["model"]) or os.path.commonpath(list(folders.values()))
     existing = find([renames.get(name, name) for name in BASE[language]], root, SUFFIXES[language])
     tokens = tokens_of(language, kind, asked, renames, folders, root, calls, existing)
     template = kind if calls == CALLS[0] else f"{kind}-{calls}"

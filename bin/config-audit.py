@@ -34,7 +34,7 @@ def main():
     unknown = [name for name in wanted if name not in available]
     if unknown:
         fail(f"検査の名前が無い: {'、'.join(unknown)}。ある名前は {'、'.join(available)}")
-    problems = [f"NG {os.path.relpath(path, ROOT)}:{line} {message}" for name in wanted for path, line, message in available[name]()]
+    problems = [f"NG {os.path.relpath(path, ROOT)}:{line}: {message}" for name in wanted for path, line, message in available[name]()]
     if problems:
         print("\n".join(problems))
         print(f"NG config-audit: {len(problems)} 件")

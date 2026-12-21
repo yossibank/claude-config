@@ -207,29 +207,45 @@ def outside_decisions(doc):
     return not in_decisions(doc)
 
 
+def is_human(doc):
+    return doc.human
+
+
+def is_readme(doc):
+    return doc.readme
+
+
+def is_for_claude(doc):
+    return doc.for_claude
+
+
 def opens_with_sentence(doc):
     return doc.for_claude or doc.readme
+
+
+def opens_with_note(doc):
+    return doc.human and not opens_with_sentence(doc)
 
 
 CHECKS = [
     (always, check_size),
     (always, check_headings),
     (always, check_heading_names),
-    (lambda doc: doc.human, check_heading_emoji_repeats),
+    (is_human, check_heading_emoji_repeats),
     (outside_decisions, check_table_first_column),
     (always, check_table_toc),
     (always, check_prose_toc),
     (always, check_sections),
     (always, check_blocks),
     (always, check_toc),
-    (lambda doc: doc.human, check_shields),
+    (is_human, check_shields),
     (is_entry_readme, check_readme_body),
     (always, check_list_endings),
     (always, check_short_lists),
-    (lambda doc: doc.readme, check_readme_order),
-    (lambda doc: doc.for_claude, check_inline_code),
+    (is_readme, check_readme_order),
+    (is_for_claude, check_inline_code),
     (opens_with_sentence, check_opening_sentence),
-    (lambda doc: doc.human and not opens_with_sentence(doc), check_opening_note),
+    (opens_with_note, check_opening_note),
     (always, check_rows),
     (always, check_table_rows),
     (outside_decisions, check_table_first_code),

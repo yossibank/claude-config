@@ -31,6 +31,25 @@ extension LayoutSource {
         stem.split(separator: "+").first.map(String.init) ?? stem
     }
 
+    var declaredTypes: Set<String> {
+        Set(tree.statements.compactMap { $0.item.as(DeclSyntax.self)?.typeName })
+    }
+
+    var sections: [LayoutSection] {
+        let declared = declaredTypes
+
+        return tree.statements.compactMap { item in
+            item.item.as(DeclSyntax.self).flatMap { LayoutSection($0, declared: declared, in: self) }
+        }
+    }
+
+    static func isPreview(_ item: CodeBlockItemSyntax) -> Bool {
+        let name = item.item.as(MacroExpansionDeclSyntax.self)?.macroName.text
+            ?? item.item.as(MacroExpansionExprSyntax.self)?.macroName.text
+
+        return name == "Preview"
+    }
+
     func line(of node: some SyntaxProtocol) -> Int {
         node.startLocation(converter: converter).line
     }
@@ -85,13 +104,5 @@ extension LayoutSource {
         let end = node.positionAfterSkippingLeadingTrivia.utf8Offset
 
         return LayoutEdit(start: start, end: end, text: "\n" + indent)
-    }
-
-    func slice(
-        from start: AbsolutePosition,
-        to end: AbsolutePosition
-    ) -> String {
-        let bytes = Array(text.utf8)[start.utf8Offset..<end.utf8Offset]
-        return String(decoding: bytes, as: UTF8.self)
     }
 }

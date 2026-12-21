@@ -12,6 +12,10 @@ def safe_name(text):
     return re.sub(r"[^A-Za-z0-9_-]", "_", text)
 
 
+def session_key(data):
+    return safe_name(f"{data.get('session_id', '')}-{data.get('agent_id') or 'main'}")
+
+
 def state_folder(name):
     return os.path.join(tempfile.gettempdir(), f"claude-{name}")
 

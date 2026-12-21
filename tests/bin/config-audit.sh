@@ -114,7 +114,7 @@ expect_audit "$d" "「作業場所」ではなく「ワークツリー」と書�
 
 d=$(copy steps)
 replace "$d/dotclaude/skills/ctx-report/SKILL.md" '1. `count-tokens.py` で表を出す。' '`count-tokens.py` で表を出す。'
-expect_audit "$d" "dotclaude/skills/ctx-report/SKILL.md:1 「手順」は番号付きの箇条書きで書く" "番号の無い手順"
+expect_audit "$d" "dotclaude/skills/ctx-report/SKILL.md:1: 「手順」は番号付きの箇条書きで書く" "番号の無い手順"
 
 d=$(copy header)
 replace "$d/dotclaude/skills/ui-record/scripts/tile-frames.sh" 'set -euo pipefail' 'set -uo pipefail'
@@ -150,30 +150,30 @@ expect_audit "$d" "編集の matcher は hook_io の FILE_EDIT_TOOLS と同じ" 
 
 d=$(copy skill-name)
 replace "$d/dotclaude/skills/pr-prune/SKILL.md" 'name: pr-prune' 'name: pr-other'
-expect_audit "$d" "dotclaude/skills/pr-prune/SKILL.md:2 name がフォルダ名 pr-prune と違う: pr-other" "フォルダ名と違う name"
+expect_audit "$d" "dotclaude/skills/pr-prune/SKILL.md:2: name がフォルダ名 pr-prune と違う: pr-other" "フォルダ名と違う name"
 
 d=$(copy skill-description-end)
 replace "$d/dotclaude/skills/pr-prune/SKILL.md" '使う。
 argument-hint' '使う
 argument-hint'
-expect_audit "$d" "dotclaude/skills/pr-prune/SKILL.md:3 description を「。」で終える" "「。」で終わらない description"
+expect_audit "$d" "dotclaude/skills/pr-prune/SKILL.md:3: description を「。」で終える" "「。」で終わらない description"
 
 d=$(copy skill-description-long)
 replace "$d/dotclaude/skills/pr-prune/SKILL.md" 'マージされた PR の反映と' "$(printf 'あ%.0s' $(seq 130))"
-expect_audit "$d" "dotclaude/skills/pr-prune/SKILL.md:3 description が 120 字を超えている" "長すぎる description"
+expect_audit "$d" "dotclaude/skills/pr-prune/SKILL.md:3: description が 120 字を超えている" "長すぎる description"
 
 d=$(copy agent-name)
 replace "$d/dotclaude/agents/tester.md" 'name: tester' 'name: other'
-expect_audit "$d" "dotclaude/agents/tester.md:2 name がファイル名 tester と違う: other" "ファイル名と違うエージェントの name"
+expect_audit "$d" "dotclaude/agents/tester.md:2: name がファイル名 tester と違う: other" "ファイル名と違うエージェントの name"
 
 d=$(copy agent-model)
 replace "$d/dotclaude/agents/tester.md" 'model: sonnet
 ' ''
-expect_audit "$d" "dotclaude/agents/tester.md:1 model が無い" "model の無いエージェント"
+expect_audit "$d" "dotclaude/agents/tester.md:1: model が無い" "model の無いエージェント"
 
 d=$(copy rule-paths)
 replace "$d/dotclaude/rules/swift-core.md" 'paths:' 'globs:'
-expect_audit "$d" "dotclaude/rules/swift-core.md:1 frontmatter に paths が無い" "paths の無い rules"
+expect_audit "$d" "dotclaude/rules/swift-core.md:1: frontmatter に paths が無い" "paths の無い rules"
 
 d=$(copy readme)
 echo 'print(1)' >"$d/dotclaude/hooks/post-tool-extra.py"
@@ -181,27 +181,27 @@ expect_audit "$d" "部品の文書の表に載っていない: dotclaude/hooks/p
 
 d=$(copy test-missing-hook)
 rm -f "$d/tests/hooks/swift-format.sh"
-expect_audit "$d" "dotclaude/hooks/swift-format.py:1 テストが無い: tests/hooks/swift-format.sh" "テストの無いフック"
+expect_audit "$d" "dotclaude/hooks/swift-format.py:1: テストが無い: tests/hooks/swift-format.sh" "テストの無いフック"
 
 d=$(copy test-missing-script)
 rm -f "$d/tests/bin/config-install.sh"
-expect_audit "$d" "bin/config-install.sh:1 テストが無い: tests/bin/config-install.sh" "テストの無い bin のファイル"
+expect_audit "$d" "bin/config-install.sh:1: テストが無い: tests/bin/config-install.sh" "テストの無い bin のファイル"
 
 d=$(copy test-missing-skill)
 rm -f "$d/tests/skills/ui-record.sh"
-expect_audit "$d" "dotclaude/skills/ui-record/SKILL.md:1 テストが無い: tests/skills/ui-record.sh" "テストの無い、スクリプトを持つスキル"
+expect_audit "$d" "dotclaude/skills/ui-record/SKILL.md:1: テストが無い: tests/skills/ui-record.sh" "テストの無い、スクリプトを持つスキル"
 
 d=$(copy test-orphan)
 printf '#!/bin/bash\n' >"$d/tests/hooks/nothing.sh"
-expect_audit "$d" "tests/hooks/nothing.sh:1 テストの対象が無い" "対象の無いテスト"
+expect_audit "$d" "tests/hooks/nothing.sh:1: テストの対象が無い" "対象の無いテスト"
 
 d=$(copy test-orphan-kind)
 printf '#!/bin/bash\n' >"$d/tests/skills/swift-format.sh"
-expect_audit "$d" "tests/skills/swift-format.sh:1 テストの対象が無い" "種類の違うフォルダに置いたテスト"
+expect_audit "$d" "tests/skills/swift-format.sh:1: テストの対象が無い" "種類の違うフォルダに置いたテスト"
 
 d=$(copy test-orphan-run)
 printf '#!/bin/bash\n' >"$d/tests/hooks/run.sh"
-expect_audit "$d" "tests/hooks/run.sh:1 テストの対象が無い" "hooks/run.sh はテストの対象にしない"
+expect_audit "$d" "tests/hooks/run.sh:1: テストの対象が無い" "hooks/run.sh はテストの対象にしない"
 
 d=$(copy allowed)
 replace "$d/dotclaude/skills/pr-prune/SKILL.md" 'allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/prune-merged.sh *)' 'allowed-tools: Bash(git status *)'
@@ -219,16 +219,16 @@ expect_audit "$d" "外に出す操作が allowed-tools で自動で許可され�
 
 d=$(copy unused-same-name)
 cp "$d/dotclaude/skills/pr-create/scripts/hash-state.sh" "$d/dotclaude/skills/pr-fix/scripts/hash-state.sh"
-expect_audit "$d" "dotclaude/skills/pr-fix/scripts/hash-state.sh:1 どこからも使われていない" "ほかのスキルの同じ名前で使われている扱いにしない"
+expect_audit "$d" "dotclaude/skills/pr-fix/scripts/hash-state.sh:1: どこからも使われていない" "ほかのスキルの同じ名前で使われている扱いにしない"
 
 d=$(copy unused-self)
 printf '#!/bin/bash\necho "usage: orphan.sh"\n' >"$d/dotclaude/skills/ui-record/scripts/orphan.sh"
-expect_audit "$d" "orphan.sh:1 どこからも使われていない" "自分の中の名前で使われている扱いにしない"
+expect_audit "$d" "orphan.sh:1: どこからも使われていない" "自分の中の名前で使われている扱いにしない"
 
 d=$(copy no-guard)
 replace "$d/dotclaude/skills/config-learn/scripts/collect-corrections.py" 'if __name__ == "__main__":
     run_main(main)' 'run_main(main)'
-expect_audit "$d" "collect-corrections.py:1 if __name__" "main の呼び出しを守っていない .py"
+expect_audit "$d" "collect-corrections.py:1: if __name__" "main の呼び出しを守っていない .py"
 
 d=$(copy top-level)
 printf '\nfor x in []:\n    pass\n' >>"$d/dotclaude/hooks/ctx-limit-read.py"
@@ -244,7 +244,7 @@ replace "$d/dotclaude/skills/app-plan/scripts/search-apps.py" 'def main():' 'mon
 
 
 def main():'
-expect_audit "$d" "search-apps.py:11 読み込んだだけで処理が走る" "トップレベルで引数を読む .py"
+expect_audit "$d" "search-apps.py:11: 読み込んだだけで処理が走る" "トップレベルで引数を読む .py"
 
 d=$(copy exit-variable)
 replace "$d/dotclaude/skills/app-plan/scripts/search-apps.py" 'def main():' 'def main():
@@ -253,19 +253,19 @@ expect_audit "$d" "sys.exit に文を渡すと" "SystemExit に式を渡す .py"
 
 d=$(copy hook-unwrapped)
 replace "$d/dotclaude/hooks/ctx-limit-read.py" 'run_hook("ctx-limit-read", main)' 'main()'
-expect_audit "$d" "dotclaude/hooks/ctx-limit-read.py:1 main を run_check か run_gate か run_hook で包む" "run_hook で包まないフック"
+expect_audit "$d" "dotclaude/hooks/ctx-limit-read.py:1: main を run_check か run_gate か run_hook で包む" "run_hook で包まないフック"
 
 d=$(copy script-unwrapped)
 replace "$d/bin/docs-tech-icons.py" 'run_main(main)' 'main()'
-expect_audit "$d" "bin/docs-tech-icons.py:1 main を run_main で包む" "run_main で包まない .py"
+expect_audit "$d" "bin/docs-tech-icons.py:1: main を run_main で包む" "run_main で包まない .py"
 
 d=$(copy lib-unwrapped)
 replace "$d/lib/bin/docs_section/sections.py" 'run_main(main)' 'main()'
-expect_audit "$d" "lib/bin/docs_section/sections.py:1 main を run_main で包む" "run_main で包まない lib の .py"
+expect_audit "$d" "lib/bin/docs_section/sections.py:1: main を run_main で包む" "run_main で包まない lib の .py"
 
 d=$(copy script-body)
 printf "." >"$d/bin/docs-section.jq"
-expect_audit "$d" "bin/docs-section.jq:1 bin/ には入口だけを置く。同じ名前の中身は lib/ に移す: docs-section" "bin に置いた中身"
+expect_audit "$d" "bin/docs-section.jq:1: bin/ には入口だけを置く。同じ名前の中身は lib/ に移す: docs-section" "bin に置いた中身"
 
 d=$(copy test-inline-python)
 printf "python3 -I -c 'print(1)'\n" >>"$d/tests/hooks/ctx-limit-read.sh"
@@ -423,45 +423,45 @@ expect_audit "$d" "リンク先が無い: docs/nothing.md" "ひな形の中の�
 
 d=$(copy lib-name)
 printf 'value = 1\n' >"$d/lib/hookIO.py"
-expect_audit "$d" "lib/hookIO.py:1 lib の名前は" "snake_case でない lib"
+expect_audit "$d" "lib/hookIO.py:1: lib の名前は" "snake_case でない lib"
 
 d=$(copy lib-unlisted)
 printf 'value = 1\n' >"$d/lib/hook_extra.py"
-expect_audit "$d" "lib/hook_extra.py:1 lib/README.md の表に載っていない" "lib/README.md に無い lib"
+expect_audit "$d" "lib/hook_extra.py:1: lib/README.md の表に載っていない" "lib/README.md に無い lib"
 
 d=$(copy test-lib-name)
 printf 'helper() { :; }\n' >"$d/tests/support/test-helpers.sh"
-expect_audit "$d" "tests/support/test-helpers.sh:1 tests/support の名前は" "snake_case でない tests/support"
+expect_audit "$d" "tests/support/test-helpers.sh:1: tests/support の名前は" "snake_case でない tests/support"
 
 d=$(copy agent-name)
 cp "$d/dotclaude/agents/explorer.md" "$d/dotclaude/agents/search.md"
-expect_audit "$d" "dotclaude/agents/search.md:1 エージェントの名前は" "-er で終わらないエージェント"
+expect_audit "$d" "dotclaude/agents/search.md:1: エージェントの名前は" "-er で終わらないエージェント"
 
 d=$(copy hook-extra)
 printf 'x\n' >"$d/dotclaude/hooks/notes.txt"
-expect_audit "$d" "dotclaude/hooks/notes.txt:1 hooks/ に置く .py 以外のファイルは run.sh だけ" "hooks/ の run.sh 以外の .py でないファイル"
+expect_audit "$d" "dotclaude/hooks/notes.txt:1: hooks/ に置く .py 以外のファイルは run.sh だけ" "hooks/ の run.sh 以外の .py でないファイル"
 
 d=$(copy check-unknown)
 expect_check "$d" nothing "検査の名前が無い: nothing" "無い検査の名前"
 
 d=$(copy check-added)
 printf 'def check_extra():\n    yield __file__, 1, "足した検査が走った"\n' >"$d/lib/bin/config_audit/extra.py"
-expect_check "$d" extra "lib/bin/config_audit/extra.py:1 足した検査が走った" "置いただけの検査が走る"
-expect_audit "$d" "lib/bin/config_audit/extra.py:1 足した検査が走った" "置いただけの検査が、全部の検査に入る"
+expect_check "$d" extra "lib/bin/config_audit/extra.py:1: 足した検査が走った" "置いただけの検査が走る"
+expect_audit "$d" "lib/bin/config_audit/extra.py:1: 足した検査が走った" "置いただけの検査が、全部の検査に入る"
 
 d=$(copy place-root)
 mkdir -p "$d/tools"
 printf '#!/bin/bash\n' >"$d/tools/extra.sh"
-expect_check "$d" places "tools/extra.sh:1 置ける場所の表に無い場所にある" "表に無い最上位のフォルダ"
+expect_check "$d" places "tools/extra.sh:1: 置ける場所の表に無い場所にある" "表に無い最上位のフォルダ"
 
 d=$(copy place-dotclaude)
 printf 'x\n' >"$d/dotclaude/notes.txt"
-expect_check "$d" places "dotclaude/notes.txt:1 置ける場所の表に無い場所にある" "dotclaude/ の直下の見知らぬファイル"
+expect_check "$d" places "dotclaude/notes.txt:1: 置ける場所の表に無い場所にある" "dotclaude/ の直下の見知らぬファイル"
 
 d=$(copy place-deep)
 mkdir -p "$d/bin/extra"
 printf '#!/bin/bash\n' >"$d/bin/extra/docs-extra.sh"
-expect_check "$d" places "bin/extra/docs-extra.sh:1 置ける場所の表に無い場所にある" "平らに並べる所の子フォルダ"
+expect_check "$d" places "bin/extra/docs-extra.sh:1: 置ける場所の表に無い場所にある" "平らに並べる所の子フォルダ"
 
 d=$(copy place-added)
 mkdir -p "$d/tools"
@@ -539,7 +539,7 @@ expect_check "$d" limits '分ける合図の表の場所に、当たるファイ
 
 d=$(copy lib-folder-entry)
 printf 'def main():\n    pass\n\n\nif __name__ == "__main__":\n    main()\n' >"$d/lib/bin/config_audit/extra.py"
-expect_check "$d" entry-wrappers "lib/bin/config_audit/extra.py:1 main を run_main で包む" "run_main で包まない、lib の子フォルダの .py"
+expect_check "$d" entry-wrappers "lib/bin/config_audit/extra.py:1: main を run_main で包む" "run_main で包まない、lib の子フォルダの .py"
 
 d=$(copy install-target)
 mkdir -p "$d/dotclaude/commands"
@@ -548,11 +548,11 @@ expect_check "$d" install-targets "dotclaude/commands を入れる処理が conf
 
 d=$(copy lib-owner-flat)
 printf 'value = 1\n' >"$d/lib/pr_gate.py"
-expect_check "$d" lib-owners "lib/pr_gate.py:1 持ち主が 1 つの中身は、lib の直下に置かない。lib/hooks/pr_gate/ に置く" "持ち主が 1 つの中身を lib の直下に置く"
+expect_check "$d" lib-owners "lib/pr_gate.py:1: 持ち主が 1 つの中身は、lib の直下に置かない。lib/hooks/pr_gate/ に置く" "持ち主が 1 つの中身を lib の直下に置く"
 
 d=$(copy lib-owner-flat-head)
 printf 'value = 1\n' >"$d/lib/config_install_extra.py"
-expect_check "$d" lib-owners "lib/config_install_extra.py:1 持ち主が 1 つの中身は、lib の直下に置かない。lib/bin/config_install/ に置く" "持ち主の名前で始まる中身を lib の直下に置く"
+expect_check "$d" lib-owners "lib/config_install_extra.py:1: 持ち主が 1 つの中身は、lib の直下に置かない。lib/bin/config_install/ に置く" "持ち主の名前で始まる中身を lib の直下に置く"
 
 d=$(copy lib-owner-folder-name)
 mkdir -p "$d/lib/hooks/misc"
@@ -577,11 +577,11 @@ expect_check "$d" lib-owners OK "1 本だけの子フォルダ"
 
 d=$(copy lib-folder-unlisted)
 printf 'value = 1\n' >"$d/lib/bin/config_audit/extra.py"
-expect_check "$d" names "lib/bin/config_audit/extra.py:1 lib/README.md の表に載っていない" "lib/README.md に無い、子フォルダの中身"
+expect_check "$d" names "lib/bin/config_audit/extra.py:1: lib/README.md の表に載っていない" "lib/README.md に無い、子フォルダの中身"
 
 d=$(copy doc-name)
 cp "$d/docs/config/testing.md" "$d/docs/config/Test_Notes.md"
-expect_check "$d" names "docs/config/Test_Notes.md:1 docs/ の文書の名前は" "kebab-case でない docs の文書"
+expect_check "$d" names "docs/config/Test_Notes.md:1: docs/ の文書の名前は" "kebab-case でない docs の文書"
 
 d=$(copy env-unlisted)
 printf 'echo "${CC_UI_EXTRA:-}"\n' >>"$d/dotclaude/skills/ui-record/scripts/tile-frames.sh"
@@ -594,7 +594,7 @@ expect_check "$d" env-names "環境変数の表にあるが、どのフックも
 
 d=$(copy hook-unregistered)
 cp "$d/dotclaude/hooks/shell-check.py" "$d/dotclaude/hooks/shell-extra.py"
-expect_check "$d" hook-registered "dotclaude/hooks/shell-extra.py:1 settings.json に登録が無いフック: shell-extra" "登録の無いフック"
+expect_check "$d" hook-registered "dotclaude/hooks/shell-extra.py:1: settings.json に登録が無いフック: shell-extra" "登録の無いフック"
 
 rewrite_settings() {
     local file=$1/dotclaude/settings.json tmp
@@ -624,11 +624,11 @@ expect_check "$d" settings-order "PreToolUse の Bash のフックは名前の�
 
 d=$(copy lib-path-form)
 replace "$d/bin/docs-tech-icons.py" 'os.path.realpath(__file__)' 'os.path.abspath(__file__)'
-expect_check "$d" python-scripts "bin/docs-tech-icons.py:9 lib を読む行は、この形にそろえる" "lib を読む行の別の書き方"
+expect_check "$d" python-scripts "bin/docs-tech-icons.py:9: lib を読む行は、この形にそろえる" "lib を読む行の別の書き方"
 
 d=$(copy lib-path-depth)
 replace "$d/dotclaude/hooks/shell-check.py" '"..", "..", "lib"' '"..", "lib"'
-expect_check "$d" python-scripts "dotclaude/hooks/shell-check.py:7 lib を読む行は、この形にそろえる" "lib を読む行の深さの違い"
+expect_check "$d" python-scripts "dotclaude/hooks/shell-check.py:7: lib を読む行は、この形にそろえる" "lib を読む行の深さの違い"
 
 d=$(copy path-new-root)
 mkdir -p "$d/tools"

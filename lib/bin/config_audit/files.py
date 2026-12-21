@@ -54,9 +54,10 @@ def fields_of(path):
     return front_matter(read(path).split("\n")) or {}
 
 
+@functools.cache
 def outside_code(path):
     lines = read(path).split("\n")
-    return [(number, line) for number, (line, (mark, _)) in enumerate(zip(lines, fence_marks(lines)), 1) if mark is None]
+    return tuple((number, line) for number, (line, (mark, _)) in enumerate(zip(lines, fence_marks(lines)), 1) if mark is None)
 
 
 def headings(path):
@@ -99,7 +100,7 @@ def entry_targets():
 
 
 def naming_table(heading, first_column):
-    return table_under(read(NAMING).split("\n"), heading, first_column)
+    return table_under(read(NAMING).split("\n"), heading, first_column) if os.path.exists(NAMING) else []
 
 
 def layout_table(heading, first_column):

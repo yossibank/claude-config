@@ -26,56 +26,26 @@ case $status in
     *) [[ $(<"$errors") == *"no checks reported"* ]] || { echo "NG gh pr checks が通らない: $(<"$errors")"; exit 1; } ;;
 esac
 
-gh api graphql --paginate -F owner="$owner" -F name="$name" -F pr="$pr" -f query='
+pr_connection() {
+    local label=$1 connection=$2 fields=$3 filter=$4
+    gh api graphql --paginate -F owner="$owner" -F name="$name" -F pr="$pr" -f query='
 query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $pr) {
-      reviewThreads(first: 100, after: $endCursor) {
+      '"$connection"'(first: 100, after: $endCursor) {
         pageInfo { hasNextPage endCursor }
-        nodes { id isResolved path line comments(first: 1) { nodes { author { login } body } } }
+        nodes { '"$fields"' }
       }
     }
   }
-}' -q '
-.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)
-| "THREAD \(.id) \(.path):\(.line // "-") @\(.comments.nodes[0].author.login // "-"): \((.comments.nodes[0].body // "") | split("\n")[0] // "")"
-' || {
-    echo "NG gh api graphql が通らない（THREAD）"
-    exit 1
+}' -q ".data.repository.pullRequest.$connection.nodes[] $filter" || {
+        echo "NG gh api graphql が通らない（${label}）"
+        exit 1
+    }
 }
 
-gh api graphql --paginate -F owner="$owner" -F name="$name" -F pr="$pr" -f query='
-query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $pr) {
-      reviews(first: 100, after: $endCursor) {
-        pageInfo { hasNextPage endCursor }
-        nodes { author { login } state body url }
-      }
-    }
-  }
-}' -q '
-.data.repository.pullRequest.reviews.nodes[] | select((.body // "") != "")
-| "REVIEW \(.state) @\(.author.login // "-"): \(.body | split("\n")[0]) \(.url)"
-' || {
-    echo "NG gh api graphql が通らない（REVIEW）"
-    exit 1
-}
-
-gh api graphql --paginate -F owner="$owner" -F name="$name" -F pr="$pr" -f query='
-query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $pr) {
-      comments(first: 100, after: $endCursor) {
-        pageInfo { hasNextPage endCursor }
-        nodes { author { login } body url }
-      }
-    }
-  }
-}' -q '
-.data.repository.pullRequest.comments.nodes[]
-| "COMMENT @\(.author.login // "-"): \((.body // "") | split("\n")[0]) \(.url)"
-' || {
-    echo "NG gh api graphql が通らない（COMMENT）"
-    exit 1
-}
+pr_connection THREAD reviewThreads 'id isResolved path line comments(first: 1) { nodes { author { login } body } }' '| select(.isResolved | not)
+| "THREAD \(.id) \(.path):\(.line // "-") @\(.comments.nodes[0].author.login // "-"): \((.comments.nodes[0].body // "") | split("\n")[0] // "")"'
+pr_connection REVIEW reviews 'author { login } state body url' '| select((.body // "") != "")
+| "REVIEW \(.state) @\(.author.login // "-"): \(.body | split("\n")[0]) \(.url)"'
+pr_connection COMMENT comments 'author { login } body url' '| "COMMENT @\(.author.login // "-"): \((.body // "") | split("\n")[0]) \(.url)"'

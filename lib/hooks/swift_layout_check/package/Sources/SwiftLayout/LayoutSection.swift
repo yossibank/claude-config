@@ -58,13 +58,45 @@ extension LayoutSection {
     var hasActions: Bool {
         members.contains { !$0.isPart }
     }
-}
 
-private extension LayoutSection {
     var members: [DeclSyntax] {
         node.as(ExtensionDeclSyntax.self)?.memberBlock.members.map(\.decl) ?? []
     }
 
+    static func blended(in group: [LayoutSection]) -> [LayoutSection] {
+        group.filter { $0.hasParts && $0.hasActions }
+    }
+
+    static func reversed(in group: [LayoutSection]) -> [LayoutSection] {
+        zip(group, group.dropFirst()).filter { !$0.hasParts && $1.hasParts }.map(\.1)
+    }
+
+    static func typePath(
+        from start: Syntax?,
+        allowsWhere: Bool
+    ) -> [String]? {
+        var names: [String] = []
+        var current = start
+
+        while let syntax = current {
+            if let parent = syntax.as(ExtensionDeclSyntax.self) {
+                guard allowsWhere || parent.genericWhereClause == nil else {
+                    return nil
+                }
+
+                names.insert(parent.extendedType.trimmedDescription.replacing(/<.*>/, with: ""), at: 0)
+            } else if let name = syntax.as(DeclSyntax.self)?.typeName {
+                names.insert(name, at: 0)
+            }
+
+            current = syntax.parent
+        }
+
+        return names
+    }
+}
+
+private extension LayoutSection {
     init(
         node: DeclSyntax,
         slot: Slot,

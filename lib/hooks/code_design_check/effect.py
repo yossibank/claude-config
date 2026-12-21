@@ -3,7 +3,7 @@ import os
 import re
 
 from hooks.code_design_check.modules import masked, module_holds, read, sources, swift_module
-from hooks.code_design_check.state import SWIFT_ACCESS, SWIFT_ATTRIBUTES, block_end, observable_classes
+from hooks.code_design_check.state import SWIFT_ACCESS, SWIFT_ATTRIBUTES, closing_line, observable_classes
 from hooks.code_design_check.view import COMPOSABLE, is_part_library, top_lines
 
 MODEL_PARTS = ("state", "input", "dependencies")
@@ -52,7 +52,7 @@ def folder_types(folder):
             found, _, observed = declared(code)
             views |= found
             classes |= observed
-            held = held or bool(found) and any(SWIFT_HELD_MODEL.search(line) for line in code)
+            held = held or (bool(found) and any(SWIFT_HELD_MODEL.search(line) for line in code))
     return frozenset(views), frozenset(classes), held
 
 
@@ -116,7 +116,7 @@ def view_lines(code):
             if "{" in line and line.count("{") == line.count("}"):
                 yield index
             else:
-                yield from range(index, block_end(code, index, found.group(1)))
+                yield from range(index, closing_line(code, index, found.group(1)))
 
 
 def kept_tasks(code):

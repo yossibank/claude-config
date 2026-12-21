@@ -4,7 +4,7 @@ import urllib.parse
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "lib"))
 
-from store_api import PAGES, EmptyReviewFeed, ReviewPageError, clean, itunes_json, reason, require_app_id, review_pages  # noqa: E402
+from store_api import LOW_RATING, PAGES, EmptyReviewFeed, ReviewPageError, clean, itunes_json, reason, require_app_id, review_pages  # noqa: E402
 from dates import month_of  # noqa: E402
 from script_io import Failure, fail, require_month, run_main  # noqa: E402
 
@@ -26,38 +26,36 @@ def ratings(app, month):
     low = 0
     notice = ""
     pages = 0
+    older = False
 
     try:
         for entries in review_pages(app):
             pages += 1
-            older = False
             for entry in entries:
                 updated = month_of(entry["updated"]["label"])
                 if updated < month:
                     older = True
-                    continue
-                if updated == month:
+                elif updated == month:
                     reviews += 1
-                    low += int(entry["im:rating"]["label"]) <= 2
+                    low += int(entry["im:rating"]["label"]) <= LOW_RATING
             if older:
                 break
-        else:
-            if pages == PAGES:
-                notice = f"レビューは新しい順に {PAGES} ページ（上限）までしか読めない。{month} の分を数え切れていないかもしれない"
+        if not older and pages == PAGES:
+            notice = f"レビューは新しい順に {PAGES} ページ（上限）までしか読めない。{month} の分を数え切れていないかもしれない"
     except ReviewPageError as error:
         if error.page == 1:
             raise Failure(f"レビューを読めなかった: {reason(error.cause)}") from error
         notice = error.notice
     except EmptyReviewFeed:
-        reviews = low = "—"
+        reviews = low = None
         notice = "レビューの RSS が 1 ページ目から空だった。レビューが無いか、RSS が返していない"
 
     fields = [
         clean(info["trackName"]),
         f"{info.get('averageUserRating', 0):.1f}",
         str(info.get("userRatingCount", 0)),
-        str(reviews),
-        str(low),
+        "—" if reviews is None else str(reviews),
+        "—" if low is None else str(low),
     ]
     return fields, notice
 

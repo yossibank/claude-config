@@ -1,3 +1,6 @@
+from code_comments import nest_step, note
+
+
 def mask(text, comments=None):
     """コメント・文字列・文字の中身を空白にし、行ごとの文字数を変えずに行の一覧で返す。comments を渡すと、コメントの行の番号と中身を足す。"""
     out = []
@@ -9,15 +12,10 @@ def mask(text, comments=None):
         top = stack[-1] if stack else None
         shown = top is None
         if block:
-            if text.startswith("/*", i):
-                block += 1
+            block, step = nest_step(text, i, block)
+            if step:
                 out.append("  ")
-                i += 2
-                continue
-            if text.startswith("*/", i):
-                block -= 1
-                out.append("  ")
-                i += 2
+                i += step
                 continue
             out.append("\n" if c == "\n" else " ")
         elif shown or top[0] == "interp":
@@ -85,8 +83,3 @@ def mask(text, comments=None):
             out.append("\n" if c == "\n" else " ")
         i += 1
     return "".join(out).split("\n")
-
-
-def note(comments, text, start, end):
-    if comments is not None:
-        comments.append((text.count("\n", 0, start) + 1, text[start : end if end >= 0 else len(text)]))

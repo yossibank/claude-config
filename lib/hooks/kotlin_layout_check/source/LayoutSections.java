@@ -20,6 +20,14 @@ final class LayoutSections {
         "@Preview",
     };
 
+    static final int CONST = 0;
+    static final int FILE_TYPE = 1;
+    static final int PUBLIC_TYPE = 2;
+    static final int OPEN_VALUE = 3;
+    static final int PRIVATE_TYPE = 4;
+    static final int PRIVATE_VALUE = 5;
+    static final int PREVIEW = 6;
+
     private LayoutSections() {}
 
     static List<LayoutFinding> findings(LayoutSource source) {
@@ -56,38 +64,38 @@ final class LayoutSections {
 
     /** 区画の番号。区画に当たらない宣言は -1。 */
     static int rank(KtDeclaration declaration, String stem) {
-        boolean isPrivate = LayoutDecls.isPrivate(declaration);
+        boolean isPrivate = LayoutDeclarations.isPrivate(declaration);
 
         if (declaration instanceof KtNamedFunction function) {
-            if (LayoutDecls.isPreview(function)) {
-                return 6;
+            if (LayoutDeclarations.isPreview(function)) {
+                return PREVIEW;
             }
 
-            return isPrivate ? 4 : 3;
+            return isPrivate ? PRIVATE_TYPE : OPEN_VALUE;
         }
 
         if (declaration instanceof KtProperty property) {
             if (property.hasModifier(KtTokens.CONST_KEYWORD) && !isPrivate) {
-                return 0;
+                return CONST;
             }
 
             if (property.getReceiverTypeReference() != null) {
-                return isPrivate ? 4 : 3;
+                return isPrivate ? PRIVATE_TYPE : OPEN_VALUE;
             }
 
-            return isPrivate ? 5 : 3;
+            return isPrivate ? PRIVATE_VALUE : OPEN_VALUE;
         }
 
         if (declaration instanceof KtClassOrObject type) {
             if (stem.equals(type.getName())) {
-                return 1;
+                return FILE_TYPE;
             }
 
-            return isPrivate ? 4 : 2;
+            return isPrivate ? PRIVATE_TYPE : PUBLIC_TYPE;
         }
 
         if (declaration instanceof KtTypeAlias) {
-            return isPrivate ? 4 : 2;
+            return isPrivate ? PRIVATE_TYPE : PUBLIC_TYPE;
         }
 
         return -1;
@@ -123,15 +131,15 @@ final class LayoutSections {
         boolean seenInternal = false;
 
         for (KtDeclaration declaration : declarations) {
-            if (rank(declaration, source.stem) != 3) {
+            if (rank(declaration, source.stem) != OPEN_VALUE) {
                 continue;
             }
 
-            int access = LayoutDecls.access(declaration);
+            int access = LayoutDeclarations.access(declaration);
 
-            if (access == LayoutDecls.INTERNAL) {
+            if (access == LayoutDeclarations.INTERNAL) {
                 seenInternal = true;
-            } else if (access == LayoutDecls.PUBLIC && seenInternal) {
+            } else if (access == LayoutDeclarations.PUBLIC && seenInternal) {
                 findings.add(source.finding(declaration, "K2: 拡張だけのファイルは、公開・internal・private の順に並べる"));
             }
         }

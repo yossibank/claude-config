@@ -3,11 +3,12 @@ import re
 import sys
 from collections import Counter
 
-from code_files import root_of
-from hook_io import VERIFY_PREFIX, from_verify
+from code_files import is_test, is_tooling, root_of
+from hook_io import VERIFY_PREFIX, block, from_verify, notify, target_paths
 
 LINE_REF = re.compile(r":\d+")
 WRITE_BASELINE = "--write-baseline"
+FIX = "--fix"
 
 
 class Baseline:
@@ -76,8 +77,7 @@ class Baseline:
         checked = {os.path.realpath(path) for path in paths}
         for root, entries in left.items():
             for entry in sorted(entry for entry, count in entries.items() if count > 0):
-                target = os.path.realpath(self.path_of(root, entry))
-                if target in checked or not os.path.exists(target):
+                if not self.kept_entry(root, entry, checked):
                     report.append(f"{os.path.join(root, self.name)}: 基準線にある外れが、もう無い。行を消す: {entry}")
         return report
 
@@ -88,5 +88,17 @@ class Baseline:
         prefix = VERIFY_PREFIX if from_verify() else ""
         report = self.unknown_of(paths, findings, from_verify())
         if report:
-            print(header + "\n" + "\n".join(prefix + line for line in report), file=sys.stderr)
-            sys.exit(2)
+            block(header, [prefix + line for line in report])
+
+
+def run_layout(suffix, header, baseline, check, fix):
+    paths = [path for path in target_paths(suffix) if not is_tooling(path) and not is_test(path)]
+    if FIX in sys.argv[1:]:
+        fix(paths)
+        return
+    layout, skipped = check(paths, from_verify())
+    if skipped:
+        notify(skipped)
+        return
+    findings = [(path, line, message) for path in paths for line, message in layout.get(path, ())]
+    baseline.report(header, paths, findings)

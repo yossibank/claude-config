@@ -18,14 +18,14 @@ import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtPropertyAccessor;
 
 /** 宣言の見分け方。アクセス・注釈・保存プロパティ・まとまり。 */
-final class LayoutDecls {
+final class LayoutDeclarations {
     static final int PUBLIC = 1;
     static final int INTERNAL = 2;
     static final int PRIVATE = 3;
 
     static final Set<String> COMPUTED_DELEGATES = Set.of("lazy", "derivedStateOf");
 
-    private LayoutDecls() {}
+    private LayoutDeclarations() {}
 
     static int access(KtModifierListOwner owner) {
         if (owner.hasModifier(KtTokens.PRIVATE_KEYWORD)) {

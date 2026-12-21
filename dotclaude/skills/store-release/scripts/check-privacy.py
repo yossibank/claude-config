@@ -21,7 +21,7 @@ C_CALLS = {
     "NSPrivacyAccessedAPICategoryFileTimestamp": ["stat", "lstat", "fstat", "fstatat", "getattrlist"],
     "NSPrivacyAccessedAPICategoryDiskSpace": ["statfs", "fstatfs", "statvfs", "fstatvfs"],
 }
-SKIP = {".build", ".swiftpm", "DerivedData", ".git", "Tests", "Pods", "build"}
+SKIP = {".build", ".swiftpm", "DerivedData", ".git", "Pods", "build"}
 
 
 def declared_in(manifest):

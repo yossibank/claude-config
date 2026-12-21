@@ -120,17 +120,17 @@ import os
 import subprocess
 import sys
 exec(os.environ["PY_PRELUDE"])
-from hooks.kotlin_layout_check import runner
+import hook_layout
 
 base = [sys.argv[2]]
 try:
-    runner.run(base, ["a.kt"])
+    hook_layout.run("kotlin-layout", base, ["a.kt"])
 except RuntimeError as error:
     print("失敗:", error)
 base = [sys.argv[3]]
-runner.RUN_TIMEOUT = 1
+hook_layout.RUN_TIMEOUT = 1
 try:
-    runner.run(base, ["a.kt"])
+    hook_layout.run("kotlin-layout", base, ["a.kt"])
 except subprocess.TimeoutExpired:
     print("時間切れ")
 EOF
