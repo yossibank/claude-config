@@ -1,7 +1,7 @@
 import os
 import re
 
-from hooks.code_design_check.state import KOTLIN_TOP, SWIFT_ACCESS, SWIFT_ATTRIBUTES, block_end, next_code
+from hooks.code_design_check.state import KOTLIN_TOP, SWIFT_ACCESS, SWIFT_ATTRIBUTES, closing_line, next_code
 
 PART_LIBRARY = "designsystem"
 HELD_SUFFIXES = ("Model", "Flow", "Drag")
@@ -19,7 +19,8 @@ HEAD = re.compile(r"[A-Z]\w*(?:\.[A-Z]\w*)*")
 GENERIC = re.compile(r"<.*>$")
 COMPOSABLE = re.compile(r"@Composable\b")
 KOTLIN_ACCESS = r"(?:(?:public|internal|private|override|inline|suspend|operator)\s+)*"
-KOTLIN_FUN = re.compile("^" + SWIFT_ATTRIBUTES + KOTLIN_ACCESS + r"fun\b")
+KOTLIN_ANNOTATIONS = SWIFT_ATTRIBUTES
+KOTLIN_FUN = re.compile("^" + KOTLIN_ANNOTATIONS + KOTLIN_ACCESS + r"fun\b")
 KOTLIN_PREVIEW = "@Preview"
 KOTLIN_MADE = re.compile(r"\b(?P<maker>mutable\w*State\w*Of)\s*(?:<(?P<generic>[^(]*)>)?\s*\((?P<held>.*)")
 KOTLIN_NAMED = re.compile(r"\b(?:var|val)\s+(?P<name>\w+)\s*(?::\s*(?P<type>[^=]+?))?\s*(?:\bby\b|=)")
@@ -52,22 +53,16 @@ def last_part(text, mark):
     return text[start:]
 
 
-def swift_leaf(kind):
+def type_leaf(kind, box, *, pairs=True, unqualified=False):
     kind = kind.strip()
     if kind.endswith(("?", "!")):
-        return swift_leaf(kind[:-1])
-    if kind.startswith("[") and kind.endswith("]"):
-        return swift_leaf(last_part(kind[1:-1], ":"))
-    found = SWIFT_BOX.fullmatch(kind)
-    return swift_leaf(last_part(found.group(1), ",")) if found else kind
-
-
-def kotlin_leaf(kind):
-    kind = kind.strip()
-    if kind.endswith("?"):
-        return kotlin_leaf(kind[:-1])
-    found = KOTLIN_BOX.fullmatch(kind)
-    return kotlin_leaf(last_part(found.group(1), ",")) if found else kind
+        return type_leaf(kind[:-1], box, pairs=pairs, unqualified=unqualified)
+    if kind.startswith("[") and kind.endswith("]") and (pairs or ":" not in kind):
+        return type_leaf(last_part(kind[1:-1], ":"), box, pairs=pairs, unqualified=unqualified)
+    found = box.fullmatch(kind)
+    if found:
+        return type_leaf(last_part(found.group(1), ","), box, pairs=pairs, unqualified=unqualified)
+    return re.sub(r"^(?:\w+\.)*", "", kind) if unqualified else kind
 
 
 def head(value):
@@ -87,7 +82,7 @@ def swift_layouts(code):
     for index, line in enumerate(code):
         found = SWIFT_LAYOUT.match(line)
         if found and line.rstrip().endswith("{"):
-            yield index, block_end(code, index, found.group(1)), found.group(1)
+            yield index, closing_line(code, index, found.group(1)), found.group(1)
 
 
 def check_swift_layout(code):
@@ -101,7 +96,7 @@ def check_swift_layout(code):
             name, kind = found.group("name"), swift_kind(found)
             if not kind:
                 yield index + 1, f"Layout の値には、型を書く: {name}。置けるのは、寸法・位置・スクロールの型だけである"
-            elif swift_leaf(kind) not in SWIFT_METRICS and bare(swift_leaf(kind)) not in phases:
+            elif type_leaf(kind, SWIFT_BOX) not in SWIFT_METRICS and bare(type_leaf(kind, SWIFT_BOX)) not in phases:
                 yield index + 1, f"Layout に置けるのは、寸法・位置・スクロールの型と、動きの段階の型だけにする: {name}。意味のある状態は、モデルの state に移す"
 
 
@@ -111,8 +106,8 @@ def metric_holders(code):
         if not head:
             continue
         pattern = re.compile("^" + head.group(1) + "    " + SWIFT_MEMBER)
-        kinds = [swift_kind(found) for index in range(start + 1, block_end(code, start, head.group(1))) if (found := pattern.match(code[index]))]
-        if kinds and all(kind and swift_leaf(kind) in SWIFT_METRICS for kind in kinds):
+        kinds = [swift_kind(found) for index in range(start + 1, closing_line(code, start, head.group(1))) if (found := pattern.match(code[index]))]
+        if kinds and all(kind and type_leaf(kind, SWIFT_BOX) in SWIFT_METRICS for kind in kinds):
             yield head.group(2)
 
 
@@ -125,10 +120,10 @@ def check_swift_view(path, code):
         if not found or SWIFT_PREVIEW.search(line):
             continue
         kind = swift_kind(found)
-        name = bare(swift_leaf(kind))
+        name = bare(type_leaf(kind, SWIFT_BOX))
         if name.endswith(HELD_SUFFIXES) or name == "Layout" or name.endswith(".Layout"):
             continue
-        if kind and (swift_leaf(kind) in SWIFT_METRICS or name in holders):
+        if kind and (type_leaf(kind, SWIFT_BOX) in SWIFT_METRICS or name in holders):
             fix = "見た目の値は、入れ子の struct Layout にまとめる"
         else:
             fix = "意味のある状態は、モデルの state に移す"
@@ -180,7 +175,7 @@ def kotlin_layouts(code):
     for index, line in enumerate(code):
         found = KOTLIN_LAYOUT.match(line)
         if found and line.rstrip().endswith("{"):
-            yield index, block_end(code, index, found.group(1)), found.group(1)
+            yield index, closing_line(code, index, found.group(1)), found.group(1)
 
 
 def check_kotlin_layout(code):
@@ -193,7 +188,7 @@ def check_kotlin_layout(code):
             name, kind = found.group("name"), member_kind(found.group("rest"))
             if not kind:
                 yield index + 1, f"Layout の値には、型を書く: {name}。置けるのは、寸法と位置の型だけである"
-            elif kotlin_leaf(kind) not in KOTLIN_METRICS:
+            elif type_leaf(kind, KOTLIN_BOX) not in KOTLIN_METRICS:
                 yield index + 1, f"Layout に置けるのは、寸法と位置の型だけにする: {name}。意味のある状態は、モデルの State に移す"
 
 
@@ -226,7 +221,7 @@ def check_kotlin_view(path, code):
         named = KOTLIN_NAMED.search(line[: made.start()])
         kind = made_kind(named.group("type") if named else "", made)
         label = f"{made.group('maker')}: {named.group('name')}" if named else made.group("maker")
-        if kind and kotlin_leaf(kind) in KOTLIN_METRICS:
+        if kind and type_leaf(kind, KOTLIN_BOX) in KOTLIN_METRICS:
             fix = "見た目の値は、class Layout にまとめる"
         else:
             fix = "意味のある状態は、モデルの State に移す"

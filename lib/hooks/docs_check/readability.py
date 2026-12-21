@@ -1,6 +1,6 @@
 import re
 
-from hooks.docs_check.rows import COMMA_LIMIT, HAS_JA, LIST_ITEM, is_separator, pieces_of, table_cells, tables
+from hooks.docs_check.rows import COMMA_LIMIT, HAS_JA, LIST_ITEM, NON_PROSE, is_separator, pieces_of, table_cells, tables
 from md_doc import BARE_LINK
 
 TABLE_ROW_LIMIT = 200
@@ -66,7 +66,7 @@ def check_alert_lists(doc):
 def check_words(doc):
     found = []
     for row in doc.rows:
-        if row.what in ("code", "math", "blank", "heading") or is_separator(row):
+        if row.what in NON_PROSE or is_separator(row):
             continue
         for piece in pieces_of(row):
             last = piece.split("。")[-1]

@@ -56,14 +56,14 @@ def main():
 
     entries = read_drafts(path)
     targets = approved(entries)
-    if not dry_run:
-        require_keys(ASC_KEYS)
 
     if dry_run:
         for entry in targets:
             print(json.dumps(payload(entry), ensure_ascii=False))
         print(f"OK 送らずに {len(targets)} 件の中身を出した")
         return
+
+    require_keys(ASC_KEYS)
 
     for entry in targets:
         label = f"{entry.get('app', '')} {entry['id']}"

@@ -5,6 +5,7 @@ from md_doc import EMOJI, bare, body_emojis
 JA = r"々぀-ヺー-ヿ一-鿿"
 HTML_TAGS = {"img", "picture", "source", "table", "thead", "tbody", "tr", "th", "td", "details", "summary"}
 HUMAN_TAGS = {"kbd"}
+NON_PROSE = ("code", "math", "blank", "heading")
 SENTENCE_LIMIT = 60
 COMMA_LIMIT = 3
 SENTENCES = 3
@@ -189,7 +190,7 @@ def check_rows(doc):
     found = []
     followings = following_kinds(doc.rows)
     for index, row in enumerate(doc.rows):
-        if row.what in ("code", "math", "blank", "heading"):
+        if row.what in NON_PROSE:
             continue
         found += check_preface(row, *followings[index])
         found += check_marks(doc, row)

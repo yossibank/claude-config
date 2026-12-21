@@ -42,8 +42,8 @@ final class LayoutComposable {
     }
 
     static void walk(LayoutSource source, PsiElement element, List<LayoutFinding> findings) {
-        if (element instanceof KtNamedFunction function && LayoutDecls.isComposable(function)
-            && !LayoutDecls.isPreview(function) && function.getBodyExpression() instanceof KtBlockExpression body) {
+        if (element instanceof KtNamedFunction function && LayoutDeclarations.isComposable(function)
+            && !LayoutDeclarations.isPreview(function) && function.getBodyExpression() instanceof KtBlockExpression body) {
             findings.addAll(check(source, body));
         }
 
@@ -92,7 +92,7 @@ final class LayoutComposable {
                 return EFFECT;
             }
 
-            String name = LayoutDecls.calleeName(call);
+            String name = LayoutDeclarations.calleeName(call);
             return !name.isEmpty() && Character.isUpperCase(name.charAt(0)) ? VIEW : 0;
         }
 

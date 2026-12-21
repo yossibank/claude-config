@@ -4,6 +4,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 source "$here/../lib/git.sh"
 source "$here/../lib/build_log.sh"
+source "$here/../lib/launchd.sh"
 
 label=com.claude-config.pr-merge
 stop_label=auto-merge-stopped
@@ -146,7 +147,7 @@ $(show_errors "$log.checks")
 }
 
 resolve_pr() {
-    claude_reason=""
+    local claude_reason=""
     if pgrep -qx xcodebuild; then
         echo "SKIP $slug#$number xcodebuild が動いているので、次の回に回す" >&2
         return 0
@@ -177,6 +178,7 @@ resolve_pr() {
 }
 
 handle_pr() {
+    local key log
     key="${slug//\//_}-$number"
     log="$state/$key.log"
     : >"$log"
@@ -211,7 +213,7 @@ refresh_base() {
 }
 
 run_repo() {
-    local list
+    local list repo name wt base base_oid slug number head oid url title
     repo=$(resolve_repo "$1") || return 1
     name=$(basename "$repo")
     wt=$(worktree_root "$name-pr-merge")
@@ -228,66 +230,30 @@ run_repo() {
 }
 
 run_all() {
-    local target holder
+    local target
     mkdir -p "$state"
-    if ! mkdir "$state/lock" 2>/dev/null; then
-        holder=$(cat "$state/lock/pid" 2>/dev/null || true)
-        if [[ -n $holder ]] && ! kill -0 "$holder" 2>/dev/null; then
-            rm -rf "$state/lock"
-        fi
-        mkdir "$state/lock" 2>/dev/null || {
-            echo "SKIP 前の回がまだ動いている" >&2
-            exit 0
-        }
-    fi
+    take_lock "$state/lock" || {
+        echo "SKIP 前の回がまだ動いている" >&2
+        exit 0
+    }
     trap 'rm -rf "$state/lock"' EXIT
-    echo $$ >"$state/lock/pid"
     for target in "$@"; do
         (run_repo "$target") || echo "NG $target を回せなかった"
     done
 }
 
 install_agent() {
-    local plist="$HOME/Library/LaunchAgents/$label.plist" target args=""
+    local target schedule targets=()
     for target in "$@"; do
         target=$(resolve_repo "$target") || {
             echo "$target"
             exit 1
         }
-        args+="        <string>$target</string>
-"
+        targets+=("$target")
     done
-    mkdir -p "$(dirname "$plist")" "$HOME/Library/Logs"
-    cat >"$plist" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>$label</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/bin/bash</string>
-        <string>$here/pr-merge.sh</string>
-        <string>run</string>
-$args    </array>
-    <key>EnvironmentVariables</key>
-    <dict>
-        <key>PATH</key>
-        <string>$PATH</string>
-    </dict>
-    <key>StartInterval</key>
-    <integer>1800</integer>
-    <key>StandardOutPath</key>
-    <string>$HOME/Library/Logs/pr-merge.log</string>
-    <key>StandardErrorPath</key>
-    <string>$HOME/Library/Logs/pr-merge.log</string>
-</dict>
-</plist>
-EOF
-    launchctl bootout "gui/$(id -u)/$label" >/dev/null 2>&1 || true
-    launchctl bootstrap "gui/$(id -u)" "$plist"
-    echo "OK $plist を入れた"
+    schedule='    <key>StartInterval</key>
+    <integer>1800</integer>'
+    install_launch_agent "$label" "$here/pr-merge.sh" pr-merge.log "$schedule" run "${targets[@]}"
 }
 
 [[ $# -ge 2 ]] || usage

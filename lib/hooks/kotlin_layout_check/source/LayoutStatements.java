@@ -74,7 +74,7 @@ final class LayoutStatements {
     }
 
     static void walk(LayoutSource source, PsiElement element, boolean isSkipped, List<LayoutFinding> findings) {
-        if (element instanceof KtNamedFunction function && LayoutDecls.isPreview(function)) {
+        if (element instanceof KtNamedFunction function && LayoutDeclarations.isPreview(function)) {
             return;
         }
 
@@ -101,18 +101,18 @@ final class LayoutStatements {
             return false;
         }
 
-        String name = LayoutDecls.calleeName(call);
+        String name = LayoutDeclarations.calleeName(call);
         return !name.isEmpty() && Character.isUpperCase(name.charAt(0));
     }
 
     /** 組み立ての中で、処理を書くラムダ。効果と on で始まる引数だけを処理と見る。 */
     static boolean isLogicInView(KtLambdaExpression lambda) {
         KtCallExpression call = callOf(lambda);
-        return call != null && isEffect(call) || isHandler(lambda);
+        return (call != null && isEffect(call)) || isHandler(lambda);
     }
 
     static boolean isEffect(KtCallExpression call) {
-        return EFFECT.matcher(LayoutDecls.calleeName(call)).matches();
+        return EFFECT.matcher(LayoutDeclarations.calleeName(call)).matches();
     }
 
     static boolean isHandler(KtLambdaExpression lambda) {
@@ -175,7 +175,7 @@ final class LayoutStatements {
 
     static Use use(KtLambdaExpression lambda) {
         KtCallExpression call = callOf(lambda);
-        String name = call == null ? "" : LayoutDecls.calleeName(call);
+        String name = call == null ? "" : LayoutDeclarations.calleeName(call);
 
         if (isHandler(lambda) || UNIT_CALLEES.contains(name) || call != null && isEffect(call)) {
             return Use.NONE;
@@ -301,7 +301,7 @@ final class LayoutStatements {
                 }
             } else if (isPlain && !isInit && count <= SHORT_COUNT) {
                 if (hasBlank) {
-                    findings.add(source.finding(before, after, "K7: 1 行の文が 3 つまでのブロックには、空行を入れない", false));
+                    findings.add(source.finding(before, after, "K7: 1 行の文が " + SHORT_COUNT + " つまでのブロックには、空行を入れない", false));
                 }
             } else if (isDeclarationsAndExit) {
                 if (hasBlank) {

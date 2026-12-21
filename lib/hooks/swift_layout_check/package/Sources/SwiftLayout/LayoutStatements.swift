@@ -100,7 +100,7 @@ private extension LayoutStatements {
         let isPlain = !kinds.contains(.block) && !kinds.contains(.parent)
 
         if isPlain, !isInit, items.count <= Self.shortCount {
-            return blanks(in: items, "L7: 1 行の文が 3 つまでのブロックには、空行を入れない")
+            return blanks(in: items, "L7: 1 行の文が \(Self.shortCount) つまでのブロックには、空行を入れない")
         }
 
         if kinds.dropLast().allSatisfy({ $0 == .declaration }), kinds.last == .exit {

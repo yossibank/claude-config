@@ -49,12 +49,16 @@ def target_paths(suffix):
     return [path for path in map(os.path.abspath, filter(None, paths)) if path.endswith(suffix) and os.path.isfile(path)]
 
 
+def block(header, lines):
+    print(header + "\n" + "\n".join(lines), file=sys.stderr)
+    sys.exit(2)
+
+
 def block_on_findings(header, paths, check):
     prefix = VERIFY_PREFIX if from_verify() else ""
     report = [f"{prefix}{path}:{n}: {m}" for path in paths for n, m in check(path)]
     if report:
-        print(header + "\n" + "\n".join(report), file=sys.stderr)
-        sys.exit(2)
+        block(header, report)
 
 
 def notify(message):

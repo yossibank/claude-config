@@ -37,11 +37,16 @@ update_record() {
     trap - EXIT
 }
 
+read_state() {
+    state=$("$(dirname "$0")/hash-state.sh" "$repo") || { echo "NG ワークツリーの状態を読めない"; exit 1; }
+}
+
 if [[ $label == --status ]]; then
     [[ -s $record ]] || { echo "NG run-check.sh で通した確認が無い"; exit 1; }
-    state=$("$(dirname "$0")/hash-state.sh" "$repo") || { echo "NG ワークツリーの状態を読めない"; exit 1; }
+    read_state
     required=""
-    [[ ! -f $(git_file "$repo" pr-required) ]] || required=$(<"$(git_file "$repo" pr-required)")
+    required_file=$(git_file "$repo" pr-required)
+    [[ ! -f $required_file ]] || required=$(<"$required_file")
     awk -F '\t' -v state="$state" -v required="$required" '
         NF < 3 { next }
         $1 == "OK" && $3 == state && required != "" && $4 == required { found = 1 }
@@ -69,11 +74,12 @@ logs=$(git_file "$repo" pr-check-logs)
 log="$logs/${label//[^A-Za-z0-9._-]/_}.log"
 mkdir -p "$logs"
 
-before=$("$(dirname "$0")/hash-state.sh" "$repo") || { echo "NG ワークツリーの状態を読めない"; exit 1; }
+read_state
+before=$state
 status=0
 (cd "$repo" && "$@") >| "$log" 2>&1 || status=$?
 [[ $status == 0 ]] && result=OK || result=NG
-state=$("$(dirname "$0")/hash-state.sh" "$repo") || { echo "NG ワークツリーの状態を読めない"; exit 1; }
+read_state
 [[ $state == "$before" ]] || result=NG
 
 update_record "$label" "$(printf '%s\t%s\t%s\t%s' "$result" "$label" "$state" "$*")"

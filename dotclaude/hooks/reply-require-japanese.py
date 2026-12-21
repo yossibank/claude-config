@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lib"))
 
 from hook_io import read_payload, run_hook  # noqa: E402
-from hook_state import prepare_state, safe_name, state_folder  # noqa: E402
+from hook_state import prepare_state, session_key, state_folder  # noqa: E402
 
 MIN_WORDS = 8
 TAIL = 64 * 1024
@@ -79,7 +79,7 @@ def excerpt(text):
 
 def is_flagged(data, key):
     prepare_state(STATE, STALE)
-    path = Path(STATE, safe_name(f"{data.get('session_id', '')}-{data.get('agent_id', 'main')}"))
+    path = Path(STATE, session_key(data))
     seen = path.read_text(encoding="utf-8").split() if path.is_file() else []
     if key in seen:
         return True

@@ -17,6 +17,11 @@ import org.jetbrains.kotlin.psi.KtSecondaryConstructor;
 
 /** K3・K4・K6。クラスの中の順、入れ子の深さ、宣言の空行。 */
 final class LayoutMembers {
+    static final int STORED = 0;
+    static final int INIT = 1;
+    static final int NESTED_TYPE = 2;
+    static final int FUNCTIONS = 30;
+    static final int COMPANION = 50;
     static final int MAX_DEPTH = 3;
     static final List<String> MODEL_VALUES = List.of("state", "input", "output", "dependencies");
     static final List<String> MODEL_TYPES = List.of("State", "Input", "Output", "Dependencies");
@@ -52,7 +57,11 @@ final class LayoutMembers {
     }
 
     static List<KtDeclaration> members(KtClassOrObject type) {
-        return type.getDeclarations().stream().filter(member -> !(member instanceof KtEnumEntry)).toList();
+        return withoutEntries(type.getDeclarations());
+    }
+
+    static List<KtDeclaration> withoutEntries(List<KtDeclaration> declarations) {
+        return declarations.stream().filter(member -> !(member instanceof KtEnumEntry)).toList();
     }
 
     static boolean isCompanion(PsiElement element) {
@@ -61,24 +70,24 @@ final class LayoutMembers {
 
     /** クラスの中の区画の番号。区画に当たらない宣言は -1。 */
     static int rank(KtDeclaration member) {
-        if (LayoutDecls.isStored(member) || isRequirement(member)) {
-            return 0;
+        if (LayoutDeclarations.isStored(member) || isRequirement(member)) {
+            return STORED;
         }
 
         if (member instanceof KtAnonymousInitializer || member instanceof KtSecondaryConstructor) {
-            return 1;
+            return INIT;
         }
 
         if (isCompanion(member)) {
-            return 50;
+            return COMPANION;
         }
 
         if (member instanceof KtClassOrObject) {
-            return 2;
+            return NESTED_TYPE;
         }
 
         if (member instanceof KtProperty || member instanceof KtNamedFunction) {
-            return member.hasModifier(KtTokens.OVERRIDE_KEYWORD) ? 30 : 30 + LayoutDecls.access(member);
+            return member.hasModifier(KtTokens.OVERRIDE_KEYWORD) ? FUNCTIONS : FUNCTIONS + LayoutDeclarations.access(member);
         }
 
         return -1;
@@ -87,7 +96,7 @@ final class LayoutMembers {
     /** interface と abstract の、本体の無いプロパティと関数。実装する側が満たす要求。 */
     static boolean isRequirement(KtDeclaration member) {
         if (member instanceof KtProperty property) {
-            return LayoutDecls.isAbstract(property) && !property.hasModifier(KtTokens.OVERRIDE_KEYWORD) && property.getGetter() == null;
+            return LayoutDeclarations.isAbstract(property) && !property.hasModifier(KtTokens.OVERRIDE_KEYWORD) && property.getGetter() == null;
         }
 
         if (member instanceof KtNamedFunction function) {
@@ -99,13 +108,13 @@ final class LayoutMembers {
 
     static String label(int rank) {
         return switch (rank) {
-            case 0 -> "保存プロパティと要求";
-            case 1 -> "init と副コンストラクタ";
-            case 2 -> "入れ子の型";
-            case 30 -> "override の関数と計算プロパティ";
-            case 31 -> "公開の関数と計算プロパティ";
-            case 32 -> "internal の関数と計算プロパティ";
-            case 33 -> "private の関数と計算プロパティ";
+            case STORED -> "保存プロパティと要求";
+            case INIT -> "init と副コンストラクタ";
+            case NESTED_TYPE -> "入れ子の型";
+            case FUNCTIONS -> "override の関数と計算プロパティ";
+            case FUNCTIONS + LayoutDeclarations.PUBLIC -> "公開の関数と計算プロパティ";
+            case FUNCTIONS + LayoutDeclarations.INTERNAL -> "internal の関数と計算プロパティ";
+            case FUNCTIONS + LayoutDeclarations.PRIVATE -> "private の関数と計算プロパティ";
             default -> "companion object";
         };
     }
@@ -131,7 +140,7 @@ final class LayoutMembers {
         }
 
         List<KtDeclaration> values = members.stream()
-            .filter(member -> LayoutDecls.isStored(member) && MODEL_VALUES.contains(member.getName()))
+            .filter(member -> LayoutDeclarations.isStored(member) && MODEL_VALUES.contains(member.getName()))
             .toList();
         List<KtDeclaration> types = members.stream()
             .filter(member -> member instanceof KtClassOrObject && MODEL_TYPES.contains(member.getName()))
@@ -190,14 +199,14 @@ final class LayoutMembers {
     /** K6。宣言の空行。 */
     static List<LayoutFinding> spacing(LayoutSource source, List<KtDeclaration> declarations) {
         List<LayoutFinding> findings = new ArrayList<>();
-        List<KtDeclaration> members = declarations.stream().filter(member -> !(member instanceof KtEnumEntry)).toList();
+        List<KtDeclaration> members = withoutEntries(declarations);
 
         for (int index = 1; index < members.size(); index++) {
             KtDeclaration before = members.get(index - 1);
             KtDeclaration after = members.get(index);
             boolean hasBlank = source.hasBlankLine(before, after);
-            boolean sameGroup = LayoutDecls.group(before) != null
-                && Objects.equals(LayoutDecls.group(before), LayoutDecls.group(after));
+            boolean sameGroup = LayoutDeclarations.group(before) != null
+                && Objects.equals(LayoutDeclarations.group(before), LayoutDeclarations.group(after));
 
             if (source.isMultiline(before) || source.isMultiline(after)) {
                 if (!hasBlank) {

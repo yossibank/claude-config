@@ -148,11 +148,13 @@ def sibling_code(path):
 
 
 def check_bindables(code, path):
+    hits = [(n, found) for n, line in enumerate(code, 1) if (found := BINDABLE.search(line))]
+    if not hits:
+        return
     text = "\n".join([*code, *sibling_code(path)])
-    for n, line in enumerate(code, 1):
-        found = BINDABLE.search(line)
-        if found and not re.search(rf"\${found.group(1)}\b", text):
-            yield n, "$ で束縛を作らない値は、@Bindable を付けずに let で持つ"
+    for n, found in hits:
+        if not re.search(rf"\${found.group(1)}\b", text):
+            yield n,"$ で束縛を作らない値は、@Bindable を付けずに let で持つ"
 
 
 VIEW_SPACING = {

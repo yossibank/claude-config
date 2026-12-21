@@ -6,6 +6,7 @@ from xml.sax.saxutils import escape
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
 
+from docs_svg import FONT, write_svg  # noqa: E402
 from script_io import fail, run_main  # noqa: E402
 
 ITEM = re.compile(r"^([^:]+):([0-9A-Fa-f]{6})(?::([0-9A-Fa-f]{6}))?$")
@@ -17,14 +18,13 @@ HEADER = 28
 PAD = 8
 WIDE = 14
 NARROW = 8
-FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'
 MODES = ["ライト", "ダーク"]
-USAGE = "NG 使い方: docs-color-swatches.py <出力.svg> <名前>:<ライトの色>[:<ダークの色>]..."
+USAGE = "使い方: docs-color-swatches.py <出力.svg> <名前>:<ライトの色>[:<ダークの色>]..."
 
 
 def parse(args):
     if len(args) < 2:
-        fail(USAGE[3:])
+        fail(USAGE)
     items = []
     for arg in args[1:]:
         match = ITEM.match(arg)
@@ -76,10 +76,7 @@ def render(items):
 
 def main():
     out, items = parse(sys.argv[1:])
-    svg = render(items)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(svg, encoding="utf-8")
-    print(f"OK {out}（{len(items)} 色）")
+    write_svg(out, render(items), f"{len(items)} 色")
 
 
 if __name__ == "__main__":

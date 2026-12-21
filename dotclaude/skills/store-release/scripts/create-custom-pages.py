@@ -237,7 +237,7 @@ def inspect_page(created, locale):
         item["attributes"]["screenshotDisplayType"]: item["id"]
         for item in all_pages(f"/v1/appCustomProductPageLocalizations/{localization}/appScreenshotSets?limit={PAGE_LIMIT}")
     }
-    counts = {kind: len(all_pages(f"/v1/appScreenshotSets/{id}/appScreenshots?limit={PAGE_LIMIT}")) for kind, id in sets.items()}
+    counts = {kind: len(all_pages(f"/v1/appScreenshotSets/{set_id}/appScreenshots?limit={PAGE_LIMIT}")) for kind, set_id in sets.items()}
     if not keywords:
         return "キーワードが 1 つも入っていない", keywords, counts
     if not counts:

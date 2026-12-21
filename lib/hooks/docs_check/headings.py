@@ -1,5 +1,6 @@
 import re
 
+from hooks.docs_check.marks import in_decisions
 from md_blocks import heading_of
 from md_doc import EMOJI, bare, heading_emojis, readme_order, title_of
 
@@ -40,7 +41,7 @@ def check_headings(doc):
                     found.append((number, f"## の見出しの絵文字は rules/docs-human.md の表から選ぶ（{emojis[0]}）"))
         elif heading and (what in ("body", "quote") or (doc.readme and what != "blank")):
             heading[1] = True
-    if doc.human and "/docs/decisions/" not in doc.path and marked and not all(marked.values()):
+    if doc.human and not in_decisions(doc) and marked and not all(marked.values()):
         first = min(number for number, has in marked.items() if not has)
         found.append((first, "人が読む文書の ## の見出しには、頭に絵文字を 1 つ付ける"))
     elif doc.human and len(set(marked.values())) > 1:

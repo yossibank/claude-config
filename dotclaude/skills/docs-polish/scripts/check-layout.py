@@ -1,15 +1,14 @@
 import glob
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "lib"))
 
-from md_blocks import fence_marks  # noqa: E402
+from md_blocks import fence_marks, heading_of  # noqa: E402
 from md_doc import body_start, kind  # noqa: E402
 from script_io import fail, finish, run_main  # noqa: E402
 
-HEADING = re.compile(r"^(#{2,6})\s+(.*)$")
+HEADING_LEVELS = range(2, 7)
 SHAPED_KINDS = ("table", "list", "quote")
 SHAPED_STARTS = ("![", "[![", "<")
 PROSE_LIMIT = 4
@@ -35,10 +34,10 @@ def sections(lines):
             continue
         if mark in ("code", "close"):
             continue
-        heading = HEADING.match(line)
+        heading = heading_of(line)
         what = kind(line.strip())
-        if heading:
-            current = {"line": number, "title": heading.group(2).strip(), "prose": 0, "shaped": False}
+        if heading and heading[0] in HEADING_LEVELS:
+            current = {"line": number, "title": heading[1], "prose": 0, "shaped": False}
             found.append(current)
         elif (what in SHAPED_KINDS and line.strip().strip(">").strip()) or line.lstrip().startswith(SHAPED_STARTS):
             current["shaped"] = True

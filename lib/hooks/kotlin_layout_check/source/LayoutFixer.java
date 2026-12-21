@@ -70,7 +70,7 @@ final class LayoutFixer {
 
         return reorder(source, declarations, declaration -> {
             int rank = LayoutSections.rank(declaration, source.stem);
-            int access = isExtensionsOnly && rank == 3 ? LayoutDecls.access(declaration) : 0;
+            int access = isExtensionsOnly && rank == LayoutSections.OPEN_VALUE ? LayoutDeclarations.access(declaration) : 0;
             return rank < 0 ? -1 : rank * 10 + access;
         });
     }
@@ -145,6 +145,6 @@ final class LayoutFixer {
     }
 
     static List<KtDeclaration> sensitive(List<KtDeclaration> items) {
-        return items.stream().filter(LayoutDecls::isOrderSensitive).toList();
+        return items.stream().filter(LayoutDeclarations::isOrderSensitive).toList();
     }
 }

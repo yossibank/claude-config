@@ -1,4 +1,5 @@
 import ast
+import functools
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -27,8 +28,6 @@ def check_code_comments():
 
 def check_worktree_literals():
     for path in tracked("dotclaude/hooks/*", "bin/*", "dotclaude/skills/*/scripts/*"):
-        if path == os.path.abspath(__file__):
-            continue
         for number, line in enumerate(read(path).split("\n"), 1):
             if WORKTREES_LITERAL in line:
                 yield path, number, "ワークツリーの置き場所は lib の worktree_root・WORKTREES を使う"
@@ -58,11 +57,18 @@ def check_shell_scripts():
                 yield path, number, "${N:?} は stderr に出て止まる。[[ $# -ge N ]] で確かめ、stdout に NG を出す"
 
 
+@functools.cache
+def parsed(path):
+    try:
+        return ast.parse(read(path)), None
+    except SyntaxError as error:
+        return None, error
+
+
 def check_python_scripts():
     for path in tracked("*.py"):
-        try:
-            tree = ast.parse(read(path))
-        except SyntaxError as error:
+        tree, error = parsed(path)
+        if error:
             yield path, error.lineno or 1, f"Python の構文が通らない: {error.msg}"
             continue
         yield from python_problems(path, tree)
@@ -137,9 +143,8 @@ def main_guard_calls(tree):
 
 def check_entry_wrappers():
     for path in tracked("dotclaude/hooks/*.py", "bin/*.py", "dotclaude/skills/*/scripts/*.py", "lib/*.py", "lib/*/*/*.py"):
-        try:
-            tree = ast.parse(read(path))
-        except SyntaxError:
+        tree, _ = parsed(path)
+        if tree is None:
             continue
         if rel(path).startswith("lib/") and not any(is_main_guard(node) for node in tree.body):
             continue

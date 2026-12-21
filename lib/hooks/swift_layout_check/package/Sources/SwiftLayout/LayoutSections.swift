@@ -2,11 +2,7 @@ import SwiftSyntax
 
 enum LayoutSections {
     static func findings(in source: LayoutSource) -> [LayoutFinding] {
-        let declared = Set(source.tree.statements.compactMap { $0.item.as(DeclSyntax.self)?.typeName })
-
-        let sections = source.tree.statements.compactMap { item in
-            item.item.as(DeclSyntax.self).flatMap { LayoutSection($0, declared: declared, in: source) }
-        }
+        let sections = source.sections
 
         return order(of: sections, in: source) + roles(of: sections, in: source)
     }
@@ -47,18 +43,11 @@ enum LayoutSections {
         }
 
         let items = Array(source.tree.statements)
-        let firstPreview = items.firstIndex(where: isPreview) ?? items.endIndex
-        let late = items.dropFirst(firstPreview).filter { !isPreview($0) }
+        let firstPreview = items.firstIndex(where: LayoutSource.isPreview) ?? items.endIndex
+        let late = items.dropFirst(firstPreview).filter { !LayoutSource.isPreview($0) }
 
         return foreign.map { source.finding(at: $0.element.node, "L1: ほかの型の extension は、このファイルの型の後に置く") }
             + late.map { source.finding(at: $0, "L1: #Preview は、ファイルの最後に置く") }
-    }
-
-    private static func isPreview(_ item: CodeBlockItemSyntax) -> Bool {
-        let name = item.item.as(MacroExpansionDeclSyntax.self)?.macroName.text
-            ?? item.item.as(MacroExpansionExprSyntax.self)?.macroName.text
-
-        return name == "Preview"
     }
 
     private static func roles(
@@ -94,8 +83,8 @@ enum LayoutSections {
         in source: LayoutSource
     ) -> [LayoutFinding] {
         let message = "L2: 画面の部品と処理を、別の private extension に分ける。部品を先に置く"
-        let blended = group.filter { $0.hasParts && $0.hasActions }
-        let ordered = zip(group, group.dropFirst()).filter { !$0.hasParts && $1.hasParts }.map(\.1)
+        let blended = LayoutSection.blended(in: group)
+        let ordered = LayoutSection.reversed(in: group)
         let extra = group.count > 2 ? duplicates(of: Array(group.dropFirst()), in: source) : []
         return (blended + ordered).map { source.finding(at: $0.node, message) } + extra
     }

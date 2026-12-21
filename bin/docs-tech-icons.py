@@ -8,6 +8,7 @@ from xml.sax.saxutils import escape
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
 
+from docs_svg import FONT, write_svg  # noqa: E402
 from script_io import fail, run_main  # noqa: E402
 
 CDN = "https://cdn.simpleicons.org/{slug}/white"
@@ -15,18 +16,17 @@ ITEM = re.compile(r"^([a-z0-9]+):([0-9A-Fa-f]{6}):([^:]+)(?::([^:]+))?$")
 PATH = re.compile(r"<path\b[^>]*/>")
 STEP = 112
 TILE = 88
-FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'
-USAGE = "NG 使い方: docs-tech-icons.py [--icons <フォルダ>] <出力.svg> <slug>:<色>:<名前>[:<版>]..."
+USAGE = "使い方: docs-tech-icons.py [--icons <フォルダ>] <出力.svg> <slug>:<色>:<名前>[:<版>]..."
 
 
 def parse(args):
     icons = None
     if args[:1] == ["--icons"]:
         if len(args) < 2:
-            fail(USAGE[3:])
+            fail(USAGE)
         icons, args = Path(args[1]), args[2:]
     if len(args) < 2:
-        fail(USAGE[3:])
+        fail(USAGE)
     items = []
     for arg in args[1:]:
         match = ITEM.match(arg)
@@ -89,10 +89,7 @@ def render(items, icons):
 
 def main():
     icons, out, items = parse(sys.argv[1:])
-    svg = render(items, icons)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(svg, encoding="utf-8")
-    print(f"OK {out}（{len(items)} 個）")
+    write_svg(out, render(items, icons), f"{len(items)} 個")
 
 
 if __name__ == "__main__":

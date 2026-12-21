@@ -35,10 +35,12 @@ def changed_files(cwd):
     files = {}
     entries = iter(result.stdout.split("\0"))
     for entry in entries:
+        if not entry:
+            continue
         if entry[:1] in ("R", "C"):
             next(entries, None)
         path = os.path.join(root, entry[3:])
-        if entry and os.path.isfile(path):
+        if os.path.isfile(path):
             files[path] = os.path.getmtime(path)
     return root, files
 
@@ -109,10 +111,11 @@ def findings(paths):
 
 
 def after(data):
+    state = state_file(data)
     try:
-        started = os.path.getmtime(state_file(data))
-        earlier = json.loads(Path(state_file(data)).read_text())
-        os.remove(state_file(data))
+        started = os.path.getmtime(state)
+        earlier = json.loads(Path(state).read_text())
+        os.remove(state)
     except (OSError, ValueError):
         return
     command = tool_input(data).get("command", "")

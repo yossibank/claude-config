@@ -13,7 +13,7 @@ private extension LayoutFixer {
 extension LayoutFixer {
     static func ordered(_ source: LayoutSource) -> [LayoutEdit] {
         let items = Array(source.tree.statements).filter { !$0.item.is(ImportDeclSyntax.self) }
-        let declared = Set(source.tree.statements.compactMap { $0.item.as(DeclSyntax.self)?.typeName })
+        let declared = source.declaredTypes
         let isPlain = items.allSatisfy { $0.leadingTrivia.description.allSatisfy(\.isWhitespace) }
 
         let keys = items.map { item in
@@ -50,10 +50,7 @@ private extension LayoutFixer {
         declared: Set<String>,
         in source: LayoutSource
     ) -> Key? {
-        let macro = item.item.as(MacroExpansionDeclSyntax.self)?.macroName.text
-            ?? item.item.as(MacroExpansionExprSyntax.self)?.macroName.text
-
-        if macro == "Preview" {
+        if LayoutSource.isPreview(item) {
             return Key(bucket: 2, owner: "", rank: 0, path: "", access: 0)
         }
 

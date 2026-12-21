@@ -11,8 +11,12 @@ lib のテストは、専用のファイルを置かず、主な持ち主のテ�
 | lib | 置き場所 |
 | --- | --- |
 | `build_log.sh` | [store-release.sh](skills/store-release.sh) |
+| `code_comments` | [code-comments-check.sh](hooks/code-comments-check.sh) |
+| `docs_svg` | [docs-color-swatches.sh](bin/docs-color-swatches.sh) |
 | `git.py`・`git.sh` | [pr-gate.sh](hooks/pr-gate.sh) |
+| `hook_layout` | [kotlin-layout-check.sh](hooks/kotlin-layout-check.sh) |
 | `hook_state`・`transcripts` | [rules-require-read.sh](hooks/rules-require-read.sh) |
+| `launchd.sh` | [disk-sweep.sh](bin/disk-sweep.sh) |
 | `md_doc` | [docs-check.sh](hooks/docs-check.sh) |
 
 ### フックのテスト

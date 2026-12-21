@@ -6,15 +6,16 @@ from hooks.code_design_check.effect import is_screen
 from hooks.code_design_check.flags import swift_owner
 from hooks.code_design_check.modules import masked, module_of, read, sources
 from hooks.code_design_check.state import (
+    SWIFT_ACCESS,
     SWIFT_ATTRIBUTES,
     SWIFT_OBSERVER,
-    block_end,
+    closing_line,
     kotlin_class_name,
     kotlin_parts,
     next_code,
     observable_classes,
 )
-from hooks.code_design_check.view import COMPOSABLE
+from hooks.code_design_check.view import COMPOSABLE, type_leaf
 
 SLOTS = {
     "fields": "Fields",
@@ -31,9 +32,9 @@ SWIFT_MEMBER = re.compile(
 )
 SWIFT_CLOSED = re.compile(r"\b(?:internal|fileprivate|private)\(set\)")
 SWIFT_CALL = re.compile(r"^((?:\w+\.)*[A-Z]\w*(?:<.*>)?)(?:\.init)?\(")
-SWIFT_FIELDS = re.compile(r"^(\s*)" + SWIFT_ATTRIBUTES + r"(?:(?:public|package|internal|fileprivate|private)\s+)?struct\s+Fields\b")
+SWIFT_FIELDS = re.compile(r"^(\s*)" + SWIFT_ATTRIBUTES + SWIFT_ACCESS + r"struct\s+Fields\b")
 MARK = re.compile(r"\bScreenEditable\b")
-SWIFT_FIELDS_EXTENSION = re.compile(r"^(\s*)" + SWIFT_ATTRIBUTES + r"(?:(?:public|package|internal|fileprivate|private)\s+)?extension\s+(?:\w+\.)*Fields\b")
+SWIFT_FIELDS_EXTENSION = re.compile(r"^(\s*)" + SWIFT_ATTRIBUTES + SWIFT_ACCESS + r"extension\s+(?:\w+\.)*Fields\b")
 KOTLIN_MEMBER = re.compile(
     r"^        (?P<access>(?:(?:public|internal|private|protected|override|open|lateinit)\s+)*)(?P<word>va[lr])\s+(?P<name>\w+)"
     r"\s*(?::\s*(?P<type>.+?))?\s*(?P<rest>(?:=|\bby\b).*)?$"
@@ -41,7 +42,7 @@ KOTLIN_MEMBER = re.compile(
 KOTLIN_DELEGATE = re.compile(r"^by\s+mutable(?P<kind>\w*)StateOf(?:<(?P<generic>[^(]*)>)?\((?P<value>.*?)(?P<close>\))?\s*$")
 KOTLIN_PRIVATE_SET = re.compile(r"^\s*private\s+set\b")
 KOTLIN_CALL = re.compile(r"^((?:\w+\.)*[A-Z]\w*(?:<.*>)?)\(")
-KOTLIN_KINDS = {"Int": "Int", "Long": "Long", "Float": "Float", "Double": "Double"}
+KOTLIN_KINDS = ("Int", "Long", "Float", "Double")
 KOTLIN_FIELDS = re.compile(r"^(\s*)(?:(?:public|internal|private)\s+)?data\s+class\s+Fields\s*\(")
 KOTLIN_PARAMETER = re.compile(r"\b(?:val|var)\s+(\w+)\s*:")
 FIELDS_READ = re.compile(r"\bfields[?!]?\.(\w+)")
@@ -66,7 +67,7 @@ def kotlin_kind(kind, rest, code, index):
         value = rest[1:].strip()
     elif found := KOTLIN_DELEGATE.match(rest):
         if found.group("kind") in KOTLIN_KINDS:
-            return KOTLIN_KINDS[found.group("kind")]
+            return found.group("kind")
         if found.group("generic"):
             return found.group("generic").strip()
         value = found.group("value") if found.group("close") else next_code(code, index).strip()
@@ -151,7 +152,7 @@ def swift_fields(code):
         found = SWIFT_FIELDS.match(line)
         if not found or not line.rstrip().endswith("{") or not MARK.search(line):
             continue
-        end = block_end(code, index, found.group(1))
+        end = closing_line(code, index, found.group(1))
         yield index, [(at, member.group("name")) for at, member in swift_members(code, index, end, found.group(1))]
 
 
@@ -177,7 +178,7 @@ def own_uses(code):
     for index, line in enumerate(code):
         found = SWIFT_FIELDS_EXTENSION.match(line) or SWIFT_FIELDS.match(line)
         if found and line.rstrip().endswith("{"):
-            end = block_end(code, index, found.group(1))
+            end = closing_line(code, index, found.group(1))
             stored = {at for at, _ in swift_members(code, index, end, found.group(1))}
             words |= {word for at in range(index + 1, end) if at not in stored for word in re.findall(r"\w+", code[at])}
     return words
@@ -190,9 +191,9 @@ def kotlin_own_uses(code):
         if found := KOTLIN_FIELDS.match(line):
             close = next((at for at in range(index + 1, len(code)) if code[at].startswith(found.group(1) + ")")), index) if line.rstrip().endswith("(") else index
             if code[close].rstrip().endswith("{"):
-                words |= {word for at in range(close + 1, block_end(code, close, found.group(1))) for word in re.findall(r"\w+", code[at])}
+                words |= {word for at in range(close + 1, closing_line(code, close, found.group(1))) for word in re.findall(r"\w+", code[at])}
         elif found := KOTLIN_FIELDS_EXTENSION.match(line) or KOTLIN_WITH_FIELDS.match(line):
-            end = block_end(code, index, found.group(1)) if line.rstrip().endswith("{") else index + 1
+            end = closing_line(code, index, found.group(1)) if line.rstrip().endswith("{") else index + 1
             words |= {word for at in range(index, end) for word in re.findall(r"\w+", code[at])}
             if not line.rstrip().endswith("{") and index + 1 < len(code) and code[index + 1].startswith(found.group(1) + "    "):
                 words |= set(re.findall(r"\w+", code[index + 1]))
@@ -207,13 +208,12 @@ def model_reads(folder, suffix):
         text = read(path)
         if "fields" not in text and "Fields" not in text:
             continue
+        code = masked(path)
         if suffix == ".swift":
-            code = masked(path)
             if is_screen(path, code):
                 continue
             reads |= own_uses(code)
         else:
-            code = masked(path)
             if any(COMPOSABLE.search(line) for line in code):
                 continue
             reads |= kotlin_own_uses(code)
@@ -246,7 +246,7 @@ KOTLIN_GETTER = re.compile(r"^\s*(?:(?:public|internal|private|protected)\s+)?ge
 
 def part_slot(kind):
     """部品の型なら、置く枠を返す。Optional と配列は中の型で見る。"""
-    leaf = bare_leaf(kind)
+    leaf = type_leaf(kind, BARE_BOX, pairs=False, unqualified=True)
     return next((slot for pattern, slot in PART_SLOTS if pattern.fullmatch(leaf)), None)
 
 
@@ -263,7 +263,7 @@ def check_swift_parts(code):
                 yield index + 1, PART_MESSAGE.format(owner=owner, name=name, kind=kind, slot=slot)
 
 
-def check_kotlin_parts(code):
+def check_kotlin_part_types(code):
     """入れ子の class State の val と var に、部品の型を置いていないか。get() の読み口は見ない。"""
     owner = kotlin_class_name(code, "モデル")
     for start, end, part in kotlin_parts(code):
@@ -282,6 +282,7 @@ def check_kotlin_parts(code):
 SWIFT_BARE = {"Bool", "Int", "Double", "String", "Date"}
 KOTLIN_BARE = {"Boolean", "Int", "Long", "Double", "String", "LocalDate"}
 IDENTIFIER = re.compile(r"\w*ID|Identifier<.*>")
+BARE_BOX = re.compile(r"(?:Swift\.)?(?:Optional|Array|Set|List|MutableList|MutableSet)<(.+)>")
 SWIFT_HIDDEN = re.compile(r"^(?:@\w+\s+)*@ObservationIgnored\b.*\bprivate\b(?!\()")
 KOTLIN_STATE_VAR = re.compile(
     r"^        (?:(?:public|internal|private|protected|override)\s+)*var\s+(?P<name>\w+)\s*(?::\s*(?P<type>[^=]+?))?"
@@ -295,7 +296,7 @@ BARE_MESSAGE = (
 
 def is_bare(kind, bare):
     """Optional・配列・Set を外した中の型が、Bool・数・文字列・日付か ID の型か。"""
-    leaf = bare_leaf(kind)
+    leaf = type_leaf(kind, BARE_BOX, pairs=False, unqualified=True)
     return leaf in bare or bool(IDENTIFIER.fullmatch(leaf))
 
 
@@ -319,23 +320,6 @@ def literal_kind(value, swift):
         return f"[{next(group for group in found.groups() if group)}]" if found else None
     found = re.match(r"(?:emptyList|emptySet|listOf|setOf)<([\w.]+)>\(", value)
     return f"List<{found.group(1)}>" if found else None
-
-
-def bare_leaf(kind):
-    """Optional・配列・Set を外した中の型の名前。"""
-    kind = kind.strip()
-    while True:
-        if kind.endswith(("?", "!")):
-            kind = kind[:-1].strip()
-            continue
-        if kind.startswith("[") and kind.endswith("]") and ":" not in kind:
-            kind = kind[1:-1].strip()
-            continue
-        found = re.fullmatch(r"(?:Swift\.)?(?:Optional|Array|Set|List|MutableList|MutableSet)<(.+)>", kind)
-        if found:
-            kind = found.group(1).strip()
-            continue
-        return re.sub(r"^(?:\w+\.)*", "", kind)
 
 
 def check_swift_bare(code):
@@ -365,7 +349,7 @@ def check_kotlin_bare(code):
                 continue
             value = found.group("value") if found.group("close") else next_code(code, index).strip()
             kind = (
-                KOTLIN_KINDS.get(found.group("kind"))
+                (found.group("kind") if found.group("kind") in KOTLIN_KINDS else "")
                 or (found.group("type") or "").strip()
                 or (found.group("generic") or "").strip()
                 or literal_kind(value, swift=False)

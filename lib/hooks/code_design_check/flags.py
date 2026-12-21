@@ -1,10 +1,12 @@
 import re
 
-from hooks.code_design_check.state import PARTS, kotlin_class_name, kotlin_parts, observable_classes
+from hooks.code_design_check.state import PARTS, SWIFT_ACCESS, SWIFT_ATTRIBUTES, kotlin_class_name, kotlin_parts, observable_classes
 
 SWIFT_FLAG = re.compile(
-    r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)(?:\(set\))?\s+)*"
-    r"var\s+(?P<name>\w+)\s*(?::\s*(?P<type>[^={]+?))?\s*(?:=\s*(?P<value>[^{]*?))?\s*$"
+    "^"
+    + SWIFT_ATTRIBUTES
+    + SWIFT_ACCESS
+    + r"var\s+(?P<name>\w+)\s*(?::\s*(?P<type>[^={]+?))?\s*(?:=\s*(?P<value>[^{]*?))?\s*$"
 )
 KOTLIN_FLAG = re.compile(
     r"^        (?:(?:public|internal|private|override)\s+)*var\s+(?P<name>\w+)\s*(?::\s*(?P<type>[^=]+?))?"
@@ -44,7 +46,7 @@ def is_flag(found):
 def swift_owner(code, start):
     """入れ子の State と Input を囲む型の名前。拡張なら拡張する型、無ければ「モデル」。"""
     for line in reversed(code[:start]):
-        found = re.match(r"^(?:(?:public|package|internal|fileprivate|private)\s+)?(?:extension|(?:final\s+)?class|struct)\s+(\w+)", line)
+        found = re.match("^" + SWIFT_ACCESS + r"(?:extension|(?:final\s+)?class|struct)\s+(\w+)", line)
         if found:
             return found.group(1)
     return "モデル"

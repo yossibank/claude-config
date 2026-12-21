@@ -12,25 +12,28 @@ EVENT_ORDER = ["PreToolUse", "PostToolUse", "Stop"]
 PERMISSION = re.compile(r"^(\w+)(?:\((.*)\))?$")
 
 
+def settings_data():
+    return json.loads(read(SETTINGS))
+
+
 def hook_groups():
-    return json.loads(read(SETTINGS)).get("hooks", {})
+    return settings_data().get("hooks", {})
 
 
 def check_settings():
-    path = SETTINGS
     for group in hook_groups().values():
         for entry in group:
             for hook in entry.get("hooks", []):
                 command = hook.get("command", "")
                 names = HOOK_NAME.findall(command)
                 if not names:
-                    yield path, 1, f"フックを hooks/run.sh で呼んでいない: {command[:60]}"
+                    yield SETTINGS, 1, f"フックを hooks/run.sh で呼んでいない: {command[:60]}"
                 for name in names:
                     if not os.path.isfile(os.path.join(DOTCLAUDE, "hooks", f"{name}.py")):
-                        yield path, 1, f"フックのファイルが無い: hooks/{name}.py"
+                        yield SETTINGS, 1, f"フックのファイルが無い: hooks/{name}.py"
             tools = set((entry.get("matcher") or "").split("|"))
             if tools & set(FILE_EDIT_TOOLS) and tools != set(FILE_EDIT_TOOLS):
-                yield path, 1, f"編集の matcher は hook_io の FILE_EDIT_TOOLS と同じ {'|'.join(FILE_EDIT_TOOLS)} にする: {entry.get('matcher')}"
+                yield SETTINGS, 1, f"編集の matcher は hook_io の FILE_EDIT_TOOLS と同じ {'|'.join(FILE_EDIT_TOOLS)} にする: {entry.get('matcher')}"
 
 
 def check_hook_registered():
@@ -52,7 +55,7 @@ def permission_key(permission):
 
 
 def check_settings_order():
-    data = json.loads(read(SETTINGS))
+    data = settings_data()
     allow = first_unsorted(data.get("permissions", {}).get("allow", []), permission_key)
     if allow:
         yield SETTINGS, 1, f"許可は道具の名前の順、同じ道具はコマンドと引数の順に並べる: {allow}"

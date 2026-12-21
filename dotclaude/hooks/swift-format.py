@@ -15,7 +15,7 @@ def pinned(root):
     mintfile = os.path.join(root, "Mintfile")
     if not os.path.isfile(mintfile):
         return False
-    with open(mintfile) as file:
+    with open(mintfile, encoding="utf-8") as file:
         return any("swiftformat" in line.lower() for line in file if not line.lstrip().startswith("#"))
 
 

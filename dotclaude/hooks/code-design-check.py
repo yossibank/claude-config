@@ -22,7 +22,7 @@ from hooks.code_design_check.modules import is_open_to  # noqa: E402
 from hooks.code_design_check.names import check_swift_role, check_swift_suffix  # noqa: E402
 from hooks.code_design_check.slots import (  # noqa: E402
     check_kotlin_bare,
-    check_kotlin_parts,
+    check_kotlin_part_types,
     check_kotlin_slots,
     check_swift_bare,
     check_swift_parts,
@@ -67,13 +67,14 @@ def swift_checker(paths):
         lines, code = read(path, swift_source.mask)
         findings = [*check_length(lines)]
         if not is_test(path):
+            root = clones.root_of(os.path.realpath(path))
             findings += [
                 *check_swift_name(path, code),
                 *check_swift_types(path, code),
-                *check_swift_role(path, code, clones.root_of(os.path.realpath(path))),
+                *check_swift_role(path, code, root),
                 *check_swift_suffix(path, code),
                 *check_folder(path, ".swift", folders),
-                *check_parts(path, code, clones.root_of(os.path.realpath(path))),
+                *check_parts(path, code, root),
                 *check_swift_state(code),
                 *check_swift_flags(code),
                 *check_swift_slots(code),
@@ -108,7 +109,7 @@ def kotlin_checker(paths):
                 *check_kotlin_state(code),
                 *check_kotlin_flags(code),
                 *check_kotlin_slots(code),
-                *check_kotlin_parts(code),
+                *check_kotlin_part_types(code),
                 *check_kotlin_bare(code),
                 *check_unread_fields(path, code),
                 *check_kotlin_shape(code),

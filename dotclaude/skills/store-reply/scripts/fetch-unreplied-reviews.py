@@ -5,16 +5,15 @@ import urllib.parse
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "lib"))
 
-from store_api import ASC_ERRORS, ASC_KEYS, apps_dir, asc_pages, asc_reason, listed_apps, read_drafts, require_app_id, require_keys  # noqa: E402
+from store_api import ASC_ERRORS, ASC_KEYS, LOW_RATING,apps_dir, asc_pages, asc_reason, listed_apps, read_drafts, require_app_id, require_keys  # noqa: E402
 from dates import JST, to_jst  # noqa: E402
 from script_io import Failure, fail, run_main, write_json  # noqa: E402
 
-LOW = 2
 
 
 def reviews_url(app_id):
     query = urllib.parse.urlencode({
-        "filter[rating]": ",".join(str(rating) for rating in range(1, LOW + 1)),
+        "filter[rating]": ",".join(str(rating) for rating in range(1, LOW_RATING + 1)),
         "sort": "-createdDate",
         "limit": 200,
         "include": "response",
@@ -33,7 +32,7 @@ def unanswered(repo, app_id):
         for review in page.get("data", []):
             attributes = review.get("attributes", {})
             response = review.get("relationships", {}).get("response", {}).get("data")
-            if response is not None or attributes.get("rating", LOW + 1) > LOW:
+            if response is not None or attributes.get("rating", LOW_RATING + 1) > LOW_RATING:
                 continue
             found.append({
                 "app": repo,

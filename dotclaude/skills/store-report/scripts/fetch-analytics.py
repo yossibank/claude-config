@@ -227,7 +227,6 @@ def main():
     usage = "使い方: fetch-analytics.py <アプリの ID> <YYYY-MM>"
     if len(sys.argv) < 3:
         fail(usage)
-    require_keys(ASC_KEYS)
     month = require_month(sys.argv[2], usage)
     result, notices = funnel(sys.argv[1], month)
     for notice in notices:

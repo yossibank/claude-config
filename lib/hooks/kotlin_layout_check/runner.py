@@ -3,20 +3,20 @@ import re
 import shutil
 import subprocess
 
+import hook_layout
+
 HERE = os.path.dirname(os.path.realpath(__file__))
 SOURCE = os.path.join(HERE, "source")
 BUILD = os.path.join(HERE, ".build")
 CLASSES = os.path.join(BUILD, "classes")
 STAMP = os.path.join(BUILD, "ktlint-jar.txt")
 MAIN = "LayoutCommand"
-FINDING = re.compile(r"^(.*?):(\d+): (.*)$")
 SCRIPT_JAVA_HOME = re.compile(r'JAVA_HOME="([^"]+)"')
 SCRIPT_EXEC = re.compile(r'exec "([^"]+)"')
 STUDIO_JAVA_HOME = "/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 RELEASE = "17"
 BUILD_TIMEOUT = 300
-RUN_TIMEOUT = 600
-CHUNK = 200
+NAME = "kotlin-layout"
 STALE_MESSAGE = "kotlin-layout を組んでいないので、Kotlin の並びの検査を飛ばした。アプリの make verify で組まれる"
 NO_KTLINT_MESSAGE = "ktlint が無いので、Kotlin の並びの検査を飛ばした。ktlint を入れる"
 
@@ -87,24 +87,6 @@ def command(jar, java):
     return [java, "-cp", os.pathsep.join([CLASSES, jar]), MAIN]
 
 
-def run_chunk(base, arguments):
-    result = subprocess.run([*base, *arguments], capture_output=True, encoding="utf-8", errors="replace", timeout=RUN_TIMEOUT)
-    if result.returncode != 0:
-        raise RuntimeError(f"kotlin-layout が終了コード {result.returncode} で終わった:\n" + result.stderr[-2000:])
-    return result
-
-
-def run(base, paths):
-    findings = {}
-    for start in range(0, len(paths), CHUNK):
-        result = run_chunk(base, paths[start : start + CHUNK])
-        for line in result.stdout.splitlines():
-            found = FINDING.match(line)
-            if found:
-                findings.setdefault(found.group(1), []).append((int(found.group(2)), found.group(3)))
-    return findings
-
-
 def prepared(can_build):
     """走らせるコマンドと、飛ばした理由。組めない時は、can_build なら組む。"""
     jar, script_home = ktlint()
@@ -124,8 +106,7 @@ def fix_kotlin_layout(paths):
     if not paths:
         return
     base, _ = prepared(True)
-    for start in range(0, len(paths), CHUNK):
-        run_chunk(base, ["--fix", *paths[start : start + CHUNK]])
+    hook_layout.fix(NAME, base, paths)
 
 
 def check_kotlin_layout(paths, can_build):
@@ -134,4 +115,4 @@ def check_kotlin_layout(paths, can_build):
     base, skipped = prepared(can_build)
     if skipped:
         return {}, skipped
-    return run(base, paths), ""
+    return hook_layout.run(NAME, base, paths), ""

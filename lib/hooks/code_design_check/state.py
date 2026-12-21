@@ -6,20 +6,17 @@ OBSERVER_LIMIT = 2
 
 OBSERVABLE = re.compile(r"^(\s*)@Observable\b")
 SWIFT_CLASS = re.compile(r"\bclass\s+(\w+)")
-SWIFT_STORED = (
-    r"(?:@\w+(?:\([^)]*\))?\s+)*"
-    r"(?:(?:public|package|internal|fileprivate|private)(?:\((?:set)\))?\s+)*"
-    r"var\s+\w+\s*(?::\s*(?P<type>[^={]+?))?\s*(?P<value>=[^{]*)?(?P<open>\{)?\s*$"
-)
 SWIFT_ATTRIBUTES = r"(?:@\w+(?:\([^)]*\))?\s+)*"
 SWIFT_ACCESS = r"(?:(?:public|package|internal|fileprivate|private)(?:\(set\))?\s+)*"
-SWIFT_GROUP = r"(?:(?:public|package|internal|fileprivate|private)\s+)?let\s+(?:state|input|output)\b"
+SWIFT_STORED = (
+    SWIFT_ATTRIBUTES
+    + SWIFT_ACCESS
+    + r"var\s+\w+\s*(?::\s*(?P<type>[^={]+?))?\s*(?P<value>=[^{]*)?(?P<open>\{)?\s*$"
+)
+SWIFT_GROUP = SWIFT_ACCESS + r"let\s+(?:state|input|output)\b"
 SWIFT_PART_TYPE = r"(?:\w+\.)*(?:State|Input|Output)\b"
 SWIFT_LOOSE_GROUP = SWIFT_ATTRIBUTES + SWIFT_ACCESS + r"var\s+(?P<name>state|input|output)\s*(?::\s*" + SWIFT_PART_TYPE + r"|=\s*" + SWIFT_PART_TYPE + r"\()"
-SWIFT_OUTPUT = re.compile(
-    r"^(\s*)(?:(?:public|package|internal|fileprivate|private)\s+)?"
-    r"(?:(?:final\s+)?class\s+Output\b|extension\s+[\w.]+\.Output\b)"
-)
+SWIFT_OUTPUT = re.compile(r"^(\s*)" + SWIFT_ACCESS + r"(?:(?:final\s+)?class\s+Output\b|extension\s+[\w.]+\.Output\b)")
 SWIFT_IMPURE = re.compile(r"\b(?:await|async|AppDatabase|dependencies)\b")
 SWIFT_DEPENDENCIES = re.compile(r"\bdependencies\.")
 SWIFT_MADE_NOW = re.compile(r"\bDate\(\)|\bDate\.now\b")
@@ -46,6 +43,7 @@ SWIFT_NOW = (
 KOTLIN_STATE = re.compile(r"^    (?:(?:public|internal|private|override)\s+)*var\s+\w+.*\bby\s+mutable\w*StateOf\b")
 KOTLIN_CLOCKS = r"(?:Instant|LocalDate|LocalDateTime|LocalTime|ZonedDateTime|OffsetDateTime|Clock\.System)"
 KOTLIN_NOW_VALUE = r"\b" + KOTLIN_CLOCKS + r"\.now\(|\bSystem\.currentTimeMillis\("
+KOTLIN_MADE_NOW = re.compile(r"\b" + KOTLIN_CLOCKS + r"\.now\(\)|\bSystem\.currentTimeMillis\(\)")
 KOTLIN_NOW = (
     re.compile(r":\s*(?:Instant|LocalDate|LocalDateTime)\s*=\s*(?:Instant|LocalDate|LocalDateTime)\.now\(\)"),
     re.compile(NOW_TYPE + r"(?:\{[^{}]*(?:" + KOTLIN_NOW_VALUE + r")[^{}]*\}|" + KOTLIN_CLOCKS + r"::now\b|System::currentTimeMillis\b)"),
@@ -59,9 +57,6 @@ KOTLIN_OUTPUT_EXTENSION = re.compile(r"^(?:(?:public|internal|private)\s+)?(?:su
 KOTLIN_TOP = re.compile(r"^[^\s})]")
 KOTLIN_IMPURE = re.compile(r"\b(?:suspend|AppDatabase|dependencies|launch|collect\w*)\b")
 KOTLIN_DEPENDENCIES = re.compile(r"\bdependencies\.")
-KOTLIN_MADE_NOW = re.compile(
-    r"\b(?:Instant|LocalDate|LocalDateTime|LocalTime|ZonedDateTime|OffsetDateTime|Clock\.System)\.now\(\)|\bSystem\.currentTimeMillis\(\)"
-)
 KOTLIN_INPUT_WRITE = re.compile(r"\.input\.[\w.]+\s*(?:[-+*/]?=(?!=)|\.(?:(?:add|remove|put)\w*|clear)\()")
 KOTLIN_SELF = re.compile(r"\bthis(?:@\w+)?$")
 KOTLIN_CLASS = re.compile(r"^(?:(?:public|internal|private|abstract|open|data|sealed)\s+)*class\s+(\w+)")
@@ -78,7 +73,7 @@ def next_code(code, index):
     return ""
 
 
-def block_end(code, start, indent):
+def closing_line(code, start, indent):
     return next((at for at in range(start + 1, len(code)) if code[at].startswith(indent + "}")), len(code))
 
 
@@ -91,7 +86,7 @@ def observable_classes(code):
         if start is None:
             return
         indent = found.group(1)
-        yield start, block_end(code, start, indent), SWIFT_CLASS.search(code[start]).group(1), indent
+        yield start, closing_line(code, start, indent), SWIFT_CLASS.search(code[start]).group(1), indent
 
 
 def stored_properties(code, start, end, indent):
@@ -157,7 +152,7 @@ def kotlin_parts(code):
         head = index
         if line.rstrip().endswith("("):
             head = next((at for at in range(index + 1, len(code)) if code[at].startswith("    )")), index)
-        end = block_end(code, head, "    ") if code[head].rstrip().endswith("{") else head + 1
+        end = closing_line(code, head, "    ") if code[head].rstrip().endswith("{") else head + 1
         yield index, end, found.group(1)
 
 
@@ -216,7 +211,7 @@ def check_now(code, patterns):
     for index, line in enumerate(code):
         found = value.search(line) or function.search(line)
         if not found and (head := opened.match(line)):
-            found = any(made.search(code[at]) for at in range(index + 1, block_end(code, index, head.group(1))))
+            found = any(made.search(code[at]) for at in range(index + 1, closing_line(code, index, head.group(1))))
         if found:
             yield index + 1, "今の時刻を引数やプロパティの既定値にしない。呼ぶ側から引数で渡す"
 
@@ -228,7 +223,7 @@ def swift_output_lines(code):
         if not found:
             index += 1
             continue
-        end = block_end(code, index, found.group(1))
+        end = closing_line(code, index, found.group(1))
         yield from range(index + 1, end)
         index = end + 1
 

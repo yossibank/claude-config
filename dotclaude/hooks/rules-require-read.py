@@ -11,7 +11,7 @@ from dates import to_jst  # noqa: E402
 from git import git_root  # noqa: E402
 from hook_io import FILE_EDIT_TOOLS, read_payload, run_gate, tool_input  # noqa: E402
 from hook_messages import RULES_UNREAD  # noqa: E402
-from hook_state import prepare_state, safe_name, state_folder  # noqa: E402
+from hook_state import prepare_state, session_key, state_folder  # noqa: E402
 from loader import DOTCLAUDE  # noqa: E402
 from md_blocks import front_matter  # noqa: E402
 from script_io import write_json  # noqa: E402
@@ -22,6 +22,7 @@ STATE = state_folder("rules-read")
 STALE = 7 * 24 * 60 * 60
 TAIL_LIMIT = 32_000_000
 COMPACT_BOUNDARY = b'"compact_boundary"'
+COMPACT_MARK = COMPACT_BOUNDARY.decode()
 SCAN_STATE = "scan.json"
 
 
@@ -69,7 +70,7 @@ def matching_rules(path, root=None):
 
 
 def state_dir(data):
-    return os.path.join(STATE, safe_name(f"{data.get('session_id', '')}-{data.get('agent_id', 'main')}"))
+    return os.path.join(STATE, session_key(data))
 
 
 def read_time(data, name):
@@ -86,7 +87,7 @@ def is_rule(path):
 
 def apply_lines(lines, compacted, loaded):
     for line in lines:
-        if '"compact_boundary"' in line:
+        if COMPACT_MARK in line:
             stamp = (parse_entry(line) or {}).get("timestamp", "")
             try:
                 compacted = max(compacted, to_jst(stamp).timestamp())

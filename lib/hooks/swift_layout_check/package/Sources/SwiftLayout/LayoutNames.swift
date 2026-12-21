@@ -47,18 +47,7 @@ private extension LayoutNames {
         _ name: String,
         in node: Syntax
     ) -> SyntaxVisitorContinueKind {
-        var names: [String] = []
-        var current = node.parent
-
-        while let syntax = current {
-            if let parent = syntax.as(ExtensionDeclSyntax.self) {
-                names.insert(parent.extendedType.trimmedDescription.replacing(/<.*>/, with: ""), at: 0)
-            } else if let parent = syntax.as(DeclSyntax.self)?.typeName {
-                names.insert(parent, at: 0)
-            }
-
-            current = syntax.parent
-        }
+        let names = LayoutSection.typePath(from: node.parent, allowsWhere: true) ?? []
 
         if !names.isEmpty {
             nested[names.joined(separator: "."), default: []].insert(name)

@@ -6,6 +6,7 @@ import sys
 import urllib.error
 import urllib.parse
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -18,6 +19,7 @@ from script_io import Failure, fail, require_month, run_main  # noqa: E402
 DOWNLOADS = {"1", "1F", "1T", "F1"}
 KEYS = [*ASC_KEYS, "ASC_VENDOR_NUMBER"]
 FIRST_YEAR = 2008
+WORKERS = 4
 # 404 はまだ無い、410 は期限が切れて消えた（日ごとは 365 日、月ごとは 12 か月）
 MISSING = (404, 410)
 
@@ -43,6 +45,20 @@ def fetch_text(frequency, day):
         return fetch_report(frequency, day, "1_0")
 
 
+def optional_text(frequency, day):
+    try:
+        return fetch_text(frequency, day)
+    except urllib.error.HTTPError as error:
+        if error.code not in MISSING:
+            raise
+        return None
+
+
+def optional_texts(requests):
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        return list(pool.map(lambda request: optional_text(*request), requests))
+
+
 def month_days(month, today):
     first, last = month_range(month)
     last = min(last, today - timedelta(days=1))
@@ -51,26 +67,15 @@ def month_days(month, today):
 
 def daily_texts(days):
     """日ごとのレポートを、日の文字列からレポートへの辞書で返す。無い日は入れない。"""
-    texts = {}
-    for day in days:
-        try:
-            texts[day.isoformat()] = fetch_text("DAILY", day.isoformat())
-        except urllib.error.HTTPError as error:
-            if error.code not in MISSING:
-                raise
-    return texts
+    keys = [day.isoformat() for day in days]
+    fetched = optional_texts([("DAILY", key) for key in keys])
+    return {key: text for key, text in zip(keys, fetched) if text is not None}
 
 
 def load_texts(month, days):
     """月のレポート（無ければ None）と、日ごとのレポートを返す。日ごとは、日ごとのダウンロードを出すのに使う。"""
     try:
-        try:
-            monthly = fetch_text("MONTHLY", month)
-        except urllib.error.HTTPError as error:
-            if error.code not in MISSING:
-                raise
-            monthly = None
-        return monthly, daily_texts(days)
+        return optional_text("MONTHLY", month), daily_texts(days)
     except (*ASC_ERRORS, EOFError, zlib.error) as error:
         raise Failure(f"レポートを読めなかった: {asc_reason(error)}") from error
 
@@ -133,35 +138,23 @@ def formatted(total):
     return str(total["downloads"]), proceeds
 
 
-def summarize(*texts):
-    return {app: formatted(total) for app, total in sorted(totals_of(*texts).items())}
-
-
-def optional_text(frequency, day):
-    try:
-        return fetch_text(frequency, day)
-    except urllib.error.HTTPError as error:
-        if error.code not in MISSING:
-            raise
-        return None
-
-
 def year_texts(year):
     """年のレポートと、年のレポートだったかを返す。まだ無ければ、その年の月のレポートで埋める。どちらも無ければ空にする。"""
     text = optional_text("YEARLY", str(year))
     if text is not None:
         return [text], True
-    return [text for m in range(1, 13) if (text := optional_text("MONTHLY", f"{year}-{m:02d}")) is not None], False
+    months = optional_texts([("MONTHLY", f"{year}-{m:02d}") for m in range(1, 13)])
+    return [text for text in months if text is not None], False
 
 
 def history_by_app(month, today=None):
     """前の月の合計と、前の月までの累計を返す。月の初めで前の月の月のレポートがまだ無ければ、日ごとのレポートを足す。"""
-    require_keys(KEYS)
     today = today or date.today()
     first = date.fromisoformat(f"{month}-01")
     previous = previous_month(month)
     try:
-        texts = {f"{first.year}-{m:02d}": optional_text("MONTHLY", f"{first.year}-{m:02d}") for m in range(1, first.month)}
+        keys = [f"{first.year}-{m:02d}" for m in range(1, first.month)]
+        texts = dict(zip(keys, optional_texts([("MONTHLY", key) for key in keys])))
         if previous not in texts:
             texts[previous] = optional_text("MONTHLY", previous)
         previous_texts = [texts[previous]] if texts[previous] else []

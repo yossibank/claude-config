@@ -3,7 +3,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "lib"))
 
-from store_api import EmptyReviewFeed, ReviewPageError, clean, reason, review_pages  # noqa: E402
+from store_api import LOW_RATING, EmptyReviewFeed, ReviewPageError, clean, reason, review_pages  # noqa: E402
 from script_io import fail, run_main  # noqa: E402
 
 WIDTH = 200
@@ -14,7 +14,7 @@ def main():
         fail("使い方: fetch-rival-reviews.py <アプリの ID> [星の上限]")
 
     app = sys.argv[1]
-    stars = int(sys.argv[2]) if len(sys.argv) > 2 else 2
+    stars = int(sys.argv[2]) if len(sys.argv) > 2 else LOW_RATING
 
     try:
         for entries in review_pages(app):

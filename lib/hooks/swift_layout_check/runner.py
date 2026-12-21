@@ -1,13 +1,12 @@
 import os
-import re
 import subprocess
+
+import hook_layout
 
 PACKAGE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "package")
 BINARY = os.path.join(PACKAGE, ".build", "release", "swift-layout")
-FINDING = re.compile(r"^(.*?):(\d+): (.*)$")
 BUILD_TIMEOUT = 900
-RUN_TIMEOUT = 600
-CHUNK = 200
+NAME = "swift-layout"
 STALE_MESSAGE = "swift-layout を組んでいないので、Swift の並びの検査を飛ばした。アプリの make verify で組まれる"
 
 
@@ -38,31 +37,12 @@ def build():
     os.utime(BINARY)
 
 
-def run_chunk(arguments):
-    result = subprocess.run([BINARY, *arguments], capture_output=True, text=True, timeout=RUN_TIMEOUT)
-    if result.returncode != 0:
-        raise RuntimeError(f"swift-layout が終了コード {result.returncode} で終わった:\n" + result.stderr[-2000:])
-    return result
-
-
-def run(paths):
-    findings = {}
-    for start in range(0, len(paths), CHUNK):
-        result = run_chunk(paths[start : start + CHUNK])
-        for line in result.stdout.splitlines():
-            found = FINDING.match(line)
-            if found:
-                findings.setdefault(found.group(1), []).append((int(found.group(2)), found.group(3)))
-    return findings
-
-
 def fix_swift_layout(paths):
     if not paths:
         return
     if is_stale():
         build()
-    for start in range(0, len(paths), CHUNK):
-        run_chunk(["--fix", *paths[start : start + CHUNK]])
+    hook_layout.fix(NAME, [BINARY], paths)
 
 
 def check_swift_layout(paths, can_build):
@@ -72,4 +52,4 @@ def check_swift_layout(paths, can_build):
         if not can_build:
             return {}, STALE_MESSAGE
         build()
-    return run(paths), ""
+    return hook_layout.run(NAME, [BINARY], paths), ""

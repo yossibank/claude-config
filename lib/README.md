@@ -13,6 +13,7 @@
 | `bin/docs_section/` | [docs-section.sh](../bin/docs-section.sh) だけが読む中身 |
 | `build_` | ビルドと確認のログの読み方 |
 | `code_` | コードのファイルの見分け方と、ブロックの切り出し |
+| `docs_` | 文書の部品の書き出し |
 | `hook_` | フックの共通の処理 |
 | `hooks/code_design_check/` | [code-design-check.py](../dotclaude/hooks/code-design-check.py) だけが読む中身 |
 | `hooks/docs_check/` | [docs-check.py](../dotclaude/hooks/docs-check.py) だけが読む中身 |
@@ -42,14 +43,17 @@
 | [bin/docs_section/sections.py](bin/docs_section/sections.py) | 見出しを読み、節を切り出す |
 | [build_log.sh](build_log.sh) | ビルドや確認のログから、エラーと失敗の行を重ねずに出す |
 | [code_blocks.py](code_blocks.py) | インデントでブロックの終わりと文を切り出し、文の間の空行を確かめる |
+| [code_comments.py](code_comments.py) | コメントの場所の集め方と、入れ子の `/* */` の数え方 |
 | [code_files.py](code_files.py) | テストと道具のファイルの見分け、リポジトリの根 |
 | [dates.py](dates.py) | 日本時間、月の形、月の範囲と前の月、記録の日時の月 |
+| [docs_svg.py](docs_svg.py) | 文書の SVG に使う字体と、SVG の書き出し |
 | [git.py](git.py) | タイムアウト付きの git、リポジトリの根、ワークツリーの置き場所 |
 | [git.sh](git.sh) | リポジトリの根、ワークツリーの置き場所、ブランチと変えたファイルの調べ方 |
-| [hook_baseline.py](hook_baseline.py) | アプリの基準線の読み書き、外れを見分ける鍵、基準線と比べた報告 |
+| [hook_baseline.py](hook_baseline.py) | アプリの基準線の読み書き、外れを見分ける鍵、基準線と比べた報告、並びの検査フックの共通の流れ |
 | [hook_io.py](hook_io.py) | フックの入力の読み方、止め方と知らせ方、例外を受ける入口 |
+| [hook_layout.py](hook_layout.py) | 並びの検査の実行ファイルを 200 本ずつ走らせ、外れの行を読む |
 | [hook_messages.py](hook_messages.py) | フックが止める時の文の書き出し |
-| [hook_state.py](hook_state.py) | 状態フォルダの場所と名前、古い状態ファイルの掃除 |
+| [hook_state.py](hook_state.py) | 状態フォルダの場所と名前、セッションごとの鍵、古い状態ファイルの掃除 |
 | [hooks/code_design_check/clones.py](hooks/code_design_check/clones.py) | 名前を伏せた行の形と、別のファイルと同じ形の検査 |
 | [hooks/code_design_check/effect.py](hooks/code_design_check/effect.py) | 画面のファイルの見分けと、画面が始める `Task` の検査 |
 | [hooks/code_design_check/files.py](hooks/code_design_check/files.py) | ファイルの大きさ・名前と型・フォルダの中の数・共通の部品の一覧の検査 |
@@ -68,6 +72,7 @@
 | [hooks/kotlin_layout_check/runner.py](hooks/kotlin_layout_check/runner.py) | ktlint の jar に当てて検査のコマンドを組み、走らせて、外れの行を読む |
 | [hooks/swift_layout_check/runner.py](hooks/swift_layout_check/runner.py) | 検査のコマンドを組み、走らせて、外れの行を読む |
 | [kotlin_source.py](kotlin_source.py) | Kotlin のコードから、コメント・文字列・文字の中身を空白にし、コメントの場所を集める |
+| [launchd.sh](launchd.sh) | 古いロックを消して取る処理と、launchd のエージェントを入れる処理 |
 | [loader.py](loader.py) | claude-config の根と、場所を指して `.py` を読む処理 |
 | [md_blocks.py](md_blocks.py) | Markdown の frontmatter、見出し、表、コードの囲み |
 | [md_doc.py](md_doc.py) | 文書を行と種類に分けた形と、rules の表の読み方 |

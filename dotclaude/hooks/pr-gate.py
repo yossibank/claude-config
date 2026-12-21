@@ -188,8 +188,11 @@ def problems(repo):
     if result.returncode == 0:
         return []
     found = [line[3:] for line in result.stdout.splitlines() if line.startswith("NG ")]
-    if found or result.stdout.strip():
-        return found or [result.stdout.strip()]
+    if found:
+        return found
+    out = result.stdout.strip()
+    if out:
+        return [out]
     reason = result.stderr.strip().splitlines()[-1:]
     return [f"run-check.sh が失敗した（終了コード {result.returncode}）" + "".join(f": {line}" for line in reason)]
 

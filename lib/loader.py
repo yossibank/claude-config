@@ -1,3 +1,4 @@
+import functools
 import importlib.util
 import os
 
@@ -13,5 +14,6 @@ def load_module(path):
     return module
 
 
+@functools.cache
 def load_hook(name):
     return load_module(os.path.join(DOTCLAUDE, "hooks", f"{name}.py"))

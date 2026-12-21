@@ -3,6 +3,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 source "$here/../lib/git.sh"
+source "$here/../lib/launchd.sh"
 
 label=com.claude-config.disk-sweep
 xcode="$HOME/Library/Developer/Xcode"
@@ -54,23 +55,11 @@ remove_copy() {
     local path dir
 
     while IFS=$'\t' read -r path dir; do
-        [[ $path == "$1"/* ]] || continue
+        [[ -n $path && $path == "$1"/* ]] || continue
         rm -rf "$dir" || true
-    done < <(derived_plists)
+    done <<<"$plists"
 
     rm -rf "$1" "$1.origin"
-}
-
-lock_copy() {
-    local holder
-    if ! mkdir "$1.lock" 2>/dev/null; then
-        holder=$(cat "$1.lock/pid" 2>/dev/null || true)
-        if [[ -n $holder ]] && ! kill -0 "$holder" 2>/dev/null; then
-            rm -rf "$1.lock"
-        fi
-        mkdir "$1.lock" 2>/dev/null || return 1
-    fi
-    echo $$ >"$1.lock/pid"
 }
 
 sweep_snapshots() {
@@ -81,7 +70,7 @@ sweep_snapshots() {
         [[ -f $origin_file ]] || continue
         copy=${origin_file%.origin}
         origin=$(<"$origin_file")
-        mounted "$origin" && expired "$origin" && lock_copy "$copy" || continue
+        mounted "$origin" && expired "$origin" && take_lock "$copy.lock" || continue
         remove_copy "$copy" && copies=$((copies + 1))
         rm -rf "$copy.lock" || true
     done
@@ -90,7 +79,7 @@ sweep_snapshots() {
         [[ -d $copy ]] || continue
         case $copy in *.lock) continue ;; esac
         [[ ! -e $copy.origin ]] || continue
-        lock_copy "$copy" || continue
+        take_lock "$copy.lock" || continue
         remove_copy "$copy" && copies=$((copies + 1))
         rm -rf "$copy.lock" || true
     done
@@ -101,10 +90,11 @@ sweep_derived_data() {
     derived=0
 
     while IFS=$'\t' read -r path dir; do
+        [[ -n $path && -d $dir ]] || continue
         mounted "$path" && expired "$path" || continue
         rm -rf "$dir" || continue
         derived=$((derived + 1))
-    done < <(derived_plists)
+    done <<<"$plists"
 }
 
 sweep_package_builds() {
@@ -182,10 +172,7 @@ run_sweep() {
         case $1 in
             --repo)
                 [[ $# -ge 2 ]] || usage
-                repo=$(resolve_repo "$2") || {
-                    echo "$repo"
-                    exit 1
-                }
+                use_repo "$2"
                 shift 2
                 ;;
             *) usage ;;
@@ -205,6 +192,7 @@ run_sweep() {
         return
     fi
 
+    plists=$(derived_plists)
     sweep_snapshots
     sweep_derived_data
     sweep_simulators
@@ -218,27 +206,8 @@ run_sweep() {
 }
 
 install_agent() {
-    local plist="$HOME/Library/LaunchAgents/$label.plist"
-    mkdir -p "$(dirname "$plist")" "$HOME/Library/Logs"
-    cat >"$plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>$label</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/bin/bash</string>
-        <string>$here/disk-sweep.sh</string>
-        <string>run</string>
-    </array>
-    <key>EnvironmentVariables</key>
-    <dict>
-        <key>PATH</key>
-        <string>$PATH</string>
-    </dict>
-    <key>StartCalendarInterval</key>
+    local schedule
+    schedule='    <key>StartCalendarInterval</key>
     <dict>
         <key>Weekday</key>
         <integer>1</integer>
@@ -246,17 +215,8 @@ install_agent() {
         <integer>10</integer>
         <key>Minute</key>
         <integer>0</integer>
-    </dict>
-    <key>StandardOutPath</key>
-    <string>$HOME/Library/Logs/disk-sweep.log</string>
-    <key>StandardErrorPath</key>
-    <string>$HOME/Library/Logs/disk-sweep.log</string>
-</dict>
-</plist>
-PLIST
-    launchctl bootout "gui/$(id -u)/$label" >/dev/null 2>&1 || true
-    launchctl bootstrap "gui/$(id -u)" "$plist"
-    echo "OK $plist を入れた"
+    </dict>'
+    install_launch_agent "$label" "$here/disk-sweep.sh" disk-sweep.log "$schedule" run
 }
 
 [[ $# -ge 1 ]] || usage

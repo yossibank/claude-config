@@ -10,6 +10,7 @@ from script_io import fail, require_month, run_main  # noqa: E402
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "templates", "report.html")
 STATUSES = ("✅", "🚧", "⬜")
+NEXT_STEPS = re.compile(r"^## 次の施策\s*$(.*?)(?=^## |\Z)", re.M | re.S)
 
 
 def reports_dir():
@@ -53,7 +54,7 @@ def neighbor_html(out_dir, month, step):
 
 
 def next_steps(markdown):
-    match = re.search(r"^## 次の施策\s*$(.*?)(?=^## |\Z)", markdown, re.M | re.S)
+    match = NEXT_STEPS.search(markdown)
     if not match:
         return []
     steps = []

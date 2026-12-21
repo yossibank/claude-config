@@ -84,8 +84,9 @@ import sys
 from pathlib import Path
 import os
 exec(os.environ["PY_PRELUDE"])
-sales = load_module(sys.argv[2]).summarize(Path(sys.argv[3]).read_text())
-print("\n".join("\t".join([app, *values]) for app, values in sales.items()))
+module = load_module(sys.argv[2])
+totals = module.totals_of(Path(sys.argv[3]).read_text())
+print("\n".join("\t".join([app, *module.formatted(total)]) for app, total in sorted(totals.items())))
 EOF
 )
 check "fetch-sales: 課金をアプリにまとめ、ダウンロードと通貨ごとの収益を数える" \
@@ -337,9 +338,8 @@ import os
 import sys
 exec(os.environ["PY_PRELUDE"])
 write_report = load_module(os.path.join(sys.argv[2], "write-report.py"))
-fetch_analytics = load_module(os.path.join(sys.argv[2], "fetch-analytics.py"))
-print(write_report.store_events(sys.argv[3], "2026-09", fetch_analytics))
-print(write_report.store_events(sys.argv[3] + "-none", "2026-09", fetch_analytics))
+print(write_report.store_events(sys.argv[3], "2026-09"))
+print(write_report.store_events(sys.argv[3] + "-none", "2026-09"))
 EOF
 )
 check "write-report: store/ を変えた日を、変えた掲載の部分の日本語の言葉で出す" grep -qx "\[{'day': '2026-09-12', 'label': 'スクリーンショット・キーワードを変えた'}\]" <<<"$events"
