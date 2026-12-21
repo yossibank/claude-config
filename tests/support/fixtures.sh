@@ -35,7 +35,12 @@ minimal_path() {
     mkdir -p "$dir"
     for tool in "$@"; do
         path=$(command -v "$tool") || continue
-        [[ $tool != python3 ]] || path=$(python3 -I -c 'import sys; print(sys.executable)')
+        [[ $tool != python3 ]] || path=$(
+            python3 -I - <<'EOF'
+import sys
+print(sys.executable)
+EOF
+        )
         ln -sf "$path" "$dir/$tool"
     done
     echo "$dir"
