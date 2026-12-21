@@ -11,7 +11,8 @@
 | 対象 | 形 | 例 |
 | --- | --- | --- |
 | スキル | `<分類>-<すること>`。すること の代わりに名詞でもよい | `pr-create`、`ctx-report`、`code-screen`、`ui-snapshot` |
-| フック | `<分類>-<すること>[-<対象>].py`、または `<分類>-<名詞>.py`。新しく足す時は、動詞を対象より先に置き、検査は `<対象>-check` にする | `docs-check.py`、`rules-require-read.py`、`pr-gate.py` |
+| フック（すること） | `<分類>-<すること>[-<対象>].py`、または `<分類>-<名詞>.py`。新しく足す時は、動詞を対象より先に置く | `rules-require-read.py`、`pr-gate.py` |
+| フック（検査） | `<分類>[-<対象>]-check.py`。新しく足す時は、検査は末尾を `-check` にする | `docs-check.py`、`swift-style-check.py` |
 | rules | `<分類>-<範囲>.md`。範囲は、言語・読み手・主題のどれか | `swift-core.md`、`code-comments.md` |
 | bin | `<分類>-<すること、または名詞>.sh`・`.py` | `docs-section.sh`、`config-audit.py` |
 | スキルのスクリプト | 動詞を先に、`<すること>[-<対象>]` | `check-listing.py`、`create-worktree.sh` |
@@ -65,16 +66,28 @@
 
 | 動詞 | すること |
 | --- | --- |
-| `add`・`create` | 足す、作る |
+| `add` | 足す |
+| `archive` | アーカイブを作る |
+| `check` | 確かめる |
+| `classify` | 分ける |
 | `collect` | 手元の記録（会話の記録など）から集める |
+| `count` | 数える |
+| `create` | 作る |
 | `fetch` | 外（App Store などの API）から取ってくる |
 | `find` | 手元から合うものを 1 つ出す |
+| `hash` | 指紋を取る |
+| `prune` | 片付ける |
+| `record` | 録る |
+| `render` | 描く |
+| `replace` | 置き換える |
+| `route` | 振り分ける |
+| `run` | 走らせる |
 | `search` | 外の API に検索を頼み、合うものを並べる |
-| `check`・`classify`・`count`・`hash` | 確かめる、分ける、数える、指紋を取る |
-| `record`・`render`・`take`・`tile`・`write` | 録る・描く・撮る・並べる・書く |
-| `archive`・`prune`・`replace`・`route`・`run` | アーカイブを作る・片付ける・置き換える・振り分ける・走らせる |
 | `send` | 外に送る |
+| `take` | 撮る |
+| `tile` | 並べる |
 | `wait` | 整うまで待つ |
+| `write` | 書く |
 
 ### そろえる語
 
@@ -105,7 +118,14 @@
 | フック | 終了コード 2 で返す文は stderr に、JSON で返すものは stdout に出す。止めない知らせは、終了コード 0 の stderr が見えないので `notify` で出す |
 | 共通の処理 | フックとスクリプトの共通の処理は `lib/` に置き、`sys.path.insert` か `source` で読む。ワークツリーの置き場所は lib にだけ書く |
 | lib を読む行 | `.py` は、`realpath(__file__)` のフォルダから `lib` までたどる 1 行にそろえる。別の書き方は config-audit が `NG` にする |
-| フックの登録 | 検査のフックは `if` で拡張子を絞り、当たらないファイルでは起動しない。`Edit(//**/*.md)` は Write に当たらないので、`Write(//**/*.md)` も並べる |
+
+### フックの登録
+
+`dotclaude/settings.json` に登録する時は、次の決まりに従う。外れた書き方は、config-audit が `NG` にする。
+
+| 対象 | 決まり |
+| --- | --- |
+| `if` | 検査のフックは `if` で拡張子を絞り、当たらないファイルでは起動しない。`Edit(//**/*.md)` は Write に当たらないので、`Write(//**/*.md)` も並べる |
 | 編集の matcher | 編集を受けるフックの matcher は、`hook_io` の `FILE_EDIT_TOOLS` と同じ道具を並べる |
 
 ## 📦 共通の処理
@@ -128,17 +148,24 @@
 
 ## 🪜 足し方
 
-1. 置く場所を [置ける場所の表](layout.md#置ける場所の表) で確かめ、無ければ先に行を足す。
+1. 置き場所を [置ける場所の表](layout.md#置ける場所の表) で確かめ、無ければ先に行を足す。
 2. 名前の頭を [接頭語の表](#接頭語の表) で確かめる。スキルのスクリプトは、頭の動詞を [動詞の表](#動詞の表) で確かめる。
-3. 本体を置く。スキルは `dotclaude/skills/<名前>/SKILL.md` に置く。フックは `dotclaude/hooks/<名前>.py`、スクリプトは `bin/` に置く。
-4. lib に足した時は、[lib/README.md](../../lib/README.md) の表に行を足す。
-5. フックは、`dotclaude/settings.json` にも登録する。書き方は [スクリプトの書き方](#-スクリプトの書き方) の表にある。
-6. 環境変数を足した時は、[components.md](../usage/components.md#-環境変数) の表に行を足す。
-7. `tests/<種類>/<名前>.sh` を足し、[tests/README.md](../../tests/README.md) の表に行を足す。
-8. [components.md](../usage/components.md)・[hooks.md](../usage/hooks.md)・[skills.md](../usage/skills.md) の表に行を足す。スキルは、skills.md の使う順の図にも足す。
-9. 文書を足したり書き換えたりする時は、[docs-core](../../dotclaude/rules/docs-core.md)・[docs-human](../../dotclaude/rules/docs-human.md)・[docs-app](../../dotclaude/rules/docs-app.md) の決まりに従う。
-10. [testing.md](testing.md#-動かし方) の `make verify` を通す。
-11. 止める検査を足す時は、[止める検査の入れ方](#-止める検査の入れ方) の順で PR を分ける。
+3. 1 番で決めた場所に本体を置く。フックは `dotclaude/settings.json` にも登録する。
+4. `tests/<種類>/<名前>.sh` を足し、下の表の文書に行を足す。
+5. [testing.md](testing.md#-動かし方) の `make verify` を通す。止める検査を足す時は、[止める検査の入れ方](#-止める検査の入れ方) の順で PR を分ける。
+
+足したものは、次の文書の表に行を足す。
+
+| 足したもの | 行を足す文書 |
+| --- | --- |
+| lib のファイル | [lib/README.md](../../lib/README.md) |
+| テスト | [tests/README.md](../../tests/README.md) |
+| 環境変数 | [components.md](../usage/components.md#-環境変数) |
+| rules・output style・エージェント・bin | [components.md](../usage/components.md) |
+| フック | [hooks.md](../usage/hooks.md) |
+| スキル | [skills.md](../usage/skills.md)。使う順の図にも足す |
+
+文書を足したり書き換えたりする時は、[docs-core](../../dotclaude/rules/docs-core.md)・[docs-human](../../dotclaude/rules/docs-human.md)・[docs-app](../../dotclaude/rules/docs-app.md) の決まりに従う。
 
 ## 🌿 止める検査の入れ方
 

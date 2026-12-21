@@ -1,6 +1,6 @@
 # claude-config
 
-Claude Code の全リポジトリに共通の決まりを、`~/.claude` からシンボリックリンクで指して使う。
+Claude Code の全リポジトリに共通の決まり・フック・スキルを、`~/.claude` に配る。
 
 <img src="docs/images/tech.svg" alt="Claude Code、Python 3.9 以上、Bash、Git">
 
@@ -88,6 +88,8 @@ claude-config/
 | Bash | |
 | Git | |
 | jq | 最新 |
+| session-handoff プラグイン | 最新 |
+| テストの道具（`rsync`・`swift`・`ktlint`・JDK） | [testing.md](docs/config/testing.md#-テスト) |
 
 ## 🚀 入れ方
 

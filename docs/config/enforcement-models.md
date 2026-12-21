@@ -9,6 +9,8 @@
 
 守り方は、強い順に次のように分ける。対応の表のセルは、いちばん強い守り方の名前で始める。許す決まりは、表に出さず文で書く。
 
+許す決まりの 1 つが共通の型で、守るものが無い。
+
 | 順 | 守り方 | 止まる時 | セルの書き方 |
 | --- | --- | --- | --- |
 | 1 | 型とモジュールの境界 | コンパイル | 型 |
@@ -61,13 +63,11 @@
 | View | 検査 `check_passage`。`.output.state` と `.output.input` だけを見て、転送のプロパティは見ない | 検査 `check_passage`。見る範囲は Swift と同じである |
 | `input` に書く | 検査 `check_swift_input` | 検査 `check_kotlin_input` |
 | 子のモデル | 検査 `check_swift_dependencies`。`self` 以外の `.dependencies` の読み出しを見る | 型。`check_kotlin_shape` が `private val` を求めるので、外から読むとコンパイルで止まる |
-| 外に見せる範囲 | 検査 `check_swift_shape` | Kotlin の形の表にある |
+| 外に見せる範囲 | 検査 `check_swift_shape` | 検査 `check_kotlin_shape`。見方は、下の Kotlin の形の表にある |
 | DB と時計 | 検査 `check_swift_shape`。型の名前が `Database` か `Clock` で終わる値だけを見る | 検査 `check_kotlin_shape`。見る型は Swift と同じである |
 | 共通のプロトコル | レビューのみ | レビューのみ |
 | `Output` と時刻 | 検査 `check_swift_output`。`Output` の中の `Date()` を見る | 検査 `check_kotlin_output`。`Output` の中の `Instant.now()` などを見る |
 | 見せない持ち物 | レビューのみ | レビューのみ |
-
-共通の型は、許す決まりなので、守るものが無い。
 
 Kotlin の形の表は、次のように守る。
 
@@ -80,7 +80,7 @@ Kotlin の形の表は、次のように守る。
 
 ### モデルを別のモジュールに置いた時
 
-画面のモジュールに違反を書いてコンパイルした。iOS は `FeatureModels`、Android は `:featuremodels` に分けて試した。[^1]
+画面のモジュールに違反を書き、コンパイルで確かめた。iOS は `FeatureModels`、Android は `:featuremodels` に分けて試した。[^1]
 
 | 決まり | Swift | Kotlin |
 | --- | --- | --- |
@@ -101,9 +101,7 @@ Kotlin の形の表は、次のように守る。
 | `Output` と時刻 | 検査。画面の側の拡張に `Date()` を書いても通る | 検査。画面の側の拡張に `Instant.now()` を書いても通る |
 | 見せない持ち物 | 型。`public` を付けない値は、画面から読むと止まる | 未確認 |
 
-共通の型は、許す決まりなので、守るものが無い。
-
-型が守る 2 つの決まりは、使う側の検査を次のように切り替える。
+型が守る 2 つの決まりは、`input` と `dependencies` である。使う側の検査は、次のように切り替える。
 
 | 場面 | 使う側の検査 | 走る検査 |
 | --- | --- | --- |

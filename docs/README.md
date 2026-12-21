@@ -4,14 +4,14 @@
 
 ## 📂 フォルダ
 
-文書は、読む時でフォルダを分ける。
+文書は、読む時でフォルダを分ける。フォルダの役割は、[README の「フォルダ」](../README.md#フォルダ)にある。
 
-| フォルダ | 置くもの | 読む時 |
-| --- | --- | --- |
-| [app/](app/) | アプリの共通の構成。アプリのリポジトリから名前で指される | アプリを作る時 |
-| [config/](config/) | claude-config を直す時の決まり | claude-config を直す時 |
-| [images/](images/) | 文書の画像 | |
-| [usage/](usage/) | claude-config の部品と、入れ方 | claude-config を使う時 |
+| フォルダ | 読む時 |
+| --- | --- |
+| [app/](app/) | アプリを作る時 |
+| [config/](config/) | claude-config を直す時 |
+| [images/](images/) | |
+| [usage/](usage/) | claude-config を使う時 |
 
 ## 🗓️ 読む順
 
