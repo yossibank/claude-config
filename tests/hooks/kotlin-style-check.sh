@@ -27,6 +27,6 @@ hook_case kotlin-style-check 0 "文字列とコメントの中の return は見�
 hook_case kotlin-style-check 0 "テンプレートの中の入れ子の文字列も、文字列として見ない" "$work/Case.kt" $'fun a(): String {\n    val b = "${c("{")}"\n    return b\n}'
 hook_case kotlin-style-check 0 "文字の中の引用符で、文字列が始まったと見ない" "$work/Case.kt" $'fun a(): Char {\n    val b = \'"\'\n    return b\n}'
 printf 'val a = 1\n\xff\xfe\n' >"$work/Broken.kt"
-verify_case kotlin-style-check "$work/Broken.kt" 2 "NG フックが確かめられなかったので止める（kotlin-style-check: UnicodeDecodeError" "verify から呼ぶ時は、読めないファイルで落ちたら NG の行で止める"
+verify_case kotlin-style-check "$work/Broken.kt" 2 "フックが確かめられなかったので止める（kotlin-style-check: UnicodeDecodeError" "verify から呼ぶ時は、読めないファイルで落ちたら NG の行で止める"
 
 finish

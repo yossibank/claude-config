@@ -41,7 +41,7 @@ no_id() {
 run rules-detect-bash-edits 1 "bash: 知らないモードは止めずに知らせる" "$(bash_call t0 'ls')" "" before
 
 edit_case t1 'sed -i' "printf '# 概要です\n' >\"\$app/docs/overview.md\"" 2 "bash: Bash で .md を書き換えると知らせて検査する"
-edit_case t2 'git checkout' 'git -C "$app" checkout -q -- docs/overview.md' 0 "bash: git での変更は知らせない"
+edit_case t2 'git checkout' 'git -C "$app" checkout -q -- docs/overview.md' 0 "bash: git での変更は知らせない" "printf '# 概要です\\n' >\"\$app/docs/overview.md\""
 edit_case t2b 'git checkout other -- docs/overview.md' "echo 'q' >>\"\$app/docs/overview.md\"" 2 "bash: git checkout で .md が変わったら検査する"
 edit_case t2c 'git status' "echo 'q' >>\"\$app/docs/overview.md\"" 0 "bash: git status では検査しない"
 edit_case t3 'ls' : 0 "bash: 何も変えなければ知らせない"

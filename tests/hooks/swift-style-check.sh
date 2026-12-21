@@ -77,7 +77,7 @@ hook_case swift-style-check 0 "class func の中の let と var は見ない" "$
 hook_case swift-style-check 0 "class var の getter の中の let と var は見ない" "$work/Case.swift" $'final class A {\n    class var shared: Int {\n        let b = 1\n        var c = 2\n        c += b\n        return c\n    }\n}'
 hook_case swift-style-check 0 "囲みのコメントの入れ子の /*/ で閉じたことにしない" "$work/Case.swift" $'var a: Int {\n    /* /*/ */ b && c ? 1 : 2 */\n    d\n}'
 printf 'let a = 1\n\xff\xfe\n' >"$work/Broken.swift"
-verify_case swift-style-check "$work/Broken.swift" 2 "NG フックが確かめられなかったので止める（swift-style-check: UnicodeDecodeError" "verify から呼ぶ時は、読めないファイルで落ちたら NG の行で止める"
+verify_case swift-style-check "$work/Broken.swift" 2 "フックが確かめられなかったので止める（swift-style-check: UnicodeDecodeError" "verify から呼ぶ時は、読めないファイルで落ちたら NG の行で止める"
 run swift-style-check 0 "swift-style-check: フックとして呼ぶ時は、読めないファイルで落ちても止めずに知らせる" "$(file_call "$work/Broken.swift")" "UnicodeDecodeError"
 
 finish

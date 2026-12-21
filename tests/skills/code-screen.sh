@@ -54,7 +54,7 @@ compiled_app() {
 }
 
 swift_test() {
-    { swift test --package-path "$1/ios/Packages/DemoApp" --scratch-path "$HOME/Library/Caches/claude-config-tests/code-screen-$(basename "$1")" >"$1.log" 2>&1 && touch "$1.ok"; } &
+    { swift test --package-path "$1/ios/Packages/DemoApp" --scratch-path "$HOME/Library/Caches/claude-config-tests/code-screen-$(printf %s "$root" | shasum | cut -c1-12)-$(basename "$1")" >"$1.log" 2>&1 && touch "$1.ok"; } &
 }
 
 swift_tested() {

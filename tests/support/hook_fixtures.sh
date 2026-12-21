@@ -42,10 +42,13 @@ hook_case() {
 }
 
 verify_case() {
-    local hook=$1 file=$2 want_status=$3 pattern=$4 label=${5:-"verify から呼ぶ時は、終了コード $3 で「$4」を出す"} out status
+    local hook=$1 file=$2 want_status=$3 pattern=$4 label=${5:-"verify から呼ぶ時は、終了コード $3 で「$4」を出す"} times=${6:-1} out status line count=0
     out=$(bash "$hooks" "$hook" "$file" </dev/null 2>&1)
     status=$?
-    if [[ $status == "$want_status" && $out == *$pattern* ]]; then
+    while IFS= read -r line; do
+        [[ $line == "NG "*"$pattern"* ]] && count=$((count + 1))
+    done <<<"$out"
+    if [[ $status == "$want_status" && ( $times == min && $count -ge 1 || $times == 1 && $count == 1 ) ]]; then
         ok "$hook: $label"
     else
         ng "$hook: ${label}（終了コード ${status}、期待は ${want_status} と「${pattern}」）" "$out"

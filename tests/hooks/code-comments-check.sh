@@ -42,6 +42,6 @@ hook_case code-comments-check 0 "YAML の値の中の # は通す" "$work/a/b.ya
 hook_case code-comments-check 0 "対象でない拡張子は見ない" "$work/a/a.md" $'# 見出し\n\n本文。'
 
 printf 'let a = 1 // 説明\n' >"$work/verify.swift"
-verify_case code-comments-check "$work/verify.swift" 2 "NG $work/verify.swift:1: コメントを消す" "verify から呼ぶ時は NG の行で止める"
+verify_case code-comments-check "$work/verify.swift" 2 "$work/verify.swift:1: コメントを消す" "verify から呼ぶ時は NG の行で止める"
 
 finish

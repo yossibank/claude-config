@@ -36,6 +36,6 @@ EOF
 )
 match "shell: bash -n が時間切れなら、指摘として返す" "$out" "*bash -n を走らせられなかった（TimeoutExpired）*"
 
-verify_case shell-check "$work/broken.sh" 2 "NG $work/broken.sh:" "verify から呼ぶ時は NG の行で止める"
+verify_case shell-check "$work/broken.sh" 2 "$work/broken.sh:" "verify から呼ぶ時は NG の行で止める" min
 
 finish
