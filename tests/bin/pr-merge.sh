@@ -6,7 +6,6 @@ source "$root/tests/support/fixtures.sh"
 
 script="$root/bin/pr-merge.sh"
 calls="$work/calls"
-export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export HOME="$work/home"
 mkdir -p "$HOME"
 
@@ -22,6 +21,7 @@ fake_gh "case \"\$1 \$2\" in
         if git -C \"$work/r.git\" merge-base --is-ancestor main \"\$(cat \"$work/head-\$3\")\"; then echo MERGEABLE; else echo CONFLICTING; fi ;;
     'pr merge')
         [[ -f \"$work/refuse\" ]] && exit 1
+        [[ -f \"$work/break-origin\" ]] && { mv \"$work/r.git\" \"$work/r.git.gone\"; exit 1; }
         git -C \"$work/r.git\" merge-base --is-ancestor main \"\$(cat \"$work/head-\$3\")\" || exit 1
         echo \"merge \$3\" >>\"$calls\" ;;
     'pr comment') echo \"comment \$3\" >>\"$calls\" ;;
@@ -52,7 +52,7 @@ fake_command sleep "exit 0"
 fake_command launchctl "echo \"launchctl \$1\" >>\"$calls\""
 
 setup() {
-    rm -rf "$work/r" "$work/r.git" "$work/home" "$work"/head-* "$work"/claude-* "$work/view-count" "$work/unknown" "$work/verify-fail" "$work/xcodebuild" "$work/refuse"
+    rm -rf "$work/r" "$work/r.git" "$work/home" "$work"/head-* "$work"/claude-* "$work/view-count" "$work/unknown" "$work/verify-fail" "$work/xcodebuild" "$work/refuse" "$work/break-origin" "$work/r.git.gone"
     : >"$calls"
     export HOME="$work/home"
     mkdir -p "$HOME"
@@ -212,6 +212,20 @@ only_feature
 out=$(bash "$script" run "$work/r" 2>&1)
 match "pr-merge: 競合の印が残ったら止める" "$out" "*NG o/r#1 競合を解けませんでした（競合の印が残った）*"
 check "pr-merge: 印が残った時は push しない" test "$(git -C "$work/r.git" show feature:a.md)" = b
+
+setup
+jq '(.[] | select(.number == 1) | .headRefOid) = "0000000000000000000000000000000000000001"' "$work/prs.json" >"$work/prs-bad.json"
+mv "$work/prs-bad.json" "$work/prs.json"
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: ワークツリーを用意できなければ、競合を解かずに止める" "$out" "*NG o/r#1 ワークツリーを用意できなかった*"
+check "pr-merge: ワークツリーを用意できなければ claude を呼ばない" test -z "$(grep -x claude "$calls")"
+match "pr-merge: ワークツリーを用意できなくても、ほかの PR は回す" "$out" "*OK o/r#2 マージした*"
+
+setup
+touch "$work/break-origin"
+out=$(bash "$script" run "$work/r" 2>&1)
+match "pr-merge: マージを断られた後に origin から取り直せなければ、止めずに NG を出す" "$out" "*NG o/r#2 origin から取り直せなかった*"
+check "pr-merge: 取り直せなければ PR にコメントしない" test -z "$(grep '^comment' "$calls")"
 
 setup
 touch "$work/xcodebuild"

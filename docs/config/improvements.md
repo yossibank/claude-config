@@ -20,18 +20,19 @@
 
 分類ごとに、重さの高い順に並べる。直す時は、同じ分類の行をまとめて 1 本の PR にする。
 
-### テスト
-
-| 重さ | 場所 | 中身 |
-| --- | --- | --- |
-| 🟡 低 | `tests/bin/config-audit.sh` | expect_audit が、呼ぶたびに全部の検査を走らせるので遅い。docs-check・pr-gate も同じ |
-
 ### 処理
 
 | 重さ | 場所 | 中身 |
 | --- | --- | --- |
 | 🟡 低 | `dotclaude/hooks/reply-require-japanese.py` | 会話の記録の末尾を、`transcripts.tail_lines` と別に読む。寄せると、欠けた行と壊れた文字の扱いが変わる |
 | 🟡 低 | `dotclaude/hooks/swift-style-check.py` | 同じ行の同じ外れを重ねて出す。Kotlin 側は 1 件にまとめる |
+| 🟡 低 | `dotclaude/skills/config-learn/scripts/collect-corrections.py` | cwd が null の会話でフックが止めた回数を、どのリポジトリにも数えない |
+
+### テスト
+
+| 重さ | 場所 | 中身 |
+| --- | --- | --- |
+| 🟡 低 | `tests/hooks/docs-check.sh` | case ごとにフックを起動するので遅い。pr-gate も同じ |
 
 ### 文書の読みやすさ
 

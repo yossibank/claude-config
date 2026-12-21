@@ -11,13 +11,17 @@ lib のテストは、専用のファイルを置かず、主な持ち主のテ�
 | lib | 置き場所 |
 | --- | --- |
 | `build_log.sh` | [store-release.sh](skills/store-release.sh) |
-| `code_comments` | [code-comments-check.sh](hooks/code-comments-check.sh) |
-| `docs_svg` | [docs-color-swatches.sh](bin/docs-color-swatches.sh) |
+| `code_comments.py` | [code-comments-check.sh](hooks/code-comments-check.sh) |
+| `docs_svg.py` | [docs-color-swatches.sh](bin/docs-color-swatches.sh) |
+| `dotclaude/hooks/run.sh` | [rules-require-read.sh](hooks/rules-require-read.sh)・[config-install.sh](bin/config-install.sh) |
 | `git.py`・`git.sh` | [pr-gate.sh](hooks/pr-gate.sh) |
-| `hook_layout` | [kotlin-layout-check.sh](hooks/kotlin-layout-check.sh) |
-| `hook_state`・`transcripts` | [rules-require-read.sh](hooks/rules-require-read.sh) |
+| `hook_io.py` | [pr-gate.sh](hooks/pr-gate.sh)・[rules-require-read.sh](hooks/rules-require-read.sh) |
+| `hook_layout.py` | [kotlin-layout-check.sh](hooks/kotlin-layout-check.sh) |
+| `hook_state.py`・`transcripts.py` | [rules-require-read.sh](hooks/rules-require-read.sh) |
+| `http_fake.sh` の確かめ | [store-release.sh](skills/store-release.sh) |
 | `launchd.sh` | [disk-sweep.sh](bin/disk-sweep.sh) |
-| `md_doc` | [docs-check.sh](hooks/docs-check.sh) |
+| `md_doc.py` | [docs-check.sh](hooks/docs-check.sh) |
+| `script_io.py`・`store_api.py` | [store-reply.sh](skills/store-reply.sh) |
 
 ### フックのテスト
 

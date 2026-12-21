@@ -47,16 +47,16 @@ for want in "ACCESS write" "CI NG build https://ci.example.com/1" "THREAD T1 a.s
 done
 check "fetch-threads: 削除済みのユーザーのレビューは @- にする" grep -qF "REVIEW COMMENTED @-: 消えた人" <<<"$out"
 check "fetch-threads: 削除済みのユーザーのコメントは @- にする" grep -qF "COMMENT @-: 消えた人の質問" <<<"$out"
-check "fetch-threads: 解決済みのスレッドは出さない" test -z "$(grep T2 <<<"$out")"
-check "fetch-threads: 本文のないレビューは出さない" test -z "$(grep APPROVED <<<"$out")"
-check "fetch-threads: 通った確認は出さない" test -z "$(grep lint <<<"$out")"
-check "fetch-threads: 本文は 1 行目だけにする" test -z "$(grep 詳しく <<<"$out")"
+refute "fetch-threads: 解決済みのスレッドは出さない" grep -q T2 <<<"$out"
+refute "fetch-threads: 本文のないレビューは出さない" grep -q APPROVED <<<"$out"
+refute "fetch-threads: 通った確認は出さない" grep -q lint <<<"$out"
+refute "fetch-threads: 本文は 1 行目だけにする" grep -q 詳しく <<<"$out"
 
 out=$(GH_ACCESS=READ bash "$threads" "$repo" 1)
 check "fetch-threads: 読むだけの権限なら、返信と解決は人がすると知らせる" grep -qF "ACCESS read（返信と解決は人がする）" <<<"$out"
 
 out=$(GH_CHECKS=none bash "$threads" "$repo" 1)
-check "fetch-threads: 確認が無い PR は、確認の行を出さずにスレッドを集める" test -z "$(grep '^CI' <<<"$out")"
+refute "fetch-threads: 確認が無い PR は、確認の行を出さずにスレッドを集める" grep -q '^CI' <<<"$out"
 check "fetch-threads: 確認が無くてもスレッドを出す" grep -qF "THREAD T1" <<<"$out"
 GH_GRAPHQL=error expect "NG gh api graphql が通らない" "fetch-threads: スレッドの取得が失敗したら NG を出して 1 で終わる" bash "$threads" "$repo" 1
 GH_CHECKS=error expect "NG gh pr checks が通らない" "fetch-threads: 確認の取得が別の理由で失敗したら NG" bash "$threads" "$repo" 1

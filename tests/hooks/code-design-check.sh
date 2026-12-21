@@ -5,11 +5,34 @@ source "$(dirname "$0")/../support/assert.sh"
 source "$(dirname "$0")/../support/fixtures.sh"
 source "$(dirname "$0")/../support/hook_fixtures.sh"
 
-design_case() {
-    local expect=$1 label=$2 path=$3 text=$4 want=${5:-}
-    [[ $expect != 2 || -n $want ]] || want="設計の決まり（rules/code-design.md）に合わない箇所がある"
-    hook_case code-design-check "$expect" "$label" "$path" "$text" "$want"
+lets() {
+    local indent=$1 name=$2 last=$3 value=${4:-make$2(@)} i out=""
+    for ((i = 1; i <= last; i++)); do
+        out+="${indent}let ${name}${i} = ${value//@/$i}"$'\n'
+    done
+    printf '%s' "${out%$'\n'}"
 }
+
+body() {
+    printf '%s\n%s\n}' "struct $1 {" "$(lets '    ' "$3" $(($2 - 1)))"
+}
+
+mixed() {
+    printf 'struct %s {\n    let %sId: String\n    func run() {\n%s\n    }\n    let %sName: String\n}' "$1" "$2" "$(lets '        ' "$2" 21)" "$2"
+}
+
+body_function() {
+    printf 'func %s() {\n%s\n}' "$1" "$(lets '    ' "$2" 20)"
+}
+
+annotated() {
+    printf '@MainActor\n@Suppress("x")\nfunc %s() {\n%s\n}' "$1" "$(lets '    ' "$2" 20)"
+}
+
+after_head() {
+    printf '%s\n%s\n}' "$1" "$(lets '    ' "$2" 20 '@')"
+}
+
 
 repeat() {
     local count=$1 line=$2 out="" i
@@ -32,12 +55,6 @@ states() {
     printf '%s' "${out}}"
 }
 
-body() {
-    local out="struct $1 {"$'\n' i
-    for ((i = 1; i < $2; i++)); do out+="    let $3${i} = make$3(${i})"$'\n'; done
-    printf '%s' "${out}}"
-}
-
 record() {
     local out="public struct $1: Sendable {"$'\n' names=(id title note amount date) i
     for i in "${names[@]}"; do out+="    public let $2${i}: String"$'\n'; done
@@ -53,12 +70,6 @@ data_class() {
     out+=$'\n'
     for i in "${names[@]}"; do out+="    val $2${i}: String,"$'\n'; done
     printf '%s' "${out}    var flag: Boolean = false"$'\n)'
-}
-
-mixed() {
-    local out="struct $1 {"$'\n    let '"$2"$'Id: String\n    func run() {\n' i
-    for ((i = 1; i < 22; i++)); do out+="        let $2${i} = make$2(${i})"$'\n'; done
-    printf '%s' "${out}    }"$'\n    let '"$2"$'Name: String\n}'
 }
 
 room() {
@@ -77,6 +88,107 @@ requirements() {
     local params=("" "a: Int" "a: Int, b: Int" "a: Int, b: Int, c: Int") effects=("" " throws" " async" " async throws" " mutating")
     for ((i = 0; i < 20; i++)); do out+="    func $2${i}(${params[i % 4]})${effects[i % 5]} -> String"$'\n'; done
     printf '%s' "${out}}"
+}
+
+defaults() {
+    local out="interface $1 {"$'\n' i params=("" "a: Int" "a: Int, b: Int" "a: Int, b: Int, c: Int") heads=("" "suspend " "private " "override " "inline ")
+    for ((i = 0; i < 20; i++)); do out+="    ${heads[i % 5]}fun $2${i}(${params[i % 4]}) = make(${i})"$'\n'; done
+    printf '%s' "${out}}"
+}
+
+calls() {
+    local out="struct $1 {"$'\n    func run() {\n        let value = Wallet.init(\n' i
+    for ((i = 1; i < 21; i++)); do out+="            label${i}: ${i},"$'\n'; done
+    printf '%s' "${out}        )"$'\n    }\n}'
+}
+
+part() {
+    local out=$'extension Case {\n    @MainActor\n    @Observable\n    final class '"$1"$' {\n' i
+    for ((i = 0; i < $2; i++)); do out+="        var value${i}: Amount = Amount()"$'\n'; done
+    for ((i = 0; i < $3; i++)); do out+="        var watched${i}: Amount = Amount() {"$'\n            didSet {}\n        }\n'; done
+    printf '%s' "${out}    }"$'\n}'
+}
+
+grouped() {
+    local out=$'class Case(database: AppDatabase) {\n    val state = State()\n    val input = Input()\n    val output = Output(input, state)\n\n    class State {\n' i
+    for ((i = 0; i < $1; i++)); do out+="        var value${i}: Amount by mutableStateOf(Amount())"$'\n            private set\n'; done
+    for ((i = 0; i < $2; i++)); do out+="        var flag${i}: Boolean by mutableStateOf(false)"$'\n            private set\n'; done
+    out+=$'    }\n\n    class Input {\n        var list: List<Int> by mutableStateOf(emptyList())\n            internal set\n    }\n\n    class Output(\n        private val input: Input,\n        private val state: State,\n    ) {\n        val total: Int\n            get() = input.list.sum()\n    }\n}'
+    printf '%s' "$out"
+}
+
+screen() {
+    printf 'struct CaseView: View {\n%s\n}' "$1"
+}
+
+scroller() {
+    printf '@Observable\nfinal class CaseScroll {\n%s\n\n    func follow() {\n        task = Task {\n            await run()\n        }\n    }\n\n    func stop() {\n%s\n    }\n}\n\nprivate struct CaseScrollModifier: ViewModifier {}' "$1" "$2"
+}
+
+composable() {
+    printf '@Composable\nfun CaseView(model: CaseModel) {\n%s\n}' "$1"
+}
+
+nested() {
+    printf '%s' $'extension Case {\n    @MainActor\n    @Observable\n    final class '"$1"$' {\n        '"$2"$'\n    }\n}'
+}
+
+kotlin_nested() {
+    printf '%s' $'class Case {\n    val state = State()\n\n    class '"$1"$' {\n        '"$2"$'\n            private set\n    }\n}'
+}
+
+kotlin_state() {
+    printf '%s' $'class Case {\n    val state = State()\n\n    class State {\n        '"$1"$'\n    }\n}'
+}
+
+fields() {
+    printf '%s' $'extension Case {\n    struct Fields: ScreenEditable {\n        public var name: String\n        public var memo: String\n'"${1:-}"$'    }\n}'
+}
+
+clone_repo() {
+    repo="$work/clones/$1"
+    features="$repo/ios/Features"
+    mkdir -p "$features" "$repo/docs"
+    git -C "$repo" init -q
+    echo '# 概要' >"$repo/docs/overview.md"
+    commit "$repo" init
+}
+
+design_batch="$work/design-batch"
+design_count=0
+
+design_case() {
+    local expect=$1 label=$2 path=$3 text=$4 want=${5:-} dir
+    if [[ $path != "$work"/* || $path == "$work"/*/* ]]; then
+        hook_case code-design-check "$expect" "$label" "$path" "$text" "$want"
+        return
+    fi
+    design_count=$((design_count + 1))
+    dir="$design_batch/$design_count"
+    mkdir -p "$dir"
+    printf '%s\n' "$text" >"$dir/${path##*/}"
+    printf '%s\n' "$expect" >"$dir/expect"
+    printf '%s\n' "$label" >"$dir/label"
+    printf '%s\n' "$want" >"$dir/want"
+    printf '%s\n' "$dir/${path##*/}" >"$dir/path"
+}
+
+design_flush() {
+    local n dir path out paths=()
+    for ((n = 1; n <= design_count; n++)); do paths+=("$(<"$design_batch/$n/path")"); done
+    out=$(bash "$hooks" code-design-check "${paths[@]}" </dev/null 2>&1)
+    refute "code-design-check: まとめて検査しても、フックが落ちない" grep -qF "$gate_failed" <<<"$out"
+    for ((n = 1; n <= design_count; n++)); do
+        dir="$design_batch/$n"
+        path=$(<"$dir/path")
+        if [[ $(<"$dir/expect") != 2 ]]; then
+            refute "code-design-check: $(<"$dir/label")" grep -qF "$path:" <<<"$out"
+        elif [[ -z $(<"$dir/want") ]]; then
+            ng "code-design-check: $(<"$dir/label")（止める case には、期待する文が要る）"
+        else
+            expect_status 0 "$(<"$dir/want")" "code-design-check: $(<"$dir/label")" grep -F "$path:" <<<"$out"
+        fi
+    done
 }
 
 swift="$work/Case.swift"
@@ -167,87 +279,75 @@ design_case 2 "Kotlin の既定値に Clock.System::now と LocalDate::now を�
 design_case 2 "Kotlin の既定値の複数行のラムダが今の時刻を作れば止める" "$kotlin" $'class Case(\n    private val today: () -> LocalDate = {\n        LocalDate.now(ZoneId.systemDefault())\n    },\n)' "Case.kt:2: $now"
 design_case 0 "Kotlin で時刻を返す関数を必須の引数で受け、呼ぶ側が渡せば通る" "$kotlin" $'class Case(\n    private val now: () -> Instant,\n    private val onSave: (Instant) -> Unit = {},\n)\n\nfun live() = Case(now = { Instant.now() })\n\nfun other() = Case(now = Clock.System::now)\n\nfun clock(): () -> Instant = Instant::now\n\nval open: suspend () -> AppDatabase = {\n    AppDatabase.file(now = Instant.now())\n}'
 
-features="$app/ios/Features"
+clone_repo body-swift
 body First 20 first >"$features/First.swift"
-git -C "$app" add ios/Features/First.swift
+git -C "$repo" add ios/Features/First.swift
 design_case 2 "名前だけ違う 20 行が別のファイルにあれば止める" "$features/Second.swift" "$(body Second 20 second)" "Second.swift:1: ここから 20 行以上が、ios/Features/First.swift:1 と同じ形"
 design_case 0 "同じ形が 19 行なら通る" "$features/Second.swift" "$(body Second 19 second)"
 design_case 0 "同じ行の繰り返しは、同じ形に数えない" "$features/Second.swift" "struct Second {"$'\n'"$(repeat 30 '    case value')"$'\n}'
 body Third 20 third >"$features/Third.swift"
-git -C "$app" add ios/Features/Third.swift
+git -C "$repo" add ios/Features/Third.swift
 both=$(bash "$hooks" code-design-check "$features/First.swift" "$features/Third.swift" </dev/null 2>&1)
 match "まとめて確かめる時は、同じ組を 1 回だけ出す" "$(grep -c '同じ形' <<<"$both")" 1
-mkdir -p "$app/ios/FeatureModelsTests"
-body FirstTests 20 first >"$app/ios/FeatureModelsTests/FirstTests.swift"
-design_case 0 "テストのファイルは、同じ形でも見ない" "$app/ios/FeatureModelsTests/FirstTests.swift" "$(body FirstTests 20 first)"
+mkdir -p "$repo/ios/FeatureModelsTests"
+body FirstTests 20 first >"$repo/ios/FeatureModelsTests/FirstTests.swift"
+design_case 0 "テストのファイルは、同じ形でも見ない" "$repo/ios/FeatureModelsTests/FirstTests.swift" "$(body FirstTests 20 first)"
 body MigrationV001 20 first >"$features/MigrationV001.swift"
 design_case 0 "通し番号のファイルは、同じ形でも見ない" "$features/MigrationV001.swift" "$(body MigrationV001 20 first)"
+clone_repo body-kotlin
 body First 20 first | sed 's/^struct/class/' >"$features/First.kt"
-git -C "$app" add ios/Features/First.kt
+git -C "$repo" add ios/Features/First.kt
 design_case 2 "Kotlin も、名前だけ違う 20 行が別のファイルにあれば止める" "$features/Second.kt" "$(body Second 20 second | sed 's/^struct/class/')" "Second.kt:1: ここから 20 行以上が、ios/Features/First.kt:1 と同じ形"
 
+clone_repo record
 record First f >"$features/Wallet.swift"
-git -C "$app" add ios/Features/Wallet.swift
+git -C "$repo" add ios/Features/Wallet.swift
 design_case 0 "保存プロパティと init だけの同じ並びは、同じ形に数えない" "$features/Account.swift" "$(record Account a)"
+clone_repo data-class
 data_class First f >"$features/Wallet.kt"
-git -C "$app" add ios/Features/Wallet.kt
+git -C "$repo" add ios/Features/Wallet.kt
 design_case 0 "Kotlin の data class の同じ並びは、同じ形に数えない" "$features/Account.kt" "$(data_class Account a)"
+clone_repo mixed
 mixed First f >"$features/Mixed.swift"
-git -C "$app" add ios/Features/Mixed.swift
+git -C "$repo" add ios/Features/Mixed.swift
 design_case 2 "保存プロパティの間に同じ処理の本体があれば止める" "$features/Mixer.swift" "$(mixed Mixer m)" "Mixer.swift:"
-body_function() {
-    local out="func $1() {"$'\n' i
-    for ((i = 1; i < 21; i++)); do out+="    let $2${i} = make$2(${i})"$'\n'; done
-    printf '%s' "${out}}"
-}
+clone_repo functions
 body_function first f >"$features/Funcs.swift"
-git -C "$app" add ios/Features/Funcs.swift
+git -C "$repo" add ios/Features/Funcs.swift
 design_case 2 "同じ処理の本体を 20 行以上持つ関数は止める" "$features/Other.swift" "$(body_function second s)" "Other.swift:1: ここから 20 行以上が、ios/Features/Funcs.swift:1 と同じ形"
 
+clone_repo room
 room First first >"$features/Wallet.kt"
-git -C "$app" add ios/Features/Wallet.kt
+git -C "$repo" add ios/Features/Wallet.kt
 design_case 0 "注釈の複数行の引数・注釈の付いた列・本体の無い関数は、同じ形に数えない" "$features/Account.kt" "$(room Account account)"
+clone_repo requirements
 requirements First first >"$features/Source.swift"
-git -C "$app" add ios/Features/Source.swift
+git -C "$repo" add ios/Features/Source.swift
 design_case 0 "protocol の関数の要求だけの並びは、同じ形に数えない" "$features/Gateway.swift" "$(requirements Gateway second)"
-annotated() {
-    local out=$'@MainActor\n@Suppress("x")\nfunc '"$1"$'() {\n' i
-    for ((i = 1; i < 21; i++)); do out+="    let $2${i} = make$2(${i})"$'\n'; done
-    printf '%s' "${out}}"
-}
+clone_repo annotated
 annotated first f >"$features/Marked.swift"
-git -C "$app" add ios/Features/Marked.swift
+git -C "$repo" add ios/Features/Marked.swift
 design_case 2 "注釈の付いた、本体を持つ同じ処理の関数は止める" "$features/Tagged.swift" "$(annotated second s)" "Tagged.swift:"
 
-defaults() {
-    local out="interface $1 {"$'\n' i params=("" "a: Int" "a: Int, b: Int" "a: Int, b: Int, c: Int") heads=("" "suspend " "private " "override " "inline ")
-    for ((i = 0; i < 20; i++)); do out+="    ${heads[i % 5]}fun $2${i}(${params[i % 4]}) = make(${i})"$'\n'; done
-    printf '%s' "${out}}"
-}
+clone_repo defaults
 defaults First first >"$features/Defaults.kt"
-git -C "$app" add ios/Features/Defaults.kt
+git -C "$repo" add ios/Features/Defaults.kt
 design_case 2 "interface の中の式の本体を持つ関数が同じ並びなら止める" "$features/Fallbacks.kt" "$(defaults Fallbacks second)" "Fallbacks.kt:"
 
-after_head() {
-    local out="$1"$'\n' i
-    for ((i = 1; i < 21; i++)); do out+="    let $2${i} = ${i}"$'\n'; done
-    printf '%s' "${out}}"
-}
+clone_repo plain-data-class
 after_head $'data class Plain(val id: String)\n\nfun run() {' first >"$features/Plain.kt"
-git -C "$app" add ios/Features/Plain.kt
+git -C "$repo" add ios/Features/Plain.kt
 design_case 2 "本体の無い data class の後の関数の本体は、同じ形に数える" "$features/Other.kt" "$(after_head $'data class Other(val id: String)\n\nfun run() {' second)" "Other.kt:1: ここから 20 行以上が、ios/Features/Plain.kt:1 と同じ形"
-calls() {
-    local out="struct $1 {"$'\n    func run() {\n        let value = Wallet.init(\n' i
-    for ((i = 1; i < 21; i++)); do out+="            label${i}: ${i},"$'\n'; done
-    printf '%s' "${out}        )"$'\n    }\n}'
-}
+clone_repo calls
 calls Calls >"$features/Calls.swift"
-git -C "$app" add ios/Features/Calls.swift
+git -C "$repo" add ios/Features/Calls.swift
 design_case 2 "複数行の .init( の呼び出しの引数は、同じ形に数える" "$features/Calling.swift" "$(calls Calling)" "Calling.swift:1: ここから 20 行以上が、ios/Features/Calls.swift:1 と同じ形"
+clone_repo class-var
 after_head $'struct Holder {\n    class var kind: Int {' first >"$features/Holder.swift"
-git -C "$app" add ios/Features/Holder.swift
+git -C "$repo" add ios/Features/Holder.swift
 design_case 2 "class var の後の関数の本体は、同じ形に数える" "$features/Keeper.swift" "$(after_head $'struct Keeper {\n    class var kind: Int {' second)" "Keeper.swift:1: ここから 20 行以上が、ios/Features/Holder.swift:1 と同じ形"
 
+features="$app/ios/Features"
 shared="$app/ios/Features/Shared/Model"
 design_case 0 "一覧の文書が無ければ、Shared のプロトコルを見ない" "$shared/ScreenModel.swift" 'protocol ScreenModel {}'
 printf '# 共通の部品\n\n`SettingsBoardModel` を使う。\n' >"$app/docs/architecture-parts.md"
@@ -265,12 +365,14 @@ match "verify から呼ぶ時は、想定外の失敗でも NG で止める" "$?
 
 long="struct SnapshotTests {"$'\n'"$(repeat 399 '    // a')"$'\n}'
 design_case 0 "リポジトリの .claude の下は見ない" "$app/.claude/snapshots/home/SnapshotTests.swift" "$long"
-mkdir -p "$app/.claude/tools"
-body First 20 tool >"$app/.claude/tools/Tool.swift"
-git -C "$app" add .claude/tools/Tool.swift
+clone_repo claude-dir
+mkdir -p "$repo/.claude/tools"
+body First 20 tool >"$repo/.claude/tools/Tool.swift"
+git -C "$repo" add .claude/tools/Tool.swift
 body Second 20 second >"$features/Second.swift"
 both=$(bash "$hooks" code-design-check "$features/Second.swift" </dev/null 2>&1)
 match "リポジトリの .claude の下は、同じ形の相手にもしない" "$(grep -c '\.claude/tools' <<<"$both")" 0
+features="$app/ios/Features"
 design_case 2 "ルートの直下でない .claude は見る" "$app/ios/Features/.claude/Case.swift" "struct Case {"$'\n'"$(repeat 399 '    // a')"$'\n}' "Case.swift:401: 1 つのファイルは 400 行まで"
 nested="$work/home/.claude/worktrees/app"
 mkdir -p "$nested"
@@ -284,12 +386,6 @@ design_case 2 "まとまりのモデルの didSet は 1 個でも止める" "$sw
 design_case 0 "まとまりのモデルの計算プロパティは数えない" "$swift" $'@Observable\nfinal class Case {\n    let state: State\n\n    var total: Int {\n        1\n    }\n}'
 design_case 0 "dependencies だけを持つクラスは、まとまりのモデルにしない" "$swift" $'@Observable\nfinal class Case {\n    var count = 0\n\n    private let dependencies: Dependencies\n}'
 
-part() {
-    local out=$'extension Case {\n    @MainActor\n    @Observable\n    final class '"$1"$' {\n' i
-    for ((i = 0; i < $2; i++)); do out+="        var value${i}: Amount = Amount()"$'\n'; done
-    for ((i = 0; i < $3; i++)); do out+="        var watched${i}: Amount = Amount() {"$'\n            didSet {}\n        }\n'; done
-    printf '%s' "${out}    }"$'\n}'
-}
 design_case 0 "入れ子の State の var は 12 個まで通す" "$features/Case+State.swift" "$(part State 12 0)"
 design_case 2 "入れ子の State の var が 13 個なら止める" "$features/Case+State.swift" "$(part State 13 0)" "State の保存プロパティの var は 12 個まで"
 design_case 2 "入れ子の State の didSet は 1 個でも止める" "$features/Case+State.swift" "$(part State 1 1)" "まとまりの State に didSet と willSet を書かない（今は 1 個）"
@@ -324,14 +420,6 @@ design_case 2 "output 越しに state を読めば止める" "$features/CaseView
 rm -f "$features/CaseView.swift"
 design_case 2 "Kotlin で output 越しに input を読めば止める" "$kotlin" $'class Case {\n    fun title(model: Other): String = model.output.input.title\n}' "Case.kt:2: output 越しに state と input を読まない"
 
-grouped() {
-    local out=$'class Case(database: AppDatabase) {\n    val state = State()\n    val input = Input()\n    val output = Output(input, state)\n\n    class State {\n' i
-    for ((i = 0; i < $1; i++)); do out+="        var value${i}: Amount by mutableStateOf(Amount())"$'\n            private set\n'; done
-    for ((i = 0; i < $2; i++)); do out+="        var flag${i}: Boolean by mutableStateOf(false)"$'\n            private set\n'; done
-    out+=$'    }\n\n    class Input {\n        var list: List<Int> by mutableStateOf(emptyList())\n            internal set\n    }\n\n    class Output(\n        private val input: Input,\n        private val state: State,\n    ) {\n        val total: Int\n            get() = input.list.sum()\n    }\n}'
-    printf '%s' "$out"
-}
-
 design_case 0 "Kotlin のまとまりのモデルは通る" "$kotlin" "$(grouped 12 0)"
 design_case 2 "Kotlin のまとまりのモデルの直下に mutableStateOf を置けば止める" "$kotlin" $'class Case {\n    val state = State()\n\n    var count: Int by mutableIntStateOf(0)\n\n    class State\n}' "Case.kt:4: Case は 4 つのまとまりのモデルなので、mutableStateOf の var を直下に置かない"
 design_case 0 "Kotlin でまとまりの型でない state の val は、まとまりのモデルと見ない" "$kotlin" $'class Case {\n    val state = remember()\n\n    var count: Int by mutableIntStateOf(0)\n}'
@@ -350,9 +438,6 @@ design_case 2 "Kotlin の画面から input に書けば止める" "$kotlin" $'c
 design_case 0 "Kotlin のモデルが自分の input に書くのは通る" "$kotlin" $'class Case {\n    fun load() {\n        input.count = 1\n        this.input.count = 2\n        this@Case.input.count = 3\n    }\n}'
 
 view="$features/CaseView.swift"
-screen() {
-    printf 'struct CaseView: View {\n%s\n}' "$1"
-}
 design_case 0 "モデルと layout と SwiftUI の持ち物だけの View は通る" "$view" "$(screen $'    @State private var model: CaseModel\n    @State private var layout = Layout()\n    @FocusState private var focus: Field?\n    @Namespace private var space\n    @GestureState private var drag: CGFloat = 0\n    @Environment(\\.dismiss) private var dismiss\n    @Bindable var parent: OtherModel\n    let child: ChildModel\n\n    struct Layout {\n        var width: CGFloat = 0\n        var frame: CGRect?\n        var heights: [Int: CGFloat] = [:]\n        var frames: [Entry.ID: CGRect] = [:]\n        var offsets: [CGPoint] = []\n        var size = CGSize.zero\n        var insets = EdgeInsets()\n        var position = ScrollPosition()\n        var glow: Double = 0\n        var turn = Angle.zero\n        static let limit = 3\n\n        var isWide: Bool {\n            width > 600\n        }\n    }')"
 design_case 0 "初めの値で作るモデル・子のモデル・入れ子のモデル・型引数のあるモデルは通る" "$view" "$(screen $'    @State private var appIcon = AppIconListModel()\n    @State var home: HomeModel?\n    @State var board: Spec.Model\n    @State var weekStart: MenuValueModel<Weekday>\n    @State private var layout: CaseView.Layout')"
 design_case 2 "View の @State の Bool は止める" "$view" "$(screen $'    @State private var isEditing = false')" "CaseView.swift:2: View の @State に置けるのは、モデル・流れ・指の動きの型と layout だけにする: isEditing。意味のある状態は、モデルの state に移す"
@@ -381,9 +466,6 @@ design_case 0 "テストの View の @State は見ない" "$app/ios/FeatureModel
 rm -f "$features/CaseLift.swift" "$features/CaseView+Layout.swift"
 
 effect="画面で Task を始めない。モデルの口から始め、結果は state の変化で受ける"
-scroller() {
-    printf '@Observable\nfinal class CaseScroll {\n%s\n\n    func follow() {\n        task = Task {\n            await run()\n        }\n    }\n\n    func stop() {\n%s\n    }\n}\n\nprivate struct CaseScrollModifier: ViewModifier {}' "$1" "$2"
-}
 design_case 2 "View の中の Task は止める" "$view" "$(screen $'    func save() {\n        Task {\n            await model.save()\n        }\n    }')" "CaseView.swift:3: $effect"
 design_case 2 "View の中の Task( と Task.detached と、型引数のある Task も止める" "$view" "$(screen $'    func save() {\n        Task(priority: .high) {}\n        Task.detached {}\n        Task<Void, Never> {}\n    }')" "CaseView.swift:5: $effect"
 design_case 2 "クロージャの中で @MainActor を付けた Task も止める" "$view" "$(screen $'    var body: some View {\n        Button("a") {\n            Task { @MainActor in\n                await model.save()\n            }\n        }\n    }')" "CaseView.swift:4: $effect"
@@ -404,12 +486,9 @@ design_case 2 "View の中で宣言した保存プロパティに入れる Task 
 design_case 2 "View からほかの型のプロパティに入れる Task は止める" "$view" "$(screen $'    func save() {\n        holder.task?.cancel()\n        holder.task = Task {}\n    }')"$'\n\nfinal class CaseViewHolder {\n    var task: Task<Void, Never>?\n}' "CaseView.swift:4: $effect"
 design_case 0 "DesignSystem の部品の Task は見ない" "$app/ios/DesignSystem/Components/CaseSwitch.swift" $'struct CaseSwitch: View {\n    func flash() {\n        Task {}\n    }\n}'
 design_case 0 "テストの View の Task は見ない" "$app/ios/FeatureModelsTests/CaseViewTests.swift" $'struct CaseViewTests: View {\n    func run() {\n        Task {}\n    }\n}'
-rm -f "$view" "$features"/Case{Lift,Notice,Model,Model+Pro,Scroll,View+Actions}.swift
+rm -f "$view" "$features"/Case{Lift,Notice,Model,Model+Actions,Scroll,View+Actions}.swift
 
 compose="$features/CaseView.kt"
-composable() {
-    printf '@Composable\nfun CaseView(model: CaseModel) {\n%s\n}' "$1"
-}
 design_case 0 "モデルと Layout と Compose の持ち物だけの Composable は通る" "$compose" "$(composable $'    val child = remember { ChildModel(model.makeChild()) }\n    val layout = remember { Layout() }\n    val scroll = rememberScrollState()\n    val list = rememberLazyListState()\n    val focus = remember { FocusRequester() }\n    val total by remember { derivedStateOf { model.output.total } }')"$'\n\nprivate class Layout {\n    var width: Dp by mutableStateOf(0.dp)\n    var dragY by mutableFloatStateOf(0f)\n    var origin by mutableStateOf(Offset.Zero)\n    var size by mutableStateOf(IntSize.Zero)\n    var frame by mutableStateOf<Rect?>(null)\n    var heights: Map<Int, Float> by mutableStateOf(emptyMap())\n    var scale = 1f\n\n    val isWide: Boolean\n        get() = width > 600.dp\n}'
 design_case 2 "Composable で mutableStateOf を作れば止める" "$compose" "$(composable $'    var isEditing by remember { mutableStateOf(false) }')" "CaseView.kt:3: Composable の関数で、状態を直接作らない（mutableStateOf: isEditing）。意味のある状態は、モデルの State に移す"
 design_case 2 "Composable で rememberSaveable の中に作っても止める" "$compose" "$(composable $'    var sheet by rememberSaveable(stateSaver = Sheet.Saver) {\n        mutableStateOf<Sheet?>(null)\n    }')" "CaseView.kt:4: Composable の関数で、状態を直接作らない（mutableStateOf）。意味のある状態は、モデルの State に移す"
@@ -467,7 +546,7 @@ design_case 0 "Kotlin のモデルの外の Dependencies のクラスは DB を�
 design_case 0 "Kotlin のモデルでないクラスの dependencies は見ない" "$kotlin" $'class Case : Application() {\n    val dependencies by lazy { CaseDependencies(this) }\n}'
 design_case 2 "Kotlin の Input の引数の var は、internal var か本体に移すよう知らせる" "$kotlin" $'class Case {\n    val input = Input()\n\n    class Input(\n        var name: String,\n    )\n}' "Case.kt:5: Case の Input の引数の var は、internal var にするか、本体の var に移して internal set にする: name"
 with_arguments=$(grouped 13 0)
-design_case 2 "Kotlin で引数のある State の var も数える" "$kotlin" "${with_arguments/$'    class State {'/$'    class State(\n        today: Int,\n    ) {'}""Case の State の mutableStateOf の var は 12 個まで"
+design_case 2 "Kotlin で引数のある State の var も数える" "$kotlin" "${with_arguments/$'    class State {'/$'    class State(\n        today: Int,\n    ) {'}" "Case の State の mutableStateOf の var は 12 個まで"
 design_case 2 "Kotlin で引数のある Output の中も見る" "$kotlin" $'class Case {\n    val output = Output(state)\n\n    class Output(\n        private val state: State,\n    ) {\n        suspend fun load() {}\n    }\n}' "Case.kt:7: Output は input と state から値を出すだけにする"
 design_case 2 "Kotlin の Output で Instant.now() を作れば止める" "$kotlin" $'class Case {\n    val output = Output()\n\n    class Output {\n        val isLate: Boolean\n            get() = due < Instant.now()\n    }\n}' "Case.kt:6: Output で今の時刻を作らない"
 design_case 2 "Kotlin で dependencies を持つモデルが LocalDate.now() を作れば止める" "$kotlin" $'class Case {\n    suspend fun save() {\n        dependencies.database.save(on = LocalDate.now())\n    }\n}' "Case.kt:3: dependencies を持つモデルで、今の時刻を作らない"
@@ -529,12 +608,6 @@ cp "$gradle/featuremodels/src/main/kotlin/model/CaseModel.kt" "$gradle/app/src/m
 design_case 2 "Kotlin で画面と同じモジュールにモデルがあれば、input への代入を止める" "$gradle/app/src/main/kotlin/view/CaseView.kt" "$writes" "CaseView.kt:2: モデルの input に、モデルの外から書かない"
 rm -rf "$gradle/app" "$gradle/featuremodels"
 
-nested() {
-    printf '%s' $'extension Case {\n    @MainActor\n    @Observable\n    final class '"$1"$' {\n        '"$2"$'\n    }\n}'
-}
-kotlin_nested() {
-    printf '%s' $'class Case {\n    val state = State()\n\n    class '"$1"$' {\n        '"$2"$'\n            private set\n    }\n}'
-}
 parts="$features/Case+State.swift"
 shown="Case の State で、表示中のものを Bool で持たない"
 loaded="に、読んだ印の Bool を置かない"
@@ -610,9 +683,6 @@ design_case 0 "部品の型を返す読み口は見ない" "$parts" "$(nested St
 design_case 0 "State でない入れ子のクラスの部品の型は見ない" "$features/Case+Input.swift" "$(nested Input 'let child: ChildModel')"
 rm -f "$features/Case+Input.swift"
 rm -f "$parts"
-kotlin_state() {
-    printf '%s' $'class Case {\n    val state = State()\n\n    class State {\n        '"$1"$'\n    }\n}'
-}
 design_case 2 "Kotlin の State の、set を閉じない var を止める" "$kotlin" "$(kotlin_state 'var count by mutableStateOf(0)')" "Case.kt:5: Case の State の var は private set にする: count。画面が書く値は、State の関数（updateFields・present など）を通す"
 design_case 2 "Kotlin の State の、internal set の var も止める" "$kotlin" "$(kotlin_state $'var today: LocalDate by mutableStateOf(today)\n            internal set')" "Case の State の var は private set にする: today"
 design_case 2 "Kotlin の State の、引数の var も止める" "$kotlin" $'class Case {\n    val state = State(0)\n\n    class State(\n        var count: Int,\n    ) {\n        val task = ModelTask()\n    }\n}' "Case.kt:5: Case の State の var は private set にする: count"
@@ -647,9 +717,6 @@ printf '%s\n' '@MainActor' '@Observable' 'final class Case {' '    let state = S
 printf '%s\n' 'extension Case.Output {' '    var draft: Draft {' '        Draft(name: state.fields.name)' '    }' '}' >"$module/Case+Output.swift"
 printf '%s\n' 'import SwiftUI' '' 'struct CaseView: View {' '    let model: CaseModel' '' '    var body: some View {' '        Text(model.state.fields.memo)' '    }' '}' >"$module/CaseView.swift"
 unread="Fields の memo を、モデルのファイルが fields.memo として読んでいない"
-fields() {
-    printf '%s' $'extension Case {\n    struct Fields: ScreenEditable {\n        public var name: String\n        public var memo: String\n'"${1:-}"$'    }\n}'
-}
 design_case 2 "モデルが読まない fields の値を止める。画面の読みは数えない" "$module/Case+Fields.swift" "$(fields)" "Case+Fields.swift:4: ${unread}。fields には、モデルが読む入力と選んでいる物だけを置く。表示中のものは presented に置く"
 design_case 0 "Fields の計算プロパティが使う値は、読んだと見る" "$module/Case+Fields.swift" "$(fields $'\n        var trimmed: String {\n            memo.trimmed\n        }\n')"
 printf '%s\n' 'extension Case {' '    func save() {' '        print(state.fields.memo)' '    }' '}' >"$module/Case+Save.swift"
@@ -704,12 +771,11 @@ out=$(bash "$hooks" code-design-check "$base/Sources/Case.swift" </dev/null 2>&1
 match "消したファイルの行が基準線に残っていたら、verify で NG にする" "$?:$(grep -c '行を消す: Sources/Twice.swift' <<<"$out")" "2:1"
 printf 'struct Case {}\n' >"$base/Sources/Case.swift"
 bash "$hooks" code-design-check --write-baseline "$base/Sources/Case.swift" "$base/Sources/Fine.swift" </dev/null >/dev/null 2>&1
-check "外れが無くなったら、--write-baseline は基準線のファイルを消す" test ! -e "$base/.claude/code-design-baseline.txt"
+refute "外れが無くなったら、--write-baseline は基準線のファイルを消す" test -e "$base/.claude/code-design-baseline.txt"
 
 mkdir -p "$work/cache-dir/target.json"
-out=$(python3 -I - "$root" "$work/cache-dir/target.json" 2>&1 <<'EOF'
+out=$(py_test "$work/cache-dir/target.json" <<'EOF'
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 from hooks.code_design_check import clones
 
@@ -766,5 +832,7 @@ bad_kotlin="$examples/bad-kotlin"
 mkdir -p "$bad_kotlin"
 printf 'class BackupModel(\n    private val clock: Clock,\n) : ScreenPerforming {\n    val state = State()\n\n    class State\n}\n' >"$bad_kotlin/Example.kt"
 example_check "$bad_kotlin" "Kotlin の悪い例を入れると検査で止まる" 2
+
+design_flush
 
 finish

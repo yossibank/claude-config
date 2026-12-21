@@ -54,7 +54,7 @@ compiled_app() {
 }
 
 swift_test() {
-    { swift test --package-path "$1/ios/Packages/DemoApp" >"$1.log" 2>&1 && touch "$1.ok"; } &
+    { swift test --package-path "$1/ios/Packages/DemoApp" --scratch-path "$HOME/Library/Caches/claude-config-tests/code-screen-$(printf %s "$root" | shasum | cut -c1-12)-$(basename "$1")" >"$1.log" 2>&1 && touch "$1.ok"; } &
 }
 
 swift_tested() {
@@ -91,8 +91,8 @@ expect OK "create-screen: Swift の編集の画面を作る" swift_screen "$app"
 check "create-screen: モデルと画面とテストを、それぞれのフォルダに置く" test -f "$swift/Sources/FeatureModels/$stamps/StampListModel.swift" -a -f "$swift/Sources/Features/$stamps/StampListView.swift" -a -f "$swift/Tests/FeatureModelsTests/$stamps/StampListModelTests.swift"
 check "create-screen: View= で画面の名前を変える" grep -q 'public struct StampEditSheet: View' "$swift/Sources/Features/$stamps/StampEditSheet.swift"
 check "create-screen: 画面は、モデルのターゲットを import する" grep -qx 'import FeatureModels' "$swift/Sources/Features/$stamps/StampListView.swift"
-check "create-screen: 画面は、DB のモジュールを import しない" test -z "$(grep -rl '^import Store' "$swift/Sources/Features")"
-check "create-screen: Swift に印を残さない" test -z "$(grep -rlE '__[A-Za-z]+__' "$swift")"
+refute "create-screen: 画面は、DB のモジュールを import しない" grep -rq '^import Store' "$swift/Sources/Features"
+refute "create-screen: Swift に印を残さない" grep -rqE '__[A-Za-z]+__' "$swift"
 expect "NG ファイルが既にある" "create-screen: 既にあるファイルは上書きしない" swift_screen "$app" list "$stamps" Screen=StampList Item=Stamp
 shared="$swift/Sources/FeatureModels/$stamps"
 expect "NG ファイルが既にある" "create-screen: 置くファイルどうしの名前が重なれば NG" python3 -I "$create" swift list "$shared" "$shared" "$swift/Tests/FeatureModelsTests/$stamps" Screen=StampTag Item=Stamp View=StampTagModel
@@ -127,8 +127,8 @@ expect OK "create-screen: Kotlin の編集の画面を作る" kotlin_screen "$ap
 check "create-screen: 土台の import を、宣言のあるパッケージから決める" grep -qx 'import com.example.demo.featuremodels.shared.model.perform' "$views/screens/stamps/StampListView.kt"
 check "create-screen: Core の型の import を、宣言のあるパッケージから決める" grep -qx 'import com.example.demo.core.StampDraft' "$models/screens/stamps/StampEditModel.kt"
 check "create-screen: 拡張の関数の受け手を、型の宣言と取り違えない" grep -qx 'import com.example.demo.store.AppDatabase' "$models/screens/stamps/StampListModel.kt"
-check "create-screen: 同じパッケージのモデルは、テストから import しない" test -z "$(grep -l 'import .*StampListModel$' "$android/featuremodels/src/test/kotlin/com/example/demo/featuremodels/screens/stamps/StampListModelTest.kt")"
-check "create-screen: Kotlin に印を残さない" test -z "$(grep -rlE '__[A-Za-z]+__' "$android")"
+refute "create-screen: 同じパッケージのモデルは、テストから import しない" grep -q 'import .*StampListModel$' "$android/featuremodels/src/test/kotlin/com/example/demo/featuremodels/screens/stamps/StampListModelTest.kt"
+refute "create-screen: Kotlin に印を残さない" grep -rqE '__[A-Za-z]+__' "$android"
 
 expect OK "ひな形: Kotlin の土台と一覧と編集が、code-design-check と kotlin-style-check を通る" checked "$android" .kt code-design-check kotlin-style-check
 view="$views/screens/stamps/StampListView.kt"
@@ -150,9 +150,9 @@ same_module() {
 expect "NG 土台の型か関数が無い: ScreenParts・ScreenPerforming" "create-screen: 名前の違う土台は、渡さなければ NG" same_module
 expect OK "create-screen: 土台の名前を、アプリの名前に置き換える" same_module ScreenParts=AppParts ScreenPerforming=Performing Store=Persistence
 check "create-screen: 置き換えた名前で書く" grep -q 'public init(parts: AppParts)' "$features/StampListModel.swift"
-check "create-screen: 既定の名前を残さない" test -z "$(grep -rlE 'ScreenParts|ScreenPerforming|import Store' "$features" "$named/ios/Packages/DemoApp/Tests")"
+refute "create-screen: 既定の名前を残さない" grep -rqE 'ScreenParts|ScreenPerforming|import Store' "$features" "$named/ios/Packages/DemoApp/Tests"
 check "create-screen: モジュールの名前も置き換える" grep -qx 'import Persistence' "$features/StampListModel.swift"
-check "create-screen: 同じターゲットのモデルは、画面から import しない" test -z "$(grep -l '^import Features$' "$features/StampListView.swift")"
+refute "create-screen: 同じターゲットのモデルは、画面から import しない" grep -q '^import Features$' "$features/StampListView.swift"
 check "create-screen: テストは、モデルのターゲットを import する" grep -qx 'import Features' "$named/ios/Packages/DemoApp/Tests/FeatureModelsTests/Stamps/StampListModelTests.swift"
 expect OK "ひな形: モデルと画面が同じターゲットでも、検査を通る" checked "$features" .swift code-design-check swift-style-check
 
@@ -177,9 +177,9 @@ for file in FeatureModels/$stamps/StampListModel Features/$stamps/StampListView 
 done
 sync="$work/sync/ios/Packages/DemoApp"
 check "create-screen: 同期の版は、モデルが init で読み、refresh で読み直す" test "$(grep -c 'refresh()' "$sync/Sources/FeatureModels/$stamps/StampListModel.swift")" = 3
-check "create-screen: 同期の版は、async と await と perform を書かない" test -z "$(grep -rlE '\b(async|await|perform)\b' "$sync/Sources/FeatureModels/Screens" "$sync/Sources/Features/Screens" "$sync/Tests")"
-check "create-screen: 同期の版の画面も、DB のモジュールを import しない" test -z "$(grep -rl '^import Store' "$sync/Sources/Features")"
-check "create-screen: 同期の版に印を残さない" test -z "$(grep -rlE '__[A-Za-z]+__' "$sync")"
+refute "create-screen: 同期の版は、async と await と perform を書かない" grep -rqE '\b(async|await|perform)\b' "$sync/Sources/FeatureModels/Screens" "$sync/Sources/Features/Screens" "$sync/Tests"
+refute "create-screen: 同期の版の画面も、DB のモジュールを import しない" grep -rq '^import Store' "$sync/Sources/Features"
+refute "create-screen: 同期の版に印を残さない" grep -rqE '__[A-Za-z]+__' "$sync"
 expect OK "ひな形: 同期の版の土台と一覧と編集が、code-design-check と swift-style-check を通る" checked "$sync" .swift code-design-check swift-style-check
 model="$sync/Sources/FeatureModels/$stamps/StampListModel.swift"
 cp "$model" "$work/StampListModel.swift"

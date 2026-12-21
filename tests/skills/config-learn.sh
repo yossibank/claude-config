@@ -64,10 +64,9 @@ report=$(HOME="$memory_home" CC_PROJECTS_DIR="$projects" python3 -I "$collect" 2
 check "collect-corrections: 読めないメモリは飛ばして、ほかを拾う" grep -qF -- "- My_App／a.md：本体の説明" <<<"$report"
 check "collect-corrections: _ や . を含むフォルダのメモリを、元の名前で拾う" grep -qF -- "- My_App／a.md：本体の説明" <<<"$report"
 check "collect-corrections: ワークツリーのメモリも、元のリポジトリの名前で拾う" grep -qF -- "- My_App／b.md：ワークツリーの説明" <<<"$report"
-check "collect-corrections: Applications の外のメモリは拾わない" bash -c '! grep -q "対象外" <<<"$1"' _ "$report"
+refute "collect-corrections: Applications の外のメモリは拾わない" grep -q "対象外" <<<"$report"
 
-checked=$(python3 -I - "$root" "$collect" <<'EOF'
-import sys
+checked=$(py_test "$collect" <<'EOF'
 import os
 exec(os.environ["PY_PRELUDE"])
 
@@ -80,9 +79,12 @@ for uuid in ("u1", "u2"):
     module.count_blocks({"cwd": None, "uuid": uuid}, [(None, "rules")], tally)
 print("blocked", sum(row["rules"] for row in tally.stats.values()))
 module.count_broken({"cwd": None, "attachment": {"type": "hook_non_blocking_error", "stderr": None}}, tally)
+print("broken survived")
 EOF
 )
 check "collect-corrections: -C の値の空白を引用符で受ける" grep -qx 'quoted /a b/repo' <<<"$checked"
 check "collect-corrections: message が null でも落ちない" grep -qx "null ''" <<<"$checked"
+check "collect-corrections: cwd が null の止めは、落ちずにどこにも数えない" grep -qx 'blocked 0' <<<"$checked"
+check "collect-corrections: stderr が null の壊れたフックでも落ちない" grep -qx 'broken survived' <<<"$checked"
 
 finish

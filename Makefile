@@ -12,9 +12,9 @@ audit:
 	python3 -I $(ROOT)bin/config-audit.py
 
 test:
-	@failed=0; \
-	for test in $(TESTS); do echo "bash $$test"; bash "$$test" || failed=$$((failed + 1)); done; \
-	[ $$failed -eq 0 ] || { echo "NG 落ちたテスト: $$failed 本"; exit 1; }
+	@failed=""; \
+	for test in $(TESTS); do echo "bash $$test"; bash "$$test" || failed="$$failed $${test#$(ROOT)}"; done; \
+	[ -z "$$failed" ] || { echo "NG 落ちたテスト:"; for test in $$failed; do echo "  $$test"; done; exit 1; }
 
 test-%:
 	@found=0; \

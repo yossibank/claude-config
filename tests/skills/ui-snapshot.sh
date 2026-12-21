@@ -10,7 +10,7 @@ check "find-simulator: iPad を飛ばし、iPhone が複数あれば先頭を出
 fake_command xcrun "echo '{\"devices\":{\"rt\":[{\"name\":\"iPhone 17\",\"udid\":\"FIRST\"}]}}'"
 check "find-simulator: iPhone が 1 台だけならその UDID を出す" test "$("$find_simulator")" == FIRST
 fake_command xcrun "echo '{\"devices\":{}}'"
-check "find-simulator: iPhone が無ければ何も出さない" test -z "$("$find_simulator")"
+refute "find-simulator: iPhone が無ければ何も出さない" test -n "$("$find_simulator")"
 fake_command xcrun 'echo "boom" >&2; exit 1'
 expect "NG xcrun simctl list が通らない" "find-simulator: xcrun が失敗したら NG を出して 1 で終わる" "$find_simulator"
 fake_command xcrun "echo '{\"devices\":{}}'"
@@ -37,6 +37,16 @@ check "add-target: ほかのパッケージの製品を依存に足す" grep -q 
 printf 'let package = Package(name: "Bare")\n' >"$work/Bare.swift"
 expect "targets: [ が見つからない" "add-target: targets が無ければ NG" python3 -I "$add_target" "$work/Bare.swift" "$work/targets.txt"
 
+fake_xcodebuild() {
+    fake_command xcodebuild "
+if [[ \$1 == -list ]]; then
+    echo \"\$*\" >'$work/list-arguments'
+    echo '{\"workspace\":{\"schemes\":[\"Kit-Package\"]}}'
+    exit 0
+fi
+$1"
+}
+
 export CC_UI_WORK_DIR="$work/copies"
 render="$root/dotclaude/skills/ui-snapshot/scripts/render-snapshots.sh"
 package="$work/pkg"
@@ -62,13 +72,7 @@ CC_UI_DEVICE=MINE expect "NG パッケージのスキームが見つからない
 cp "$manifest" "$package/Package.swift"
 printf 'Core\n' >"$set_dir/targets.txt"
 printf 'let directory = "__OUT__"\n' >"$set_dir/SnapshotTests.swift"
-fake_command xcodebuild "
-if [[ \$1 == -list ]]; then
-    echo \"\$*\" >'$work/list-arguments'
-    echo '{\"workspace\":{\"schemes\":[\"Kit-Package\"]}}'
-    exit 0
-fi
-echo \"\$*\" >'$work/arguments'
+fake_xcodebuild "echo \"\$*\" >'$work/arguments'
 cp Tests/UISnapshotTests/SnapshotTests.swift '$work/written.swift'
 exit 1"
 printf 'ignored/\n' >"$package/.gitignore"
@@ -85,8 +89,8 @@ check "render-snapshots: 元のパッケージにテストを足さない" test 
 check "render-snapshots: 元の Package.swift を書き換えない" cmp -s "$manifest" "$package/Package.swift"
 check "render-snapshots: 写しの Package.swift にテストを足す" grep -q 'name: "UISnapshotTests"' "$work"/copies/pkg-*/Package.swift
 check "render-snapshots: 写しがある" test -n "$(find "$work/copies" -name Package.swift)"
-check "render-snapshots: .gitignore で外すものを写さない" test -z "$(find "$work/copies" -name big)"
-check "render-snapshots: 終わったら .lock を消す" test -z "$(find "$work/copies" -name '*.lock')"
+refute "render-snapshots: .gitignore で外すものを写さない" test -n "$(find "$work/copies" -name big)"
+refute "render-snapshots: 終わったら .lock を消す" test -n "$(find "$work/copies" -name '*.lock')"
 
 copy=$(echo "$work"/copies/pkg-*/)
 check "render-snapshots: 写しの横に元のフォルダを書く" test -s "${copy%/}.origin"
@@ -106,13 +110,7 @@ CC_UI_DEVICE=MINE expect "NG テストが通らなかった（xcodebuild: 1、�
 check "render-snapshots: 描けなかった時は、前の PNG を消さない" test -e "$work/out/old.png"
 check "render-snapshots: 全ログを残す" test -f "${lock%.lock}/.build/ui-snapshot.log"
 
-
-fake_command xcodebuild "
-if [[ \$1 == -list ]]; then
-    echo '{\"workspace\":{\"schemes\":[\"Kit-Package\"]}}'
-    exit 0
-fi
-dir=\$(sed -n 's/^let directory = \"\\(.*\\)\"\$/\\1/p' Tests/UISnapshotTests/SnapshotTests.swift)
+fake_xcodebuild "dir=\$(sed -n 's/^let directory = \"\\(.*\\)\"\$/\\1/p' Tests/UISnapshotTests/SnapshotTests.swift)
 printf png >\"\$dir/home-light.png\"
 printf png >\"\$dir/home-dark.png\"
 printf '{}\\n' >\"\$dir/index.jsonl\"
@@ -129,22 +127,12 @@ check "render-snapshots: 描けたら画面の名前の一覧も出力先へ移�
 check "render-snapshots: 写し直しても、中の成果物は残す" test -e "$copy_dir/DerivedData/kept"
 check "render-snapshots: 名前を書く部品を写しのテストに入れる" test -n "$(find "$work/copies" -path '*UISnapshotTests/SnapshotIndex.swift')"
 
-fake_command xcodebuild "
-if [[ \$1 == -list ]]; then
-    echo '{\"workspace\":{\"schemes\":[\"Kit-Package\"]}}'
-    exit 0
-fi
-exit 0"
+fake_xcodebuild "exit 0"
 printf png >"$work/out/keep.png"
 CC_UI_DEVICE=MINE expect "NG PNG が描かれなかった" "render-snapshots: テストが通っても PNG が無ければ NG" bash "$render" "$package" "$set_dir" "$work/out"
 check "render-snapshots: PNG が描かれなかった時は、前の PNG を消さない" test -s "$work/out/keep.png"
 
-fake_command xcodebuild "
-if [[ \$1 == -list ]]; then
-    echo '{\"workspace\":{\"schemes\":[\"Kit-Package\"]}}'
-    exit 0
-fi
-n=\$(cat '$work/xcb.count' 2>/dev/null || echo 0)
+fake_xcodebuild "n=\$(cat '$work/xcb.count' 2>/dev/null || echo 0)
 echo \$((n + 1)) >'$work/xcb.count'
 dir=\$(sed -n 's/^let directory = \"\\(.*\\)\"\$/\\1/p' Tests/UISnapshotTests/SnapshotTests.swift)
 printf png >\"\$dir/home-light.png\"
@@ -155,23 +143,13 @@ check "render-snapshots: PNG を書けずに落ちたら、描き直して通す
 match "render-snapshots: 描き直すのは 1 回だけ" "$(cat "$work/xcb.count")" "2"
 
 rm -f "$work/xcb.count"
-fake_command xcodebuild "
-if [[ \$1 == -list ]]; then
-    echo '{\"workspace\":{\"schemes\":[\"Kit-Package\"]}}'
-    exit 0
-fi
-n=\$(cat '$work/xcb.count' 2>/dev/null || echo 0)
+fake_xcodebuild "n=\$(cat '$work/xcb.count' 2>/dev/null || echo 0)
 echo \$((n + 1)) >'$work/xcb.count'
 exit 65"
 CC_UI_DEVICE=MINE expect "NG テストが通らなかった" "render-snapshots: ほかの理由で落ちたら描き直さない" bash "$render" "$package" "$set_dir" "$work/out"
 match "render-snapshots: ほかの理由では 1 回だけ走らせる" "$(cat "$work/xcb.count")" "1"
 
-fake_command xcodebuild "
-if [[ \$1 == -list ]]; then
-    echo '{\"workspace\":{\"schemes\":[\"Kit-Package\"]}}'
-    exit 0
-fi
-dir=\$(sed -n 's/^let directory = \"\\(.*\\)\"\$/\\1/p' Tests/UISnapshotTests/SnapshotTests.swift)
+fake_xcodebuild "dir=\$(sed -n 's/^let directory = \"\\(.*\\)\"\$/\\1/p' Tests/UISnapshotTests/SnapshotTests.swift)
 echo \"\${TEST_RUNNER_TZ:-none}\" >>'$work/zones'
 printf png >\"\$dir/fixed.png\"
 printf '%s' \"\${ZONE_TEXT:-png}\${TEST_RUNNER_TZ:+\${ZONE_SUFFIX:-}}\" >\"\$dir/dated.png\"
@@ -180,8 +158,11 @@ out=$(CC_UI_DEVICE=MINE CC_UI_CHECK_ZONE=UTC bash "$render" "$package" "$set_dir
 check "render-snapshots: CC_UI_CHECK_ZONE があれば、同じ結果の時に OK を出す" grep -q "^OK UTC でも同じ結果" <<<"$out"
 match "render-snapshots: 1 回目はタイムゾーンを渡さず、2 回目だけ渡す" "$(tr '\n' ' ' <"$work/zones")" "none UTC "
 check "render-snapshots: 比べた後に途中の置き場を残さない" test ! -e "$work/out/.rendering"
-CC_UI_DEVICE=MINE CC_UI_CHECK_ZONE=UTC ZONE_SUFFIX=x expect "NG タイムゾーンを UTC に変えると、1 枚の結果が変わる" "render-snapshots: タイムゾーンで結果が変われば NG" bash "$render" "$package" "$set_dir" "$work/out"
-CC_UI_DEVICE=MINE CC_UI_CHECK_ZONE=UTC ZONE_SUFFIX=x expect "dated.png" "render-snapshots: 変わった PNG の名前を出す" bash "$render" "$package" "$set_dir" "$work/out"
+out=$(CC_UI_DEVICE=MINE CC_UI_CHECK_ZONE=UTC ZONE_SUFFIX=x bash "$render" "$package" "$set_dir" "$work/out" 2>&1)
+status=$?
+check "render-snapshots: タイムゾーンで結果が変われば終了コードが 0 でない" test "$status" -ne 0
+match "render-snapshots: タイムゾーンで結果が変われば NG" "$out" "*NG タイムゾーンを UTC に変えると、1 枚の結果が変わる*"
+match "render-snapshots: 変わった PNG の名前を出す" "$out" "*dated.png*"
 rm -f "$work/zones"
 CC_UI_DEVICE=MINE bash "$render" "$package" "$set_dir" "$work/out" >/dev/null 2>&1
 match "render-snapshots: CC_UI_CHECK_ZONE が無ければ 1 回だけ描く" "$(tr '\n' ' ' <"$work/zones")" "none "

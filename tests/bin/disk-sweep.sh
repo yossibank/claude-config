@@ -108,15 +108,17 @@ check "disk-sweep: 空きが少なくても、ほかのリポジトリの元の�
 check "disk-sweep: 空きが少なくても、ほかのリポジトリの元のある写しは残す" test -d "$work/snap/other-mno"
 check "disk-sweep: 空きが少なくても、描いている途中の写しは残す" test -d "$work/snap/busy-ghi"
 
-setup
-derived_data stuck "$work/stuck/App.xcworkspace"
-mkdir -p "$derived_dir/stuck/Build/locked"
-touch "$derived_dir/stuck/Build/locked/file"
-chmod 555 "$derived_dir/stuck/Build/locked"
-out=$(bash "$script" run 2>&1)
-chmod 755 "$derived_dir/stuck/Build/locked"
-match "disk-sweep: 消せないものがあっても、最後まで進んで掃除の行を出す" "$out" "*OK 掃除: DerivedData: 1 | 写し: 3 |*"
-check "disk-sweep: 消せないものがあっても、ほかの元の無い DerivedData は消す" test ! -d "$derived_dir/gone"
+if [[ $(id -u) != 0 ]]; then
+    setup
+    derived_data stuck "$work/stuck/App.xcworkspace"
+    mkdir -p "$derived_dir/stuck/Build/locked"
+    touch "$derived_dir/stuck/Build/locked/file"
+    chmod 555 "$derived_dir/stuck/Build/locked"
+    out=$(bash "$script" run 2>&1)
+    chmod 755 "$derived_dir/stuck/Build/locked"
+    match "disk-sweep: 消せないものがあっても、最後まで進んで掃除の行を出す" "$out" "*OK 掃除: DerivedData: 1 | 写し: 3 |*"
+    check "disk-sweep: 消せないものがあっても、ほかの元の無い DerivedData は消す" test ! -d "$derived_dir/gone"
+fi
 
 setup
 out=$(CC_DISK_MIN_FREE_GB=999999999 bash "$script" run 2>&1)
@@ -174,13 +176,24 @@ out=$(bash "$script" run 2>&1)
 match "disk-sweep: simctl delete が失敗したら、消せなかったと出す" "$out" "OK 掃除: *| 使えないシミュレーター: 消せなかった |*"
 
 setup
-nox="$work/nox"
-mkdir -p "$nox"
-for tool in awk basename cat cut df dirname find git grep kill mkdir plutil rm sort tail uname id tr head sed; do
-    [[ -e $nox/$tool ]] || ln -s "$(command -v "$tool")" "$nox/$tool" 2>/dev/null || true
-done
+nox=$(minimal_path "$work/nox" awk basename cat cut df dirname find git grep kill mkdir plutil rm sort tail uname id tr head sed)
 out=$(PATH="$nox" /bin/bash "$script" run 2>&1)
 match "disk-sweep: xcrun が無ければ、確かめられなかったと出す" "$out" "OK 掃除: *| 使えないシミュレーター: 確かめられなかった |*"
+
+setup
+fake_command xcrun "echo \"\$*\" >>\"$calls\"
+[[ \"\$*\" == 'simctl list devices' ]] && exit 1
+exit 0"
+out=$(bash "$script" run 2>&1)
+match "disk-sweep: simctl list が失敗したら、シンボルのキャッシュは数えず消さない" "$out" "OK 掃除: *| シンボルのキャッシュ: 0 |*| 使えないシミュレーター: 消した |*"
+check "disk-sweep: simctl list が失敗したら、止まった機体のシンボルのキャッシュも残す" test -d "$devices/STOPPED-UDID/data/Library/Caches/com.apple.coresymbolicationd"
+
+setup
+fake_command find "exit 1"
+out=$(CC_DISK_MIN_FREE_GB=0 bash "$script" run --repo "$work/repo" 2>&1)
+match "disk-sweep: find が失敗したら、.build は確かめられなかったと出す" "$out" "OK 掃除: .build: 確かめられなかった |*"
+check "disk-sweep: find が失敗したら、.build は消さない" test -d "$work/repo/pkg/.build"
+rm -f "$work/bin/find"
 
 expect "NG 使い方" "disk-sweep: 値の無い --repo は NG" bash "$script" run --repo
 expect "NG 使い方" "disk-sweep: install に余計な引数があれば NG" bash "$script" install extra
@@ -189,7 +202,17 @@ out=$(bash "$script" install 2>&1)
 plist="$HOME/Library/LaunchAgents/com.claude-config.disk-sweep.plist"
 match "disk-sweep: launchd の plist を入れる" "$out" "OK *を入れた"
 check "disk-sweep: plist の形が正しい" plutil -lint "$plist"
-check "disk-sweep: plist に毎週月曜 10 時を書く" bash -c "plutil -extract StartCalendarInterval xml1 -o - '$plist' | grep -A1 -E 'Weekday|Hour|Minute' | grep -c integer | grep -qx 3"
+match "disk-sweep: plist に月曜（1）を書く" "$(plutil -extract StartCalendarInterval.Weekday raw -o - "$plist")" "1"
+match "disk-sweep: plist に 10 時を書く" "$(plutil -extract StartCalendarInterval.Hour raw -o - "$plist")" "10"
+match "disk-sweep: plist に 0 分を書く" "$(plutil -extract StartCalendarInterval.Minute raw -o - "$plist")" "0"
 check "disk-sweep: launchd に読み込ませる" grep -qx 'launchctl bootstrap' "$calls"
+
+rm -f "$plist"
+fake_command launchctl "[[ \$1 == bootstrap ]] || exit 0
+echo 'Bootstrap failed: 5'
+exit 5"
+expect_status 5 "Bootstrap failed: 5" "disk-sweep: launchd への読み込みが失敗したら、その終了コードで止まる" bash "$script" install
+out=$(bash "$script" install 2>&1)
+refute "disk-sweep: 読み込みが失敗したら、入れたと出さない" grep -q '^OK' <<<"$out"
 
 finish

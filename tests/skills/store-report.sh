@@ -7,6 +7,9 @@ source "$(dirname "$0")/../support/http_fake.sh"
 scripts="$root/dotclaude/skills/store-report/scripts"
 offline
 
+SALES_HEADER=$'SKU\tApple Identifier\tParent Identifier\tUnits\tDeveloper Proceeds\tProduct Type Identifier\tCurrency of Proceeds'
+export SALES_HEADER
+
 read -r -d '' ANALYTICS_FAKE_PY <<'PY' || true
 import gzip
 
@@ -66,23 +69,63 @@ expect "アプリの ID は数字で書く: abc" "fetch-ratings: 数字でない
 expect "月は YYYY-MM で書く" "fetch-ratings: 月の形が違えば NG" python3 -I "$scripts/fetch-ratings.py" 123 2026-13
 expect "評価を読めなかった" "fetch-ratings: 通信できなければ NG" python3 -I "$scripts/fetch-ratings.py" 123 2026-09
 
+ratings_run() {
+    py_test "$scripts/fetch-ratings.py" "$1" <<'EOF'
+import os
+exec(os.environ["PY_PRELUDE"])
+exec(os.environ["HTTP_FAKE_PY"])
+
+ratings = load_module(sys.argv[2])
+rows = {
+    "old": [{"updated": {"label": "2026-09-05T00:00:00-07:00"}, "im:rating": {"label": "1"}}],
+    "all": [{"updated": {"label": "2026-10-05T00:00:00-07:00"}, "im:rating": {"label": "1"}}],
+    "empty": [],
+}[sys.argv[3]]
+
+
+def route(method, url, body):
+    if url.startswith("https://itunes.apple.com/lookup"):
+        return {"results": [{"trackName": "A", "averageUserRating": 3.5, "userRatingCount": 8}]}
+    if "/customerreviews/page=" in url:
+        return {"feed": {"entry": rows} if rows else {"title": {"label": "t"}}}
+    return None
+
+
+install(route)
+fields, notice = ratings.ratings("123", "2026-10")
+print("|".join(fields))
+print(notice)
+print("page2", any("/page=2/" in url for _, url, _ in requests))
+report_unknown()
+EOF
+}
+pages=$(ratings_run all)
+check "fetch-ratings: 10 ページ読み切っても月の終わりに届かなければ知らせる" grep -q '10 ページ（上限）までしか読めない' <<<"$pages"
+
+done_run=$(ratings_run old)
+check "fetch-ratings: 取れた時は名前・評価・評価の数・今月のレビュー・星 2 以下を出す" grep -qx 'A|3.5|8|0|0' <<<"$done_run"
+check "fetch-ratings: 月より古いレビューで読むのをやめる" grep -qx 'page2 False' <<<"$done_run"
+empty_run=$(ratings_run empty)
+check "fetch-ratings: 1 ページ目から entry が無ければ、レビューの数を 0 にせず — にする" grep -qx 'A|3.5|8|—|—' <<<"$empty_run"
+check "fetch-ratings: 1 ページ目から entry が無ければ知らせる" grep -q 'レビューの RSS が 1 ページ目から空だった' <<<"$empty_run"
+refute "fetch-ratings: 知らない URL に触れない" grep -q UNKNOWN <<<"$pages$done_run$empty_run"
+
 expect "使い方" "fetch-sales: 引数が無ければ NG" python3 -I "$scripts/fetch-sales.py"
 expect "環境変数が無い" "fetch-sales: キーが無ければ、月の形より先にキーの NG を出す" python3 -I "$scripts/fetch-sales.py" 2026-13
 ASC_ISSUER_ID=x ASC_KEY_ID=y ASC_KEY_PATH=z ASC_VENDOR_NUMBER=1 \
     expect "月は YYYY-MM で書く" "fetch-sales: キーがあれば月の形を確かめる" python3 -I "$scripts/fetch-sales.py" 2026-13
 
 {
-    printf 'SKU\tApple Identifier\tParent Identifier\tUnits\tDeveloper Proceeds\tProduct Type Identifier\tCurrency of Proceeds\n'
+    printf '%s\n' "$SALES_HEADER"
     printf 'app1\t111\t\t10\t0\t1F\tJPY\n'
     printf 'app1\t111\t\t2\t0\t7F\tJPY\n'
     printf 'coin\t901\tapp1\t3\t100\tIA1\tJPY\n'
     printf 'coin\t901\tapp1\t1\t1.5\tIA1\tUSD\n'
     printf 'app2\t222\t\t5\t0\t1\tJPY\n'
 } >"$work/sales.tsv"
-summary=$(python3 -I - "$root" "$scripts/fetch-sales.py" "$work/sales.tsv" <<'EOF'
-import sys
-from pathlib import Path
+summary=$(py_test "$scripts/fetch-sales.py" "$work/sales.tsv" <<'EOF'
 import os
+from pathlib import Path
 exec(os.environ["PY_PRELUDE"])
 module = load_module(sys.argv[2])
 totals = module.totals_of(Path(sys.argv[3]).read_text())
@@ -94,10 +137,9 @@ check "fetch-sales: 課金をアプリにまとめ、ダウンロードと通貨
 
 asc_keys
 export ASC_VENDOR_NUMBER=1
-daily=$(python3 -I - "$root" "$scripts/fetch-sales.py" <<'EOF'
+daily=$(py_test "$scripts/fetch-sales.py" <<'EOF'
 import gzip
 import os
-import sys
 import urllib.parse
 from datetime import date
 exec(os.environ["PY_PRELUDE"])
@@ -105,7 +147,7 @@ exec(os.environ["HTTP_FAKE_PY"])
 from script_io import Failure
 
 sales = load_module(sys.argv[2])
-header = "SKU\tApple Identifier\tParent Identifier\tUnits\tDeveloper Proceeds\tProduct Type Identifier\tCurrency of Proceeds\n"
+header = os.environ["SALES_HEADER"] + "\n"
 
 
 def serve(reports):
@@ -196,6 +238,28 @@ check "fetch-sales: 1 月でも年のレポートが 12 月を含めば、12 月
 check "fetch-sales: 日ごとのレポートも無ければ NG" grep -qx $'none\t2026-11 のレポートがまだ無い' <<<"$daily"
 check "fetch-sales: 日ごとに読む日は、月の初めから前の日まで" grep -qx 'days 28 31 0 3' <<<"$daily"
 
+checked=$(py_test "$scripts/fetch-sales.py" <<'EOF'
+import gzip
+import os
+from datetime import date
+exec(os.environ["PY_PRELUDE"])
+exec(os.environ["HTTP_FAKE_PY"])
+from script_io import Failure
+
+sales = load_module(sys.argv[2])
+header = os.environ["SALES_HEADER"] + "\n"
+install(lambda method, url, body: gzip.compress((header + "app1\t111\t\t1\t2.675\t1F\tUSD\n").encode()))
+print("decimal", sales.sales_by_app("2026-10", date(2026, 11, 4))[0]["111"][1])
+install(lambda method, url, body: gzip.compress((header + "app1\t111\t\tx\t0\t1F\tUSD\n").encode()))
+try:
+    sales.sales_by_app("2026-10", date(2026, 11, 4))
+except Failure as error:
+    print("broken", error)
+EOF
+)
+check "fetch-sales: 金額を Decimal で足す" grep -qx 'decimal 2.68 USD' <<<"$checked"
+check "fetch-sales: 中身が想定と違う時は、読めなかったではなく中身の NG にする" grep -q '^broken レポートの中身が想定と違う（ValueError' <<<"$checked"
+
 expect "月は YYYY-MM で書く" "write-report: 月の形が違えば NG" python3 -I "$scripts/write-report.py" 2026-13
 mkdir -p "$work/none"
 CC_APPS_DIR="$work/none" CC_STORE_REPORTS_DIR="$work/none/reports" expect "store/app-id.txt を持つアプリが無い" "write-report: アプリが無ければ NG" python3 -I "$scripts/write-report.py" 2026-09
@@ -212,20 +276,21 @@ check "write-report: 取れなかった欄は — にする" grep -q '^| foo | �
 
 ok_apps="$work/ok-apps"
 make_apps "$ok_apps" foo=123
+report_json="$ok_apps/reports/.data/2026-09.json"
+json_is() {
+    check "$1" test "$(jq -rc "$2" "${4:-$report_json}")" = "$3"
+}
 fake_report() {
-    CC_APPS_DIR="$ok_apps" CC_STORE_REPORTS_DIR="$ok_apps/reports" python3 -I - "$root" "$scripts/write-report.py" "$@" 2>&1 <<'EOF'
-import gzip
-import json
+    CC_APPS_DIR="$ok_apps" CC_STORE_REPORTS_DIR="$ok_apps/reports" py_test "$scripts/write-report.py" "$@" <<'EOF'
 import os
-import sys
 import urllib.parse
 exec(os.environ["PY_PRELUDE"])
 exec(os.environ["HTTP_FAKE_PY"])
 exec(os.environ["ANALYTICS_FAKE_PY"])
 
 analytics = analytics_route("2026-09", "2026-08")
-tsv = "SKU\tApple Identifier\tParent Identifier\tUnits\tDeveloper Proceeds\tProduct Type Identifier\tCurrency of Proceeds\n" \
-    "app1\t123\t\t7\t0\t1F\tJPY\n" \
+head = os.environ["SALES_HEADER"] + "\n"
+tsv = head + "app1\t123\t\t7\t0\t1F\tJPY\n" \
     "coin\t901\t123\t2\t150\t1F\tJPY\n"
 entry = lambda day, rating: {"updated": {"label": f"2026-09-{day}T00:00:00-07:00"}, "im:rating": {"label": rating}}
 
@@ -234,9 +299,8 @@ def route(method, url, body):
     if url.startswith("/v1/salesReports"):
         query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
         key = (query["filter[frequency]"][0], query["filter[reportDate]"][0])
-        head = tsv.split("\n")[0]
-        sold = {("MONTHLY", "2026-09"): tsv, ("MONTHLY", "2026-08"): head + "\napp1\t123\t\t3\t0\t1F\tJPY\n",
-                ("YEARLY", "2025"): head + "\napp1\t123\t\t10\t0\t1F\tJPY\n"}.get(key)
+        sold = {("MONTHLY", "2026-09"): tsv, ("MONTHLY", "2026-08"): head + "app1\t123\t\t3\t0\t1F\tJPY\n",
+                ("YEARLY", "2025"): head + "app1\t123\t\t10\t0\t1F\tJPY\n"}.get(key)
         return gzip.compress(sold.encode()) if sold else (404, "{}")
     if url.startswith("https://itunes.apple.com/lookup"):
         return {"results": [{"trackName": "Foo", "averageUserRating": 4.5, "userRatingCount": 20}]}
@@ -247,11 +311,10 @@ def route(method, url, body):
     return analytics(method, url, body)
 
 
-module = load_module(sys.argv[2])
 install(route)
-sys.argv = ["write-report.py", "2026-09"]
-module.run_main(module.main)
+code = run_script(sys.argv[2], ["2026-09"], wrapped=True)
 report_unknown()
+sys.exit(code)
 EOF
 }
 out=$(fake_report)
@@ -259,30 +322,83 @@ check "write-report: 表の数字を、売上・累計・評価・レビュー�
 check "write-report: 全部取れた時は、届いた日の範囲と数え方のほかに WARNING を出さない" test "$(grep -c '^> - ' <<<"$out")" = 2
 check "write-report: 延べの数と画面の違いを WARNING に書く" grep -q '^> - foo: インプレッションと閲覧は延べの数で' <<<"$out"
 check "write-report: 初回 DL は売上のレポートの数にする" grep -qx '| 初回 DL | 9 | 3 | 22 |' <<<"$out"
-check "write-report: 日ごとの売上のレポートが無ければ、日ごとの初回 DL は分析のレポートのままにする" test "$(jq -c '.apps[0].funnel.downloads' "$ok_apps/reports/.data/2026-09.json")" = "[2,1]"
-check "write-report: 月の初回 DL は売上の数を JSON に書く" test "$(jq -c '.apps[0].funnel.totals.downloads' "$ok_apps/reports/.data/2026-09.json")" = 9
-check "write-report: 月のレポートで作った終わった月は速報にしない" test "$(jq -r '.provisional' "$ok_apps/reports/.data/2026-09.json")" = false
+json_is "write-report: 日ごとの売上のレポートが無ければ、日ごとの初回 DL は分析のレポートのままにする" '.apps[0].funnel.downloads' "[2,1]"
+json_is "write-report: 月の初回 DL は売上の数を JSON に書く" '.apps[0].funnel.totals.downloads' 9
+json_is "write-report: 月のレポートで作った終わった月は速報にしない" '.provisional' false
 check "write-report: 速報でない表の題に（速報）を付けない" grep -qx '# 2026-09 のアプリの数字' <<<"$out"
-check "write-report: 前の月の売上を JSON に書く" test "$(jq -c '.apps[0].previous_sales' "$ok_apps/reports/.data/2026-09.json")" = '{"downloads":3,"proceeds":"0"}'
-check "write-report: 累計の売上を JSON に書く" test "$(jq -c '.apps[0].total_sales' "$ok_apps/reports/.data/2026-09.json")" = '{"downloads":22,"proceeds":"300.00 JPY"}'
-check "write-report: 売上の出どころを JSON に書く" test "$(jq -r '.sales_source' "$ok_apps/reports/.data/2026-09.json")" = 月のレポート
-check "write-report: 知らない URL に触れない" test -z "$(grep UNKNOWN <<<"$out")"
+json_is "write-report: 前の月の売上を JSON に書く" '.apps[0].previous_sales' '{"downloads":3,"proceeds":"0"}'
+json_is "write-report: 累計の売上を JSON に書く" '.apps[0].total_sales' '{"downloads":22,"proceeds":"300.00 JPY"}'
+json_is "write-report: 売上の出どころを JSON に書く" '.sales_source' 月のレポート
+refute "write-report: 知らない URL に触れない" grep -q UNKNOWN <<<"$out"
 check "write-report: 掲載から DL までの段を、今月と前の月で並べる" grep -qx '| インプレッション（延べ） | 150 | 40 | 190 |' <<<"$out"
 check "write-report: 段の割合を出す" grep -qx '| 閲覧 ÷ インプレッション | 10.0% | 5.0% | 8.9% |' <<<"$out"
 check "write-report: ソース別の行を出す" grep -qx '| App Store の検索 | 100 | 10 | 2 | 10.0% |' <<<"$out"
 check "write-report: 表のフォルダには HTML だけを置く" test "$(ls "$ok_apps/reports")" = 2026-09.html
 check "write-report: HTML のパスを出す" grep -qx "OK $ok_apps/reports/2026-09.html" <<<"$out"
 check "write-report: 累計の数え始めを表に書く" grep -qx '累計は 2026-08-30 から数えた。' <<<"$out"
-check "write-report: 累計を JSON に書く" test "$(jq -c '.apps[0].funnel.total.impressions' "$ok_apps/reports/.data/2026-09.json")" = 190
-check "write-report: 日ごとの数字を JSON に書く" test "$(jq -c '.apps[0].funnel.impressions' "$ok_apps/reports/.data/2026-09.json")" = "[100,50]"
-check "write-report: ソースを日本語の名前で JSON に書く" test "$(jq -r '.apps[0].funnel.sources[0][0]' "$ok_apps/reports/.data/2026-09.json")" = "App Store の検索"
-check "write-report: HTML にデータを埋める" test -z "$(grep __REPORT__ "$ok_apps/reports/2026-09.html")"
+json_is "write-report: 累計を JSON に書く" '.apps[0].funnel.total.impressions' 190
+json_is "write-report: 日ごとの数字を JSON に書く" '.apps[0].funnel.impressions' "[100,50]"
+json_is "write-report: ソースを日本語の名前で JSON に書く" '.apps[0].funnel.sources[0][0]' "App Store の検索"
+refute "write-report: HTML にデータを埋める" grep -q __REPORT__ "$ok_apps/reports/2026-09.html"
 check "write-report: 通信できなくても HTML を書く" test -f "$apps/reports/2026-09.html"
 printf '\n## 次の施策\n\n- ⬜ 画像を差し替える：開いた割合を上げる\n' >>"$ok_apps/reports/.data/2026-09.md"
 fake_report >/dev/null
 check "write-report: 作り直しても、書き足した次の施策を残す" grep -qx -- '- ⬜ 画像を差し替える：開いた割合を上げる' "$ok_apps/reports/.data/2026-09.md"
 check "write-report: 作り直しても、次の施策をページに入れる" grep -q '"title": "画像を差し替える"' "$ok_apps/reports/2026-09.html"
-check "write-report: 掲載の数字が無いアプリは funnel を null にする" test "$(jq -r '.apps[0].funnel' "$apps/reports/.data/2026-09.json")" = null
+json_is "write-report: 掲載の数字が無いアプリは funnel を null にする" '.apps[0].funnel' null "$apps/reports/.data/2026-09.json"
+
+events_repo="$work/events-repo"
+git init -q "$events_repo"
+mkdir -p "$events_repo/store/screenshots/6.9" "$events_repo/store/ja"
+commit_on() {
+    git -C "$events_repo" add -A
+    GIT_AUTHOR_DATE="$1" GIT_COMMITTER_DATE="$1" git -C "$events_repo" commit -qm "$2"
+}
+echo a >"$events_repo/store/screenshots/6.9/01.png"
+echo a >"$events_repo/store/ja/keywords.txt"
+commit_on 2026-09-12T10:00:00 "build: retake the screenshots (#12)"
+echo a >"$events_repo/store/ja/support_url.txt"
+commit_on 2026-09-14T10:00:00 "build: change the support url"
+echo b >"$events_repo/b.txt"
+commit_on 2026-09-13T10:00:00 "feat: outside the store"
+events=$(py_test "$scripts" "$events_repo" <<'EOF'
+import os
+exec(os.environ["PY_PRELUDE"])
+write_report = load_module(os.path.join(sys.argv[2], "write-report.py"))
+print(write_report.store_events(sys.argv[3], "2026-09"))
+print(write_report.store_events(sys.argv[3] + "-none", "2026-09"))
+EOF
+)
+check "write-report: store/ を変えた日を、変えた掲載の部分の日本語の言葉で出す" grep -qx "\[{'day': '2026-09-12', 'label': 'スクリーンショット・キーワードを変えた'}\]" <<<"$events"
+check "write-report: git のリポジトリでなければ掲載を変えた日を出さない" grep -qx '\[\]' <<<"$events"
+provisional=$(py_test "$scripts" <<'EOF'
+import os
+from datetime import date
+exec(os.environ["PY_PRELUDE"])
+write_report = load_module(os.path.join(sys.argv[2], "write-report.py"))
+print(*(write_report.is_provisional(m, s, t) for m, s, t in [
+    ("2026-10", "月のレポート", date(2026, 11, 1)),
+    ("2026-10", "日ごとのレポート 31 日分", date(2026, 11, 1)),
+    ("2026-11", "月のレポート", date(2026, 11, 30)),
+]))
+EOF
+)
+check "write-report: 月のレポートが無いか、月の途中なら速報にする" test "$provisional" = "False True True"
+applied=$(py_test "$scripts" <<'EOF'
+import os
+exec(os.environ["PY_PRELUDE"])
+write_report = load_module(os.path.join(sys.argv[2], "write-report.py"))
+stage = lambda downloads: {"impressions": 0, "page_views": 0, "downloads": downloads}
+funnel = {"month": {"totals": stage(9), "days": {"2026-11-01": stage(4), "2026-11-02": stage(5), "2026-11-03": stage(6)}},
+          "previous": {"totals": stage(7)}, "total": {"totals": stage(20)}}
+by_day = {"2026-11-02": {"1": {"downloads": 3}}}
+notes = write_report.apply_sales_downloads(funnel, "1", {"1": {"downloads": 3}}, None, None, by_day)
+print(*(funnel["month"]["days"][day]["downloads"] for day in sorted(funnel["month"]["days"])), funnel["previous"]["totals"]["downloads"])
+print(*notes, sep="\n")
+EOF
+)
+check "write-report: 届いた最後の日までは売上の数にし、無い日は 0、その後の日は分析のレポートのままにする" grep -qx '0 3 6 7' <<<"$applied"
+check "write-report: 前の月と累計を差し替えられなければ、延べの数だと知らせる" test "$(grep -c '延べの数である' <<<"$applied")" = 2
 
 expect "使い方" "add-measures: 引数が無ければ NG" python3 -I "$scripts/add-measures.py"
 CC_STORE_REPORTS_DIR="$work/none" expect "write-report.py を走らせる" "add-measures: JSON が無ければ NG" python3 -I "$scripts/add-measures.py" 2026-09
@@ -317,142 +433,18 @@ touch "$reports/2026-08.html" "$reports/2026-10.html"
 CC_STORE_REPORTS_DIR="$reports" python3 -I "$scripts/add-measures.py" 2026-09 >/dev/null
 check "add-measures: 前後の月のページがあれば指す" grep -q '"previous_html": "2026-08.html", "next_html": "2026-10.html"' "$html"
 
-events_repo="$work/events-repo"
-git init -q "$events_repo"
-mkdir -p "$events_repo/store/screenshots/6.9" "$events_repo/store/ja"
-echo a >"$events_repo/store/screenshots/6.9/01.png"
-echo a >"$events_repo/store/ja/keywords.txt"
-git -C "$events_repo" add store
-GIT_AUTHOR_DATE="2026-09-12T10:00:00" GIT_COMMITTER_DATE="2026-09-12T10:00:00" \
-    git -C "$events_repo" -c user.name=t -c user.email=t@example.com commit -qm "build: retake the screenshots (#12)"
-echo a >"$events_repo/store/ja/support_url.txt"
-git -C "$events_repo" add store
-GIT_AUTHOR_DATE="2026-09-14T10:00:00" GIT_COMMITTER_DATE="2026-09-14T10:00:00" \
-    git -C "$events_repo" -c user.name=t -c user.email=t@example.com commit -qm "build: change the support url"
-echo b >"$events_repo/b.txt"
-git -C "$events_repo" add b.txt
-GIT_AUTHOR_DATE="2026-09-13T10:00:00" GIT_COMMITTER_DATE="2026-09-13T10:00:00" \
-    git -C "$events_repo" -c user.name=t -c user.email=t@example.com commit -qm "feat: outside the store"
-events=$(python3 -I - "$root" "$scripts" "$events_repo" <<'EOF'
-import os
-import sys
-exec(os.environ["PY_PRELUDE"])
-write_report = load_module(os.path.join(sys.argv[2], "write-report.py"))
-print(write_report.store_events(sys.argv[3], "2026-09"))
-print(write_report.store_events(sys.argv[3] + "-none", "2026-09"))
-EOF
-)
-check "write-report: store/ を変えた日を、変えた掲載の部分の日本語の言葉で出す" grep -qx "\[{'day': '2026-09-12', 'label': 'スクリーンショット・キーワードを変えた'}\]" <<<"$events"
-check "write-report: git のリポジトリでなければ掲載を変えた日を出さない" grep -qx '\[\]' <<<"$events"
-provisional=$(python3 -I - "$root" "$scripts" <<'EOF'
-import os
-import sys
-from datetime import date
-exec(os.environ["PY_PRELUDE"])
-write_report = load_module(os.path.join(sys.argv[2], "write-report.py"))
-print(*(write_report.is_provisional(m, s, t) for m, s, t in [
-    ("2026-10", "月のレポート", date(2026, 11, 1)),
-    ("2026-10", "日ごとのレポート 31 日分", date(2026, 11, 1)),
-    ("2026-11", "月のレポート", date(2026, 11, 30)),
-]))
-EOF
-)
-check "write-report: 月のレポートが無いか、月の途中なら速報にする" test "$provisional" = "False True True"
-applied=$(python3 -I - "$root" "$scripts" <<'EOF'
-import os
-import sys
-exec(os.environ["PY_PRELUDE"])
-write_report = load_module(os.path.join(sys.argv[2], "write-report.py"))
-stage = lambda downloads: {"impressions": 0, "page_views": 0, "downloads": downloads}
-funnel = {"month": {"totals": stage(9), "days": {"2026-11-01": stage(4), "2026-11-02": stage(5), "2026-11-03": stage(6)}},
-          "previous": {"totals": stage(7)}, "total": {"totals": stage(20)}}
-by_day = {"2026-11-02": {"1": {"downloads": 3}}}
-notes = write_report.apply_sales_downloads(funnel, "1", {"1": {"downloads": 3}}, None, None, by_day)
-print(*(funnel["month"]["days"][day]["downloads"] for day in sorted(funnel["month"]["days"])), funnel["previous"]["totals"]["downloads"])
-print(*notes, sep="\n")
-EOF
-)
-check "write-report: 届いた最後の日までは売上の数にし、無い日は 0、その後の日は分析のレポートのままにする" grep -qx '0 3 6 7' <<<"$applied"
-check "write-report: 前の月と累計を差し替えられなければ、延べの数だと知らせる" test "$(grep -c '延べの数である' <<<"$applied")" = 2
-
-checked=$(python3 -I - "$root" "$scripts/fetch-sales.py" <<'EOF'
-import gzip
-import os
-import sys
-from datetime import date
-exec(os.environ["PY_PRELUDE"])
-exec(os.environ["HTTP_FAKE_PY"])
-from script_io import Failure
-
-sales = load_module(sys.argv[2])
-header = "SKU\tApple Identifier\tParent Identifier\tUnits\tDeveloper Proceeds\tProduct Type Identifier\tCurrency of Proceeds\n"
-install(lambda method, url, body: gzip.compress((header + "app1\t111\t\t1\t2.675\t1F\tUSD\n").encode()))
-print("decimal", sales.sales_by_app("2026-10", date(2026, 11, 4))[0]["111"][1])
-install(lambda method, url, body: gzip.compress((header + "app1\t111\t\tx\t0\t1F\tUSD\n").encode()))
-try:
-    sales.sales_by_app("2026-10", date(2026, 11, 4))
-except Failure as error:
-    print("broken", error)
-EOF
-)
-check "fetch-sales: 金額を Decimal で足す" grep -qx 'decimal 2.68 USD' <<<"$checked"
-check "fetch-sales: 中身が想定と違う時は、読めなかったではなく中身の NG にする" grep -q '^broken レポートの中身が想定と違う（ValueError' <<<"$checked"
-
-ratings_run() {
-    python3 -I - "$root" "$scripts/fetch-ratings.py" "$1" 2>&1 <<'EOF'
-import os
-import sys
-exec(os.environ["PY_PRELUDE"])
-exec(os.environ["HTTP_FAKE_PY"])
-
-ratings = load_module(sys.argv[2])
-rows = {
-    "old": [{"updated": {"label": "2026-09-05T00:00:00-07:00"}, "im:rating": {"label": "1"}}],
-    "all": [{"updated": {"label": "2026-10-05T00:00:00-07:00"}, "im:rating": {"label": "1"}}],
-    "empty": [],
-}[sys.argv[3]]
-
-
-def route(method, url, body):
-    if url.startswith("https://itunes.apple.com/lookup"):
-        return {"results": [{"trackName": "A", "averageUserRating": 3.5, "userRatingCount": 8}]}
-    if "/customerreviews/page=" in url:
-        return {"feed": {"entry": rows} if rows else {"title": {"label": "t"}}}
-    return None
-
-
-install(route)
-fields, notice = ratings.ratings("123", "2026-10")
-print("|".join(fields))
-print(notice)
-report_unknown()
-EOF
-}
-pages=$(ratings_run all)
-check "fetch-ratings: 10 ページ読み切っても月の終わりに届かなければ知らせる" grep -q '10 ページ（上限）までしか読めない' <<<"$pages"
-
-done_run=$(ratings_run old)
-check "fetch-ratings: 取れた時は名前・評価・評価の数・今月のレビュー・星 2 以下を出す" grep -qx 'A|3.5|8|0|0' <<<"$done_run"
-check "fetch-ratings: 月より古いレビューで読むのをやめる" grep -qx '' <<<"$(sed -n 2p <<<"$done_run")"
-empty_run=$(ratings_run empty)
-check "fetch-ratings: 1 ページ目から entry が無ければ、レビューの数を 0 にせず — にする" grep -qx 'A|3.5|8|—|—' <<<"$empty_run"
-check "fetch-ratings: 1 ページ目から entry が無ければ知らせる" grep -q 'レビューの RSS が 1 ページ目から空だった' <<<"$empty_run"
-check "fetch-ratings: 知らない URL に触れない" test -z "$(grep UNKNOWN <<<"$pages$done_run$empty_run")"
-
 expect "使い方" "fetch-analytics: 引数が足りなければ NG" python3 -I "$scripts/fetch-analytics.py" 123
 expect "環境変数が無い" "fetch-analytics: キーが無ければ NG" env -u ASC_ISSUER_ID -u ASC_KEY_ID -u ASC_KEY_PATH python3 -I "$scripts/fetch-analytics.py" 123 2026-09
 
-asc_keys
 analytics_run() {
-    python3 -I - "$root" "$scripts/fetch-analytics.py" "$@" 2>&1 <<'EOF'
+    py_test "$scripts/fetch-analytics.py" "$@" <<'EOF'
 import os
-import sys
+from datetime import date
 exec(os.environ["PY_PRELUDE"])
 exec(os.environ["HTTP_FAKE_PY"])
 exec(os.environ["ANALYTICS_FAKE_PY"])
 
 analytics = load_module(sys.argv[2])
-from datetime import date
 install(analytics_route("2026-11", "2026-10", existing=sys.argv[3] == "existing", instances=sys.argv[4] == "instances",
                         snapshot=sys.argv[5] == "snapshot"))
 result, notices = analytics.funnel("123", "2026-11", date(2026, 11, int(sys.argv[6])))
@@ -476,7 +468,7 @@ check "fetch-analytics: ソースごとに分ける" grep -qx 'search 100 10 2' 
 check "fetch-analytics: 日ごとに分け、月の外の日は入れない" grep -qx 'days 2026-11-01,2026-11-02' <<<"$full"
 check "fetch-analytics: 依頼があれば作らない" grep -qx 'created ' <<<"$full"
 check "fetch-analytics: 累計は、前の月までの月ごとの分に今月を足し、数え始めの日を出す" grep -qx 'total 190 17 3 2026-10-30' <<<"$full"
-check "fetch-analytics: 知らない URL に触れない" test -z "$(grep UNKNOWN <<<"$full")"
+refute "fetch-analytics: 知らない URL に触れない" grep -q UNKNOWN <<<"$full"
 fresh=$(analytics_run missing none snapshot 3)
 check "fetch-analytics: 依頼が無ければ、続けて取る依頼と過去の分の依頼を作る" grep -qx 'created ONGOING,ONE_TIME_SNAPSHOT' <<<"$fresh"
 check "fetch-analytics: まだレポートが無ければ数字を返さず知らせる" grep -q '^notices .*作った / まだ分析のレポートが無い' <<<"$fresh"
@@ -486,6 +478,6 @@ part=$(analytics_run existing instances nosnap 10)
 check "fetch-analytics: 届いた日が月の初めから前の日までに足りなければ、日の範囲を知らせる" \
     grep -q '掲載の数字は 2026-11-01〜2026-11-02 の 2 日分だけ。2026-11-01〜2026-11-09 のうち、届いた日を足した。' <<<"$part"
 check "fetch-analytics: 過去の分の依頼が届いていなければ知らせる" grep -q '過去の分の依頼（ONE_TIME_SNAPSHOT）の数字は、まだ届いていない' <<<"$part"
-check "fetch-analytics: 依頼を作ったばかりなら、過去の分が未着とは知らせない" test -z "$(grep 過去の分の依頼 <<<"$fresh")"
+refute "fetch-analytics: 依頼を作ったばかりなら、過去の分が未着とは知らせない" grep -q 過去の分の依頼 <<<"$fresh"
 
 finish

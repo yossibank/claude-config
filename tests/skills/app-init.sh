@@ -23,7 +23,7 @@ expect OK "replace-placeholders: 印を置き換える" python3 -I "$replace" "$
 check "replace-placeholders: フォルダとファイルの名前の印を置き換える" test -f "$app/ios/Kakeibot/KakeibotApp.swift"
 check "replace-placeholders: 中身の印を置き換える" grep -q 'name: Kakeibot / kakeibot / カケイボ' "$app/ios/Kakeibot/KakeibotApp.swift"
 check "replace-placeholders: ひな形の overview の最初の 1 文を README に写す" grep -qx '家計を記録するアプリ。' "$app/README.md"
-check "replace-placeholders: 冒頭の NOTE を README に写さない" test -z "$(grep -F '[!NOTE]' "$app/README.md")"
+refute "replace-placeholders: 冒頭の NOTE を README に写さない" grep -qF '[!NOTE]' "$app/README.md"
 
 draft="$work/draft"
 make_app "$draft" "$placeholder"
@@ -39,7 +39,6 @@ expect "NG app-build" "verify: 失敗したら NG と終了コードで返す" b
 
 create="$root/dotclaude/skills/app-init/scripts/create-app.sh"
 export CC_APPS_DIR="$work/apps"
-export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 expect "NG 使い方" "create-app: 引数が足りなければ NG" bash "$create" demo
 expect "NG 名前は英小文字と数字だけ" "create-app: 大文字の名前は NG" bash "$create" Demo "デモ"
 expect "NG パッケージのモジュールと同じ名前" "create-app: モジュールと同じ名前は NG" bash "$create" core "コア"
@@ -47,7 +46,7 @@ expect OK "create-app: ひな形から新しいアプリを作る" bash "$create
 check "create-app: 名前の印を置き換えたワークスペースがある" test -d "$CC_APPS_DIR/demo/ios/Demo.xcworkspace"
 check "create-app: overview と roadmap を写す" test -f "$CC_APPS_DIR/demo/docs/roadmap.md"
 check "create-app: 最初のコミットを作る" grep -q "chore: start demo" <<<"$(git -C "$CC_APPS_DIR/demo" log --oneline)"
-check "create-app: 中身に印を残さない" test -z "$(git -C "$CC_APPS_DIR/demo" grep -lE '__[A-Za-z]+__')"
+refute "create-app: 中身に印を残さない" git -C "$CC_APPS_DIR/demo" grep -qE '__[A-Za-z]+__'
 expect "NG docs/ のほかに中身がある" "create-app: 中身のある場所には作らない" bash "$create" demo "デモ"
 mkdir -p "$CC_APPS_DIR/planned/docs"
 printf '# 下書き\n' >"$CC_APPS_DIR/planned/docs/overview.md"
@@ -88,8 +87,8 @@ for name in ScreenClock ScreenOutcome ScreenParts ScreenPerforming ScreenEditabl
 done
 check "土台: 結果を受ける modifier を、画面のターゲットに置く" grep -qx 'import FeatureModels' "$screens/Shared/Model/View+Outcome.swift"
 check "土台: onOutcome の名前が、共通の部品の一覧にある" grep -q '^| `onOutcome` ' "$demo/docs/architecture-parts.md"
-check "土台: 写しを、app-init のひな形に持たない" test -z "$(grep -rlE '(struct|protocol) Screen(Clock|Outcome|Parts|Performing)\b|func onOutcome' "$template" --include='*.swift')"
-check "土台: 最初の commit に入れる" test -z "$(git -C "$demo" status --porcelain)"
+refute "土台: 写しを、app-init のひな形に持たない" grep -rqE '(struct|protocol) Screen(Clock|Outcome|Parts|Performing)\b|func onOutcome' "$template" --include='*.swift'
+refute "土台: 最初の commit に入れる" test -n "$(git -C "$demo" status --porcelain)"
 check "create-app: 下書きがある所にも、共通の部品の一覧を置く" test -f "$CC_APPS_DIR/planned/docs/architecture-parts.md"
 
 manifest="$package/Package.swift"

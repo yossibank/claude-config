@@ -1,5 +1,5 @@
 read -r -d '' HTTP_FAKE_PY <<'PY' || true
-import io, json, urllib.error, urllib.request
+import io, json, os, sys, urllib.error, urllib.request
 
 ASC = "https://api.appstoreconnect.apple.com"
 requests, unknown = [], []
@@ -40,6 +40,21 @@ def install(route):
         return Response(result if isinstance(result, bytes) else json.dumps(result).encode())
 
     urllib.request.urlopen = urlopen
+
+
+def run_script(path, argv, wrapped=False):
+    module = load_module(path)
+    saved, sys.argv = sys.argv, [os.path.basename(path), *argv]
+    try:
+        if wrapped:
+            module.run_main(module.main)
+        else:
+            module.main()
+    except SystemExit as error:
+        return error.code
+    finally:
+        sys.argv = saved
+    return 0
 
 
 def report_unknown():
