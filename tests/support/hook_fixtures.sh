@@ -17,31 +17,38 @@ swift="$app/ios/Features/HomeView.swift"
 gate_failed="フックが確かめられなかったので止める"
 
 run() {
-    local hook=$1 expect=$2 label=$3 payload=$4 out status
-    shift 4
+    local hook=$1 expect=$2 label=$3 payload=$4 want=${5:-} out status
+    shift $(($# < 5 ? $# : 5))
     out=$(echo "$payload" | bash "$hooks" "$hook" "$@" 2>&1)
     status=$?
     if [[ $status != "$expect" ]]; then
         ng "${label}（終了コード ${status}、期待は ${expect}）" "$out"
-    elif [[ $expect == 2 && $out == *"$gate_failed"* ]]; then
+    elif [[ $expect == 2 && -z $want ]]; then
+        ng "${label}（止める case には、期待する文が要る）" "$out"
+    elif [[ $expect == 2 && $out == *"$gate_failed"* && $want != *"$gate_failed"* ]]; then
         ng "${label}（フックが例外で落ちた）" "$out"
-    elif [[ $expect == 2 && ( -z ${STOP:-} || $out != *"$STOP"* ) ]]; then
-        ng "${label}（止めた理由の文に「${STOP:-}」が無い）" "$out"
+    elif [[ $out != *"$want"* ]]; then
+        ng "${label}（出力に「${want}」が無い）" "$out"
     else
         ok "$label"
     fi
 }
 
 hook_case() {
-    local hook=$1 expect=$2 label=$3 path=$4 text=$5 want=${6:-} out status
+    local hook=$1 expect=$2 label=$3 path=$4 text=$5 want=${6:-}
     mkdir -p "$(dirname "$path")"
     printf '%s\n' "$text" >"$path"
-    out=$(file_call "$path" | bash "$hooks" "$hook" 2>&1)
+    run "$hook" "$expect" "$hook: $label" "$(file_call "$path")" "$want"
+}
+
+verify_case() {
+    local hook=$1 file=$2 want_status=$3 pattern=$4 label=${5:-"verify から呼ぶ時は、終了コード $3 で「$4」を出す"} out status
+    out=$(bash "$hooks" "$hook" "$file" </dev/null 2>&1)
     status=$?
-    if [[ $status == "$expect" && $out == *"$want"* && ( $expect != 2 || -n $want ) ]]; then
+    if [[ $status == "$want_status" && $out == *$pattern* ]]; then
         ok "$hook: $label"
     else
-        ng "$hook: ${label}（終了コード ${status}、期待は ${expect} と「${want}」）" "$out"
+        ng "$hook: ${label}（終了コード ${status}、期待は ${want_status} と「${pattern}」）" "$out"
     fi
 }
 
@@ -53,6 +60,10 @@ edit() {
 read_rule() {
     jq -cn --arg session "$1" --arg agent "$2" --arg path "$rules/$3" \
         '{session_id: $session, agent_id: $agent, tool_name: "Read", tool_input: {file_path: $path}}' | bash "$hooks" rules-require-read
+}
+
+nth() {
+    sed -n "${1}p" <<<"$2"
 }
 
 file_call() {

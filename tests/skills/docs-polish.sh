@@ -15,11 +15,11 @@ out=$(python3 -I "$layout" "$work/repo")
 status=$?
 check "check-layout: 当たる節があれば終了コード 1" test "$status" -eq 1
 check "check-layout: 文だけが続く節を NG にする" grep -qF "README.md:8 長い節: 文が 4 行続き" <<<"$out"
-check "check-layout: 最初の ## より前の冒頭は数えない" bash -c '! grep -q "README.md:1 " <<<"$1"' _ "$out"
-check "check-layout: 表のある節は通す" bash -c '! grep -q "表の節" <<<"$1"' _ "$out"
-check "check-layout: 言語の無いコードの囲みの中は文に数えない" bash -c '! grep -q "短い節" <<<"$1"' _ "$out"
+refute "check-layout: 最初の ## より前の冒頭は数えない" grep -q "README.md:1 " <<<"$out"
+refute "check-layout: 表のある節は通す" grep -q "表の節" <<<"$out"
+refute "check-layout: 言語の無いコードの囲みの中は文に数えない" grep -q "短い節" <<<"$out"
 check "check-layout: 図のある文書は OK" grep -qF "OK $work/repo/docs/a.md" <<<"$out"
-check "check-layout: フォルダでは README・docs・spec の外を見ない" bash -c '! grep -q "memo.md" <<<"$1"' _ "$out"
+refute "check-layout: フォルダでは README・docs・spec の外を見ない" grep -q "memo.md" <<<"$out"
 
 out=$(python3 -I "$layout" "$work/repo/docs")
 check "check-layout: docs フォルダを渡しても、その下の文書を見る" grep -qF "OK $work/repo/docs/a.md" <<<"$out"

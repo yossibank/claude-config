@@ -9,7 +9,8 @@ session="$CC_PROJECTS_DIR/p1/s1"
 mkdir -p "$session/subagents"
 
 usage() {
-    echo "{\"type\":\"assistant\",\"requestId\":\"$1\",\"timestamp\":\"${3:-2026-09-10T02:00:00.000Z}\",\"message\":{\"id\":\"$1\",\"usage\":$2}}"
+    jq -nc --arg id "$1" --argjson usage "$2" --arg stamp "${3:-2026-09-10T02:00:00.000Z}" \
+        '{type: "assistant", requestId: $id, timestamp: $stamp, message: {id: $id, usage: $usage}}'
 }
 
 {
@@ -25,19 +26,21 @@ usage r3 '{"input_tokens":900000}' 2026-08-31T02:00:00.000Z >>"$CC_PROJECTS_DIR/
 span="$CC_PROJECTS_DIR/p3/span.jsonl"
 mkdir -p "$CC_PROJECTS_DIR/p3/span/subagents"
 {
-    echo '{"type":"user","timestamp":"2026-10-30T01:00:00.000Z","cwd":"/x/span/.claude/worktrees/w3","gitBranch":"feat/span"}'
-    echo '{"type":"custom-title","customTitle":"月またぎ"}'
-    echo '{"type":"assistant","requestId":"s1","timestamp":"2026-10-30T02:00:00.000Z","message":{"id":"s1","usage":{"input_tokens":900000}}}'
-    echo '{"type":"assistant","requestId":"s2","timestamp":"2026-10-31T16:00:00.000Z","message":{"id":"s2","usage":{"input_tokens":200000}}}'
-    echo '{"type":"assistant","requestId":"s3","timestamp":"2026-11-02T01:00:00.000Z","message":{"id":"s3","usage":{"input_tokens":300000}}}'
-    echo '{"type":"assistant","requestId":"s4","timestamp":"2026-11-30T15:00:00.000Z","message":{"id":"s4","usage":{"input_tokens":700000}}}'
+    jq -nc '{type: "user", timestamp: "2026-10-30T01:00:00.000Z", cwd: "/x/span/.claude/worktrees/w3", gitBranch: "feat/span"}'
+    jq -nc '{type: "custom-title", customTitle: "月またぎ"}'
+    usage s1 '{"input_tokens":900000}' 2026-10-30T02:00:00.000Z
+    usage s2 '{"input_tokens":200000}' 2026-10-31T16:00:00.000Z
+    usage s3 '{"input_tokens":300000}' 2026-11-02T01:00:00.000Z
+    usage s4 '{"input_tokens":700000}' 2026-11-30T15:00:00.000Z
 } >"$span"
 {
-    echo '{"type":"assistant","requestId":"a1","timestamp":"2026-10-30T03:00:00.000Z","message":{"id":"a1","usage":{"input_tokens":800000}}}'
-    echo '{"type":"assistant","requestId":"a2","timestamp":"2026-11-02T03:00:00.000Z","message":{"id":"a2","usage":{"input_tokens":100000}}}'
+    usage a1 '{"input_tokens":800000}' 2026-10-30T03:00:00.000Z
+    usage a2 '{"input_tokens":100000}' 2026-11-02T03:00:00.000Z
 } >"$CC_PROJECTS_DIR/p3/span/subagents/a.jsonl"
-echo '{"type":"user","cwd":"/x/nostamp"}' >"$CC_PROJECTS_DIR/p3/nostamp.jsonl"
-echo '{"type":"assistant","requestId":"n1","message":{"id":"n1","usage":{"input_tokens":5}}}' >>"$CC_PROJECTS_DIR/p3/nostamp.jsonl"
+{
+    jq -nc '{type: "user", cwd: "/x/nostamp"}'
+    jq -nc '{type: "assistant", requestId: "n1", message: {id: "n1", usage: {input_tokens: 5}}}'
+} >"$CC_PROJECTS_DIR/p3/nostamp.jsonl"
 
 expect "NG 使い方" "count-tokens: 引数が無ければ NG" python3 -I "$count"
 expect "NG 月は YYYY-MM で書く" "count-tokens: 月の形が違えば NG" python3 -I "$count" 2026-13

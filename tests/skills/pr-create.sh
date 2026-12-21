@@ -15,18 +15,10 @@ expect "NG 使い方" "classify-diff: 引数が足りなければ NG" bash "$scr
 expect "差分が無い" "classify-diff: 差分が無ければ NG" bash "$scripts/classify-diff.sh" "$repo" origin/main
 echo b >"$repo/日本語.md"
 out=$(bash "$scripts/classify-diff.sh" "$repo" origin/main)
-if [[ $out == "docs | 1 行"* ]]; then
-    ok "classify-diff: 日本語の名前の文書だけなら docs"
-else
-    ng "classify-diff: 日本語の名前の文書だけなら docs" "$out"
-fi
+match "classify-diff: 日本語の名前の文書だけなら docs" "$out" "docs | 1 行*"
 echo 'x' >"$repo/hooks.py"
 out=$(bash "$scripts/classify-diff.sh" "$repo" origin/main)
-if [[ $out == small* ]]; then
-    ok "classify-diff: コードが混ざれば small"
-else
-    ng "classify-diff: コードが混ざれば small" "$out"
-fi
+match "classify-diff: コードが混ざれば small" "$out" "small*"
 rm -f "$repo/hooks.py" "$repo/日本語.md"
 printf '\0\1' >"$repo/a.bin"
 out=$(bash "$scripts/classify-diff.sh" "$repo" origin/main)

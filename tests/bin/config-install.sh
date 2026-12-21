@@ -2,6 +2,7 @@
 set -uo pipefail
 
 source "$(dirname "$0")/../support/assert.sh"
+source "$root/tests/support/fixtures.sh"
 
 export HOME="$work/home"
 config="$HOME/Applications/AI/claude-config"
@@ -9,7 +10,7 @@ claude="$HOME/.claude"
 settings="$claude/settings.json"
 
 mkdir -p "$config" "$claude/skills"
-(cd "$root" && git ls-files -z -co --exclude-standard | rsync -a --from0 --files-from=- ./ "$config/")
+(cd "$root" && git ls-files -z -c | rsync -a --from0 --files-from=- ./ "$config/")
 
 cat >"$settings" <<'JSON'
 {
@@ -50,7 +51,7 @@ mkdir -p "$repo"
 git -C "$repo" init -q
 echo a >"$repo/a.md"
 git -C "$repo" add -A
-git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m init
+git -C "$repo" commit -q -m init
 expect OK "config-install: リンクを通したスキルのスクリプトが lib を読める" bash "$claude/skills/pr-create/scripts/hash-state.sh" "$repo"
 
 out=$(bash "$config/bin/config-install.sh" 2>&1)
@@ -68,17 +69,15 @@ check "config-install: キーと配列の並びだけが違う時は、変わら
 check "config-install: 並びだけが違う時は、settings.json の案を残さない" test ! -e "$settings.new"
 check "config-install: 比べるための一時のファイルを残さない" test ! -e "$settings.new.sorted"
 
-mkdir "$work/bin"
-printf '#!/bin/bash\nexit 2\n' >"$work/bin/diff"
-chmod +x "$work/bin/diff"
-out=$(PATH="$work/bin:$PATH" bash "$config/bin/config-install.sh" 2>&1)
+fake_command diff "exit 2"
+out=$(bash "$config/bin/config-install.sh" 2>&1)
 status=$?
 check "config-install: diff が失敗したら、違うのと区別して NG にする" test "$status" -ne 0
 check "config-install: diff の失敗を NG の行で知らせる" grep -q '^NG diff が失敗した（終了コード 2）' <<<"$out"
+rm -f "$work/bin/diff"
 
-mkdir "$work/nojq"
-ln -s "$(command -v dirname)" "$work/nojq/dirname"
-out=$(PATH="$work/nojq" /bin/bash "$config/bin/config-install.sh" 2>&1)
+nojq=$(minimal_path "$work/nojq" dirname)
+out=$(PATH="$nojq" /bin/bash "$config/bin/config-install.sh" 2>&1)
 status=$?
 check "config-install: jq が無ければ止まる" test "$status" -ne 0
 check "config-install: jq が無いことを NG の行で知らせる" grep -qF 'NG jq が見つからない' <<<"$out"

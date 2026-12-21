@@ -23,4 +23,11 @@ match "docs-tech-icons: アイコンの path を写す" "$svg" '*<path d="M0 0h2
 python3 -I "$icons" --icons "$work/icons" "$work/plain.svg" "swift:000000:A&B" >/dev/null
 match "docs-tech-icons: 版が無ければ低くし、名前を XML に合わせる" "$(cat "$work/plain.svg")" '*height="128"*A&amp;B*'
 
+expect "NG 使い方" "docs-tech-icons: --icons に値が無ければ NG" python3 -I "$icons" --icons
+expect "NG 使い方" "docs-tech-icons: --icons の後に出力と項目が無ければ NG" python3 -I "$icons" --icons "$work/icons"
+
+offline
+expect "NG Simple Icons から取れない: swift" "docs-tech-icons: --icons が無く、通信できなければ取れないと NG" python3 -I "$icons" "$work/net.svg" "swift:F05138:Swift"
+check "docs-tech-icons: 取れなければ SVG を書かない" test ! -e "$work/net.svg"
+
 finish

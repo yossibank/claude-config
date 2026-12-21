@@ -6,26 +6,24 @@ source "$(dirname "$0")/../support/fixtures.sh"
 source "$(dirname "$0")/../support/hook_fixtures.sh"
 
 doc_case() {
-    local expect=$1 label=$2 name=$3 text=$4 want=${5:-}
-    [[ $expect != 2 || -n $want ]] || want="文書の決まり（rules/docs-*.md）に合わない箇所がある"
-    hook_case docs-check "$expect" "$label" "$work/docs-case/$name" "$text" "$want"
+    hook_case docs-check "$1" "$2" "$work/docs-case/$3" "$4" "${5:-}"
 }
 mkdir -p "$work/docs-case/.git"
 doc_case 0 "短い文は通る" README.md $'# t\n\n短い文である。'
 doc_case 0 "直下ではない README には文の段落を書ける" sub/README.md $'# t\n\nあ。\n\n## 🚀 入れ方\n\n次のコマンドで入れる。'
-doc_case 2 "コードも一文の字数に数える" README.md $'# t\n\n`/very/long/path/that/goes/on/and/on/and/on/and/on/x.sh` を走らせて結果を確かめる。'
+doc_case 2 "コードも一文の字数に数える" README.md $'# t\n\n`/very/long/path/that/goes/on/and/on/and/on/and/on/x.sh` を走らせて結果を確かめる。' "60 字を超えている"
 doc_case 0 "段落は 3 文ちょうどなら通る" README.md $'# t\n\n一つ目。二つ目。三つ目。'
 doc_case 0 "一文は 60 字ちょうどなら通る" README.md $'# t\n\nあああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。'
 doc_case 2 "一文が 61 字なら止める" README.md $'# t\n\nああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ。' "60 字"
-doc_case 2 "段落は 3 文まで" README.md $'# t\n\n一つ目。二つ目。三つ目。四つ目。'
+doc_case 2 "段落は 3 文まで" README.md $'# t\n\n一つ目。二つ目。三つ目。四つ目。' "1 つの段落や項目は 3 文までにする"
 doc_case 0 "一文の読点は 3 つまで通る" README.md $'# t\n\nあ、い、う、えを使う。'
 doc_case 2 "一文の読点が 4 つあれば止める" README.md $'# t\n\nあ、い、う、え、おを使う。' "読点は 3 つまで"
-doc_case 2 "表のセルは 2 文まで" README.md $'# t\n\n表は次のとおり。\n\n| a | b |\n| --- | --- |\n| x | 一つ。二つ。三つ。 |'
-doc_case 2 "Claude が読む文書に絵文字を使わない" rules/x.md $'# t\n\n✅ 済んだ。'
+doc_case 2 "表のセルは 2 文まで" README.md $'# t\n\n表は次のとおり。\n\n| a | b |\n| --- | --- |\n| x | 一つ。二つ。三つ。 |' "表のセルは 2 文までにする"
+doc_case 2 "Claude が読む文書に絵文字を使わない" rules/x.md $'# t\n\n✅ 済んだ。' "Claude が読む文書に絵文字を使わない"
 doc_case 0 "人が読む文書は表の絵文字を使える" README.md $'# t\n\n✅ 済んだ。'
-doc_case 2 "人が読む文書でも表に無い絵文字は使わない" README.md $'# t\n\n🎉 済んだ。'
-doc_case 2 "README の ## には絵文字を付ける" README.md $'# t\n\n## 🚀 入れ方\n\nあ。\n\n## 決まり\n\nい。'
-doc_case 2 "## の見出しの絵文字をそろえる" docs/x.md $'# t\n\n## 🚀 入れ方\n\nあ。\n\n## 決まり\n\nい。'
+doc_case 2 "人が読む文書でも表に無い絵文字は使わない" README.md $'# t\n\n🎉 済んだ。' "本文の絵文字は rules/docs-human.md の表にあるものだけを使う"
+doc_case 2 "README の ## には絵文字を付ける" README.md $'# t\n\n## 🚀 入れ方\n\nあ。\n\n## 決まり\n\nい。' "人が読む文書の ## の見出しには、頭に絵文字を 1 つ付ける"
+doc_case 2 "## の見出しの絵文字をそろえる" docs/x.md $'# t\n\n## 🚀 入れ方\n\nあ。\n\n## 決まり\n\nい。' "人が読む文書の ## の見出しには、頭に絵文字を 1 つ付ける"
 
 note=$'# t\n\n> [!NOTE]\n> 分かる。\n'
 shields='![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)'
@@ -110,14 +108,13 @@ doc_case 0 "項目の下の字下げした段落とコードの囲みで一覧�
 doc_case 0 "冒頭の [!NOTE] のリンクだけの行は数えない" docs/x.md $'# t\n\n> [!NOTE]\n> 一つ。\n> 二つ。\n> 三つ。\n> [README](../README.md)・[開発](development.md)'
 doc_case 2 "冒頭の [!NOTE] のリンクを含む文は数える" docs/x.md $'# t\n\n> [!NOTE]\n> 一つ。\n> 二つ。\n> 三つ。\n> 詳しくは [README](../README.md) にある。' "冒頭の [!NOTE] は 3 行まで"
 doc_case 0 "引き継ぎのメモは見ない" .claude/handoff.md $'# t\n\n- 目的：直す'
-out=$(python3 -I - "$root" "$work/docs-case/.claude/handoff.md" 2>&1 <<'EOF'
-import sys
+out=$(py_test "$work/docs-case/.claude/handoff.md" <<'EOF'
 import os
 exec(os.environ["PY_PRELUDE"])
 print(load_hook("docs-check").check(sys.argv[2]))
 EOF
 )
-check "docs-check: Bash で書いた引き継ぎのメモも check で見ない" test "$out" = "[]"
+match "docs-check: Bash で書いた引き継ぎのメモも check で見ない" "$out" "\[\]"
 doc_case 0 "「ます」で終わる常体の動詞は止めない" rules/x.md $'# t\n\n人を励ます。眠気を醒ます。人をだます。\n\n子をはげます。'
 doc_case 2 "「上げます」は敬体として止める" rules/x.md $'# t\n\n値を上げます。' "敬体"
 
@@ -132,6 +129,10 @@ doc_case 0 "日本語と英数字の間に半角スペースがあれば通る" 
 big=$(printf '%016000d' 0)
 doc_case 2 "docs の 1 ファイルを 15KB より大きくしない" docs/x.md "$note"$'\n```text\n'"$big"$'\n```' "15KB を超えている"
 doc_case 0 "docs の外のファイルは 15KB を超えてもよい" README.md $'# t\n\nあ。\n\n```text\n'"$big"$'\n```'
+empty_size=$(printf '%s\n' "$note"$'\n```text\n\n```' | wc -c | tr -d ' ')
+limit=$(printf '%0*d' $((15000 - empty_size)) 0)
+doc_case 0 "docs の 1 ファイルは 15_000 バイトちょうどなら通る" docs/x.md "$note"$'\n```text\n'"$limit"$'\n```'
+doc_case 2 "docs の 1 ファイルが 15_001 バイトなら止める" docs/x.md "$note"$'\n```text\n'"${limit}0"$'\n```' "15KB を超えている"
 
 doc_case 2 "docs の ## には絵文字を付ける" docs/x.md "$note"$'\n## 入れ方\n\nあ。' "頭に絵文字を 1 つ付ける"
 doc_case 0 "節の多い decisions は ## の絵文字を付けないでそろえてよい" docs/decisions/x.md "$note"$'\n## 入れ方\n\nあ。\n\n## 使い方\n\nい。'
@@ -139,6 +140,9 @@ doc_case 0 "節の多い decisions は ## の絵文字を付けないでそろ�
 cell=$(printf 'あ%.0s' {1..55})
 doc_case 2 "表の 1 行が 200 字を超えれば止める" rules/x.md $'# t\n\nあ。\n\n| a | b | c | d | e |\n| --- | --- | --- | --- | --- |\n| x | '"$cell | $cell | $cell | $cell |" "200 字を超えている"
 doc_case 0 "表の 1 行が 200 字までなら通る" rules/x.md $'# t\n\nあ。\n\n| a | b | c | d |\n| --- | --- | --- | --- |\n| x | '"$cell | $cell | $cell |"
+cell50=$(printf 'あ%.0s' {1..50})
+doc_case 0 "表の 1 行が 200 字ちょうどなら通る" rules/x.md $'# t\n\nあ。\n\n| a | b | c | d |\n| --- | --- | --- | --- |\n| '"$cell50 | $cell50 | $cell50 | $cell50 |"
+doc_case 2 "表の 1 行が 201 字なら止める" rules/x.md $'# t\n\nあ。\n\n| a | b | c | d |\n| --- | --- | --- | --- |\n| '"$cell50 | $cell50 | $cell50 | ${cell50}あ |" "表の 1 行が 200 字を超えている（201 字）"
 doc_case 2 "1 つのセルのリンクが 4 つなら止める" rules/x.md $'# t\n\nあ。\n\n| a | b |\n| --- | --- |\n| x | [a](a.md)・[b](b.md)・[c](c.md)・[d](d.md) |' "リンクは 3 つまで"
 doc_case 0 "1 つのセルのリンクが 3 つなら通る" rules/x.md $'# t\n\nあ。\n\n| a | b |\n| --- | --- |\n| x | [a](a.md)・[b](b.md)・[c](c.md) |'
 items=$'> - 一\n> - 二\n> - 三\n> - 四\n> - 五\n> - 六\n> - 七\n> - 八'
@@ -177,15 +181,15 @@ doc_case 0 "チェックボックスは通る" docs/x.md "$note"$'\n- [x] 済ん
 doc_case 0 "列のそろえは通る" docs/x.md "$note"$'\n| 状態 | 金額 |\n| :---: | ---: |\n| ✅ 完了 | 1,000 |'
 
 advice_case() {
-    local hit=$1 label=$2 path="$work/docs-case/$3" text=$4 want=$5 out status
+    local hit=$1 label=$2 path="$work/docs-case/$3" text=$4 want=$5 out
     mkdir -p "$(dirname "$path")"
     printf '%s\n' "$text" >"$path"
-    out=$(file_call "$path" | bash "$hooks" docs-check 2>&1)
-    status=$?
-    if [[ $status == 0 ]] && { [[ $hit == 1 && $out == *"$want"* ]] || [[ $hit == 0 && $out != *"$want"* ]]; }; then
-        ok "docs-check: $label"
+    if [[ $hit == 1 ]]; then
+        run docs-check 0 "docs-check: $label" "$(file_call "$path")" "$want"
     else
-        ng "docs-check: ${label}（終了コード ${status}、当たるかは ${hit}、文は「${want}」）" "$out"
+        out=$(file_call "$path" | bash "$hooks" docs-check 2>&1)
+        match "docs-check: ${label}（終了コード 0）" "$?" 0
+        refute "docs-check: ${label}（知らせない）" grep -qF "$want" <<<"$out"
     fi
 }
 advice_case 1 "「の」が 4 回続けば知らせる" rules/x.md $'# t\n\n引数の写しのパッケージのフォルダの中を書き換える。' "「の」を 4 回以上続けない"
@@ -207,11 +211,10 @@ if [[ $(id -u) != 0 ]]; then
     printf '# t\n\nあ。\n' >"$work/unreadable.md"
     chmod 000 "$work/unreadable.md"
     run docs-check 0 "docs-check: 読めないファイルは、落ちずに知らせて通す" "$(file_call "$work/unreadable.md")"
-    out=$(echo "$(file_call "$work/unreadable.md")" | bash "$hooks" docs-check 2>&1)
+    out=$(file_call "$work/unreadable.md" | bash "$hooks" docs-check 2>&1)
     match "docs-check: 読めないファイルは systemMessage で理由を知らせる" "$out" '{"systemMessage": "docs-check が想定外の失敗で確かめられなかった（'*
 fi
-out=$(python3 -I - "$root" "$work/docs-case/README.md" 2>&1 <<'EOF'
-import sys
+out=$(py_test "$work/docs-case/README.md" <<'EOF'
 import os
 exec(os.environ["PY_PRELUDE"])
 import md_doc
@@ -224,7 +227,7 @@ EOF
 match "docs-check: rules の表が読めない時は、検査を飛ばしたと systemMessage で知らせる" "$out" '*"systemMessage": "docs-check: /nonexistent/docs-core.md を読めない*'
 
 
-out=$(python3 -I - "$root" 2>&1 <<'EOF'
+out=$(py_test <<'EOF'
 import os
 exec(os.environ["PY_PRELUDE"])
 import md_doc
@@ -240,18 +243,17 @@ print([row.what for row in md_doc.rows_of(["$$a$$", "$$ 閉じない", "b。"])]
 print(md_doc.body_start(lines), md_doc.body_start(["# t"]))
 EOF
 )
-check "md_doc: 題・絵文字・リンク・種類・行・本文の始まり" test "$out" == "入れ方 | 題
-True
-名前 と  終わり
-['blank', 'heading', 'table', 'list', 'list', 'quote', 'body']
-[(4, 'heading'), (5, 'blank'), (6, 'body'), (7, 'code'), (9, 'code'), (10, 'list')]
-['math', 'math', 'math', 'math', 'body', 'code', 'code']
-['math', 'body', 'body']
-3 0"
+match "md_doc: 見出しの題" "$(nth 1 "$out")" "入れ方 | 題"
+match "md_doc: 絵文字の異体字の印を外す" "$(nth 2 "$out")" "True"
+match "md_doc: リンクとコメントを外す" "$(nth 3 "$out")" "名前 と  終わり"
+match "md_doc: 行の種類" "$(nth 4 "$out")" "\['blank', 'heading', 'table', 'list', 'list', 'quote', 'body'\]"
+match "md_doc: 行の番号と種類（見出し・本文・コード・箇条書き）" "$(nth 5 "$out")" "\[(4, 'heading'), (5, 'blank'), (6, 'body'), (7, 'code'), (9, 'code'), (10, 'list')\]"
+match "md_doc: 数式のブロックを数式と数える" "$(nth 6 "$out")" "\['math', 'math', 'math', 'math', 'body', 'code', 'code'\]"
+match "md_doc: 閉じない数式は本文に戻す" "$(nth 7 "$out")" "\['math', 'body', 'body'\]"
+match "md_doc: 本文の始まりの行" "$(nth 8 "$out")" "3 0"
 printf '# t\n\n読み\n\n| a | b |\n| --- | --- |\n| あ | い |\n| あ | う |\n' >"$work/docs-case/rules/blocked.md"
 out=$(python3 -I - "$root" "$work/docs-case/rules/blocked.md" 2>"$work/blocked.err" <<'EOF'
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 import md_doc
 md_doc.RULES = ["/nonexistent/docs-core.md"]

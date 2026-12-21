@@ -1,6 +1,6 @@
 commit() {
     git -C "$1" add -A
-    git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q -m "$2"
+    git -C "$1" commit -q -m "$2"
 }
 
 clone_with_origin() {
@@ -27,4 +27,15 @@ fake_command() {
     fi
     chmod +x "$work/bin/$1"
     [[ :$PATH: == *":$work/bin:"* ]] || export PATH="$work/bin:$PATH"
+}
+
+minimal_path() {
+    local dir=$1 tool path
+    shift
+    mkdir -p "$dir"
+    for tool in "$@"; do
+        path=$(command -v "$tool") || continue
+        ln -sf "$path" "$dir/$tool"
+    done
+    echo "$dir"
 }

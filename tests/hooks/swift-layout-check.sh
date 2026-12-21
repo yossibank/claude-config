@@ -118,7 +118,7 @@ match "構文エラーのあるファイルは検査を飛ばす" "$?" "0"
 
 printf 'enum Case {\r\n    static func a() {\r\n        b()\r\n        let c = 1\r\n        d(c)\r\n        e()\r\n    }\r\n}\r\n' >"$base/Sources/Case.swift"
 bash "$hooks" swift-layout-check --fix "$base/Sources/Case.swift" </dev/null >/dev/null 2>&1
-check "--fix: CRLF のファイルは、CRLF のまま直す" bash -c '! grep -q $'"'"'[^\r]$'"'"' "$1"' _ "$base/Sources/Case.swift"
+refute "--fix: CRLF のファイルは、CRLF のまま直す" grep -q $'[^\r]$' "$base/Sources/Case.swift"
 check "--fix: CRLF のファイルにも空行を足す" grep -qx $'\r' "$base/Sources/Case.swift"
 
 printf 'struct Case {}\n' >"$base/Sources/Case.swift"
@@ -140,9 +140,8 @@ fix_case "入れ子の型から出す時に、親の型の名前を補う" $'str
 fix_case "@available を、出した先の extension に付ける" $'@available(iOS 26.0, *)\nstruct Case {\n    let a: Int\n\n    func b() {}\n}' $'@available(iOS 26.0, *)\nextension Case {'
 fix_case "適合の extension の中の型は分けない" $'struct Case {}\n\nextension Case: Codable {\n    enum CodingKeys: String, CodingKey {\n        case a\n    }\n\n    func encode(to encoder: any Encoder) throws {}\n}' $'    enum CodingKeys: String, CodingKey {\n        case a\n    }\n\n    func encode'
 
-out=$(python3 -I - "$root" "$work" 2>&1 <<'EOF'
+out=$(py_test "$work" <<'EOF'
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 from hooks.swift_layout_check import runner
 
@@ -156,11 +155,10 @@ match "swift-layout-check: 組んでいない時は、フックとして呼ぶ�
 printf '#!/bin/bash\necho 壊れた理由 >&2\nexit 3\n' >"$work/broken-layout"
 printf '#!/bin/bash\nsleep 5\n' >"$work/slow-layout"
 chmod +x "$work/broken-layout" "$work/slow-layout"
-out=$(python3 -I - "$root" "$work/broken-layout" "$work/slow-layout" 2>&1 <<'EOF'
+out=$(py_test "$work/broken-layout" "$work/slow-layout" <<'EOF'
 import os
-import subprocess
-import sys
 exec(os.environ["PY_PRELUDE"])
+import subprocess
 from hooks.swift_layout_check import runner
 
 runner.BINARY = sys.argv[2]
@@ -178,5 +176,21 @@ EOF
 )
 match "swift-layout-check: 検査の実行が落ちたら、終了コードと stderr を文に入れる" "$out" "*失敗: swift-layout が終了コード 3 で終わった:*壊れた理由*"
 match "swift-layout-check: 検査の実行に時間切れがある" "$out" "*時間切れ*"
+
+failing_swift=$(minimal_path "$work/failing-swift")
+printf '#!/bin/bash\necho 組めない理由 >&2\nexit 1\n' >"$failing_swift/swift"
+chmod +x "$failing_swift/swift"
+out=$(PATH="$failing_swift:$PATH" py_test <<'EOF'
+import os
+exec(os.environ["PY_PRELUDE"])
+from hooks.swift_layout_check import runner
+
+try:
+    runner.build()
+except RuntimeError as error:
+    print("失敗:", error)
+EOF
+)
+match "swift-layout-check: swift build が失敗したら、理由を RuntimeError にする" "$out" "*失敗: swift-layout を組めなかった:*組めない理由*"
 
 finish

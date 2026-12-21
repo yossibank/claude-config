@@ -21,11 +21,11 @@ check "fetch-unreplied-reviews: 数字でないアプリの ID は通信せず�
 check "fetch-unreplied-reviews: 通信できないアプリを知らせる" grep -q "foo のレビューは集められなかった（NG レビューを読めなかった" <<<"$out"
 
 asc_keys
-collected=$(CC_APPS_DIR="$apps" python3 -I - "$root" "$scripts/fetch-unreplied-reviews.py" 2>/dev/null <<'EOF'
+today="$apps/replies/$(TZ=Asia/Tokyo date +%F).json"
+collected=$(CC_APPS_DIR="$apps" py_test "$scripts/fetch-unreplied-reviews.py" <<'EOF'
 import glob
 import json
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 exec(os.environ["HTTP_FAKE_PY"])
 
@@ -40,31 +40,23 @@ pages = {
     "https://next": {"data": [review("c", 2, False), review("d", 4, False)], "links": {}},
 }
 install(lambda method, url, body: pages.get(url))
-sys.argv = ["fetch-unreplied-reviews.py"]
-try:
-    module.main()
-except SystemExit:
-    pass
+run_script(sys.argv[2], [])
 path = glob.glob(module.apps_dir() + "/replies/*.json")[0]
 entries = json.load(open(path, encoding="utf-8"))
 entries[0]["reply"] = "書きかけ"
 json.dump(entries, open(path, "w", encoding="utf-8"), ensure_ascii=False)
-try:
-    module.main()
-except SystemExit:
-    pass
+run_script(sys.argv[2], [])
 entries = json.load(open(path, encoding="utf-8"))
 print(" ".join(f"{e['id']}:{e['rating']}:{e['date']}:{e['reply']}:{e['approved']}" for e in entries))
 EOF
 )
 check "fetch-unreplied-reviews: 返信済みと星 3 以上を除き、次のページも読む" grep -q "^a:1:2026-10-02:書きかけ:False c:2:2026-10-02::False$" <<<"$collected"
 check "fetch-unreplied-reviews: 集め直しても書きかけの案を残す" grep -q "a:1:2026-10-02:書きかけ" <<<"$collected"
-check "fetch-unreplied-reviews: 一時ファイルを残さない" test -z "$(find "$apps/replies" -name '*.tmp')"
-kept=$(CC_APPS_DIR="$apps" python3 -I - "$root" "$scripts/fetch-unreplied-reviews.py" 2>/dev/null <<'EOF'
+refute "fetch-unreplied-reviews: 一時ファイルを残さない" test -n "$(find "$apps/replies" -name '*.tmp')"
+kept=$(CC_APPS_DIR="$apps" py_test "$scripts/fetch-unreplied-reviews.py" <<'EOF'
 import glob
 import json
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 exec(os.environ["HTTP_FAKE_PY"])
 
@@ -73,49 +65,38 @@ install(lambda method, url, body: {"data": [], "links": {}})
 path = glob.glob(module.apps_dir() + "/replies/*.json")[0]
 drafts = [{"app": "bar", "id": "z", "reply": "案", "approved": True}, {"app": "foo", "id": "y", "reply": "古い", "approved": False}]
 json.dump(drafts, open(path, "w", encoding="utf-8"), ensure_ascii=False)
-sys.argv = ["fetch-unreplied-reviews.py"]
-try:
-    module.main()
-except SystemExit:
-    pass
+run_script(sys.argv[2], [])
 print(" ".join(f"{e['id']}:{e['reply']}" for e in json.load(open(path, encoding="utf-8"))))
 EOF
 )
 check "fetch-unreplied-reviews: 集められなかったアプリの案は残し、集めたアプリの古い案は外す" test "${kept##*$'\n'}" == "z:案"
 
-unexpected=$(CC_APPS_DIR="$apps" python3 -I - "$root" "$scripts/fetch-unreplied-reviews.py" 2>/dev/null <<'EOF'
+unexpected=$(CC_APPS_DIR="$apps" py_test "$scripts/fetch-unreplied-reviews.py" <<'EOF'
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 exec(os.environ["HTTP_FAKE_PY"])
 
-module = load_module(sys.argv[2])
 install(lambda method, url, body: {"data": [{"id": "a", "attributes": {"rating": 1}, "relationships": {}}], "links": {}})
-sys.argv = ["fetch-unreplied-reviews.py"]
-module.run_main(module.main)
+sys.exit(run_script(sys.argv[2], [], wrapped=True))
 EOF
 )
 status=$?
 check "fetch-unreplied-reviews: 想定外の例外は stdout に NG を出して終了コード 1" test "$status" -eq 1 -a "$(grep -c '^NG .*想定外の失敗（KeyError' <<<"$unexpected")" -eq 1
 
-partial=$(CC_APPS_DIR="$apps" python3 -I - "$root" "$scripts/fetch-unreplied-reviews.py" 2>/dev/null <<'EOF'
+partial=$(CC_APPS_DIR="$apps" py_test "$scripts/fetch-unreplied-reviews.py" <<'EOF'
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 exec(os.environ["HTTP_FAKE_PY"])
 
-module = load_module(sys.argv[2])
 install(lambda method, url, body: {"data": [], "links": {}})
-sys.argv = ["fetch-unreplied-reviews.py"]
-module.run_main(module.main)
+sys.exit(run_script(sys.argv[2], [], wrapped=True))
 EOF
 )
 status=$?
 check "fetch-unreplied-reviews: 一部のアプリが失敗したら stdout に NG を出して終了コード 1" test "$status" -eq 1 -a "$(grep -c '^NG .*bar（アプリの ID は数字で書く: abc）.*replies' <<<"$partial")" -eq 1
-check "fetch-unreplied-reviews: 一部が失敗しても集めた分は書く" test -f "$apps/replies/$(TZ=Asia/Tokyo date +%F).json"
-check "fetch-unreplied-reviews: 一部が失敗した時は OK の行を出さない" test -z "$(grep '^OK' <<<"$partial")"
+check "fetch-unreplied-reviews: 一部が失敗しても集めた分は書く" test -f "$today"
+refute "fetch-unreplied-reviews: 一部が失敗した時は OK の行を出さない" grep '^OK' <<<"$partial"
 
-today="$apps/replies/$(TZ=Asia/Tokyo date +%F).json"
 echo '[{"id": "a",' >"$today"
 CC_APPS_DIR="$apps" expect "返信案のファイルが JSON として読めない" "fetch-unreplied-reviews: 壊れた案のファイルは集める前に NG" python3 -I "$scripts/fetch-unreplied-reviews.py"
 echo '[{"reply": "id が無い"}]' >"$today"
@@ -172,14 +153,12 @@ cat >"$sending" <<'EOF'
 ]
 EOF
 asc_keys
-sent=$(python3 -I - "$root" "$scripts/send-replies.py" "$sending" <<'EOF'
+sent=$(py_test "$scripts/send-replies.py" "$sending" <<'EOF'
 import json
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 exec(os.environ["HTTP_FAKE_PY"])
 
-module = load_module(sys.argv[2])
 drafts = sys.argv[3]
 
 
@@ -194,8 +173,7 @@ def route(method, url, body):
 
 
 install(route)
-sys.argv = ["send-replies.py", drafts]
-module.main()
+run_script(sys.argv[2], [drafts])
 entries = json.load(open(drafts, encoding="utf-8"))
 print(" ".join(f"{method}:{url}" for method, url, _ in requests))
 print(requests[1][2]["data"]["relationships"]["review"]["data"]["id"])
@@ -203,39 +181,34 @@ print(" ".join(str(entry.get("sent")) for entry in entries))
 report_unknown()
 EOF
 )
-check "send-replies: 知らない URL に触れない" test -z "$(grep UNKNOWN <<<"$sent")"
+refute "send-replies: 知らない URL に触れない" grep UNKNOWN <<<"$sent"
 check "send-replies: 送る前に返信の有無を確かめ、無いレビューだけを POST する" \
     grep -qx "GET:/v1/customerReviews/a/response POST:/v1/customerReviewResponses GET:/v1/customerReviews/e/response" <<<"$sent"
 check "send-replies: POST の中身は確かめたレビューを指す" grep -qx "a" <<<"$sent"
 check "send-replies: 返信が既にあれば送らずに、その返信の ID を sent に書く" grep -qx "new None old" <<<"$sent"
 check "send-replies: 返信が既にあったことを知らせる" grep -q "^OK foo e 返信が既にあるので送らなかった" <<<"$sent"
-check "send-replies: 一時ファイルを残さない" test -z "$(find "$work" -maxdepth 1 -name '*.tmp')"
+refute "send-replies: 一時ファイルを残さない" test -n "$(find "$work" -maxdepth 1 -name '*.tmp')"
 
 cat >|"$work/err.json" <<'EOF'
 [{"app": "foo", "id": "a", "reply": "返信", "approved": true}]
 EOF
-failed=$(python3 -I - "$root" "$scripts/send-replies.py" "$work/err.json" <<'EOF'
+failed=$(py_test "$scripts/send-replies.py" "$work/err.json" <<'EOF'
 import json
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 exec(os.environ["HTTP_FAKE_PY"])
 
-module = load_module(sys.argv[2])
 install(lambda method, url, body: (500, json.dumps({"errors": [{"detail": "混んでいる"}]})))
-sys.argv = ["send-replies.py", sys.argv[3]]
-module.run_main(module.main)
+sys.exit(run_script(sys.argv[2], [sys.argv[3]], wrapped=True))
 EOF
 )
 check "send-replies: 404 以外の HTTPError は理由を入れた NG にして、sent を書かない" grep -qx "NG foo a を送れなかった: 500: 混んでいる" <<<"$failed"
-check "send-replies: 送れなかった案に sent を書かない" test -z "$(grep sent "$work/err.json")"
+refute "send-replies: 送れなかった案に sent を書かない" grep sent "$work/err.json"
 
-reason=$(python3 -I - "$root" <<'EOF'
+reason=$(py_test <<'EOF'
 import json
 import os
-import sys
-import urllib.error
-sys.path.insert(0, sys.argv[1] + "/lib")
+exec(os.environ["PY_PRELUDE"])
 exec(os.environ["HTTP_FAKE_PY"])
 import store_api
 
@@ -248,9 +221,9 @@ EOF
 )
 check "asc_reason: HTTPError の本文の detail を理由に入れる" test "$reason" == "409: 返信が長すぎる"
 
-reason=$(python3 -I - "$root" <<'EOF2'
-import sys
-sys.path.insert(0, sys.argv[1] + "/lib")
+reason=$(py_test <<'EOF2'
+import os
+exec(os.environ["PY_PRELUDE"])
 import store_api
 from script_io import Failure
 
@@ -259,10 +232,9 @@ EOF2
 )
 check "asc_reason: ValueError と Failure は本文を理由に入れ、ほかは型の名前にする" test "$reason" == "作ったページに版が無い 読めない KeyError"
 
-mode=$(python3 -I - "$root" "$work/json/out.json" <<'EOF'
+mode=$(py_test "$work/json/out.json" <<'EOF'
 import os
-import sys
-sys.path.insert(0, sys.argv[1] + "/lib")
+exec(os.environ["PY_PRELUDE"])
 from script_io import write_json
 
 write_json(sys.argv[2], {"a": 1})
@@ -271,10 +243,9 @@ EOF
 )
 check "write_json: 書いたファイルは 0644 にする" test "$mode" == 0o644
 
-der=$(python3 -I - "$root" 2>&1 <<'EOF'
+der=$(py_test <<'EOF'
 import base64
 import os
-import sys
 exec(os.environ["PY_PRELUDE"])
 import store_api
 
@@ -288,7 +259,7 @@ short_r = bytes([0x02, 1, 7]) + bytes([0x02, len(s)]) + s
 raw = store_api.raw_signature(bytes([0x30, len(short_r)]) + short_r)
 print(raw[:32] == bytes(31) + bytes([7]))
 long_body = bytes([0x30, 0x81, len(body)]) + body
-print(len(store_api.raw_signature(long_body)))
+print("long", len(store_api.raw_signature(long_body)))
 for bad in (b"", b"\x30", bytes([0x30, 3, 0x04, 1, 0])):
     try:
         store_api.raw_signature(bad)
@@ -300,6 +271,7 @@ EOF
 )
 check "raw_signature: 先頭の 0 を落として 32 バイトずつに詰め、長い形の長さも読む" grep -qx "64 True True" <<<"$der"
 check "raw_signature: 短い整数は 0 で埋める" grep -qx "True" <<<"$der"
+check "raw_signature: 長い形の長さを読んで、同じ 64 バイトにする" grep -qx 'long 64' <<<"$der"
 check "raw_signature: 壊れた DER は ValueError にする" grep -qx "ValueError openssl の署名が空" <<<"$der"
 check "raw_signature: 整数の形でない DER は ValueError にする" grep -q "ValueError openssl の署名が DER の整数の形でない" <<<"$der"
 check "token: 本物の鍵で署名した JWT の署名は 64 バイト" test "$(tail -1 <<<"$der")" -eq 64
