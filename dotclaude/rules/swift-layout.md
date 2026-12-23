@@ -206,9 +206,15 @@ override func didMoveToWindow() {
 
 検査は `hooks/swift-layout-check.py` が行う。`.swift` を Edit・Write した後に走る。アプリの `make verify` は、追跡している全部の `.swift` に同じ検査をかける。
 
-範囲と `--fix` は、claude-config の `enforcement-layout.md` にある。L4・L5・L8 は `--fix` で直らないので、手で直す。
+範囲と `--fix` の中身は、claude-config の文書にある。場所は `docs/config/enforcement-layout.md` である。L4・L5・L8 は `--fix` で直らないので、手で直す。
 
 今ある外れは、アプリの `.claude/swift-layout-baseline.txt` に書いて見送れる。基準線に無い外れと、増えた数は NG になる。直った外れの行は消す。
+
+| 場面 | すること |
+| --- | --- |
+| 外れをまとめて直す | `swift-layout-check.py --fix` にファイルを渡す。アプリの `make format` が呼ぶ |
+| 基準線を作り直す | `swift-layout-check.py --write-baseline` に直したファイルを渡す |
+| 検査のコマンドを組んでいない | `make verify` は組んでから見る。フックは、知らせて飛ばす |
 
 次のことは、検査で見ない。レビューで見る。
 

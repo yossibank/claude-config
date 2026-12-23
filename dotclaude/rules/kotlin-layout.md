@@ -238,9 +238,15 @@ fun MainView(link: Link?) {
 
 検査は `hooks/kotlin-layout-check.py` が行う。`.kt` を Edit・Write した後に走る。アプリの `make verify` は、追跡している全部の `.kt` に同じ検査をかける。
 
-範囲と `--fix` は、claude-config の `enforcement-layout.md` にある。K3 の画面のモデルと K4・K8・K9 は `--fix` で直らないので、手で直す。
+範囲と `--fix` の中身は、claude-config の文書にある。場所は `docs/config/enforcement-layout.md` である。K3 の画面のモデルと K4・K8・K9 は `--fix` で直らないので、手で直す。
 
 今ある外れは、アプリの `.claude/kotlin-layout-baseline.txt` に書いて見送れる。基準線に無い外れと、増えた数は NG になる。直った外れの行は消す。
+
+| 場面 | すること |
+| --- | --- |
+| 外れをまとめて直す | `kotlin-layout-check.py --fix` にファイルを渡す。直した後に `ktlint --format` を通す |
+| 基準線を作り直す | `kotlin-layout-check.py --write-baseline` に直したファイルを渡す |
+| 検査のコマンドを組んでいない | `make verify` は組んでから見る。フックは、知らせて飛ばす |
 
 次のことは、検査で見ない。レビューで見る。
 

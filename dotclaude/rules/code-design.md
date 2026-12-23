@@ -231,9 +231,15 @@ Kotlin は、同じまとまりを次の形で書く。
 | Swift の `@Observable` のクラスと入れ子の `State` の `var` | 12 個 |
 | Kotlin の 1 つのファイルと入れ子の `State` の、`mutableStateOf` の `var` | 12 個 |
 | Swift の `@Observable` のクラスと、入れ子の `State` の Bool | 3 個 |
+| Kotlin の入れ子の `State` の、`mutableStateOf` の Boolean | 3 個 |
 | Swift の `@Observable` のクラスの `didSet` と `willSet` | 2 個 |
 | モデルの直下の `var` と、Kotlin のモデルの直下の `mutableStateOf` | 0 個 |
 | まとまりのモデルと、入れ子の `State`・`Input` の `didSet` と `willSet` | 0 個 |
 | 別のファイルと続けて重なる、名前だけが違う同じ形の行。テストは除く | 19 行 |
 
 今ある外れは、アプリの `.claude/code-design-baseline.txt` に書いて見送れる。基準線に無い外れと、増えた数は NG になる。直った外れの行は消す。
+
+| 場面 | すること |
+| --- | --- |
+| 基準線を作り直す | `code-design-check.py --write-baseline` に直したファイルを渡す。渡したファイルの行だけを書き直し、無いファイルの行は消す |
+| 検査のコマンドを組んでいない | `make verify` は組んでから見る。フックは、知らせて飛ばす |
