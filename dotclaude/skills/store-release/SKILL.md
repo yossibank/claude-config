@@ -7,7 +7,7 @@ allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/*), Bash(${CLAUDE_SKI
 
 # ストアに出す
 
-App Store に出す前に要るものをそろえて確かめ、アーカイブを App Store Connect に送る手順。審査への提出は、人が App Store Connect で行う。
+App Store に出す前に要るものをそろえて確かめ、アーカイブを App Store Connect に送る手順。
 
 ## 入力
 
@@ -23,7 +23,7 @@ App Store に出す前に要るものをそろえて確かめ、アーカイブ�
 
 ## 手順
 
-公開の準備は、次の順に進める。1 つでも `NG` が出たら、直してから次へ進む。各段のやり方は、段ごとのスクリプトの節に、6 と 7 の段は「報告」にある。
+公開の準備は、次の順に進める。1 つでも `NG` が出たら、直してから次へ進む。1〜3 と 5 の段のやり方はスクリプトの節に、4 は「版の番号」に、6 は「報告」にある。
 
 1. プライバシーの申告を確かめる。
 2. 掲載情報を書いて確かめる。
@@ -134,8 +134,6 @@ python3 -I ${CLAUDE_SKILL_DIR}/scripts/create-custom-pages.py <アプリのリ�
 
 同じ名前のページが既にあれば、作らずに次へ進む。手元のキーワードや画像の枚数と違う時は、stderr で知らせる。キーワードか画像の組が 1 つも無いページは、途中で止まったものとして `NG` で止まる。
 
-審査への提出は、人が App Store Connect で行う。
-
 ## 報告
 
 人には、通した確認の結果と、App Store Connect で人がすることを返す。人がすることは、次の順に渡す。終えたら、人に結果を聞く。
@@ -153,5 +151,7 @@ python3 -I ${CLAUDE_SKILL_DIR}/scripts/create-custom-pages.py <アプリのリ�
 > 書き出しと送信には、配布用の署名と App Store Connect のアカウントが要る。手元では確かめていない。
 
 ## 制約
+
+審査への提出は、人が App Store Connect で行う。
 
 `archive-app.sh` は外に出す操作なので、走らせる前に人の承認を得る。`--dry-run` を付けない `create-custom-pages.py` も同じである。API のキーに要る役割は、[store-report](../store-report/SKILL.md) の「API のキー」にある。

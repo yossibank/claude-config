@@ -53,24 +53,11 @@ GitHub 上のブランチは消さない。残っているかを `ls-remote` で
 - `origin` の既定のブランチの祖先である
 - 差分が、既定のブランチに入っている
 
-## 掃除
+最後に `disk-sweep.sh` を呼ぶ。消すものは、下の文書の「スクリプト」と「環境変数」にある。
 
-prune-merged.sh は最後に `disk-sweep.sh run --repo <リポジトリ>` を呼ぶ。`--repo` を渡すと `.build` だけを消し、空きが少ない時だけ下の表の全体の掃除も走らせる。launchd は毎週月曜 10 時に `--repo` 無しで走らせ、全部を消す。
-
-| 対象 | 全体の掃除で消すもの | 空きが `CC_DISK_MIN_FREE_GB`（既定は 20 GB）を切った時に足すもの |
-| --- | --- | --- |
-| DerivedData | ワークスペースがもう無いもの | 本体のリポジトリの分 |
-| ui-snapshot の写し | 元のフォルダがもう無いもの。`.origin` の無い古い形のもの | 本体のリポジトリの分 |
-| シミュレーターのシンボルのキャッシュ | 起動していない機体の `com.apple.coresymbolicationd` | |
-| DeviceSupport | 機種ごとに、最新の版より古いもの | |
-| `.build` | `--repo` のリポジトリの下のもの。`.claude` の下のワークツリーの分は残す | |
-| シミュレーター | 使えないもの（`simctl delete unavailable`） | |
-
-空きが少ない時に足す分は、`--repo` を渡した時だけである。次のものは、空きによらず消さない。
-
-- 外付けのボリュームが外れている間の、そのボリュームの上のもの
-- 描いている途中（`.lock` がある）の写し
-- 元のフォルダが残っているもの
+```text
+~/Applications/AI/claude-config/docs/usage/components.md
+```
 
 ## 積んだブランチの付け替え
 
@@ -85,7 +72,11 @@ squash でマージすると、上に積んだブランチは元の commit を�
 | push | origin にあるものは、`--force-with-lease` で push する。条件は、付け替える前に `ls-remote` で取った origin の先頭である |
 | 止まる | 次の時は `NG` を出して元のまま残し、その上に積んだブランチも付け替えない。未 commit の変更・rebase や merge の途中・コンフリクト・origin が手元より先に進んでいる時 |
 
-PR の base は、GitHub が付け替える。要る設定は、setup.md の [積んだ PR のための設定](../../../docs/usage/setup.md#-積んだ-pr-のための設定) にある。
+PR の base は、GitHub が付け替える。要る設定は、下の文書の「積んだ PR のための設定」にある。
+
+```text
+~/Applications/AI/claude-config/docs/usage/setup.md
+```
 
 ## 報告
 

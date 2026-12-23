@@ -13,7 +13,7 @@ Compose の画面と部品を読み書きする時に読み込まれる決まり
 
 ## 画面
 
-Composable の関数は、次の決まりで書く。
+Composable の関数は、次の決まりで書く。要素の間の空行は、kotlin-style-check が確かめる。
 
 - 画面の部品は、同じファイルの `private` な Composable に分ける。置く順は `kotlin-layout.md` の K1 にある。
 - 状態の変え方と保存などの操作は、画面のモデルに置く。モデルは、`code-design.md` の「モデルの形」のクラスである。
@@ -25,9 +25,9 @@ Composable の関数は、次の決まりで書く。
 - 中身を受けるラムダの `content` は、最後の引数にする。
 - 本体の中の順は、`kotlin-layout.md` の K9 にある。`@Preview` を置く所は K1 にある。
 - 余白・間隔・角の丸みは、4 の倍数の `dp` にする。2 以下の細かい調整と、大きさ（`size`）・ずらし（`offset`）・線の太さは除く。
-- 要素を並べるところは、`Spacer` も含め、要素の間に空行を入れる。`Column`・`Row`・`Box` などである。kotlin-style-check が確かめる。
-- 同じ Composable の 1 行の呼び出しだけが続く時は、空行を入れない。kotlin-style-check が確かめる。
-- 複数行の呼び出しを含む並びは、すべての間に空行を入れる。kotlin-style-check が確かめる。
+- 要素を並べるところは、`Spacer` も含め、要素の間に空行を入れる。`Column`・`Row`・`Box` などである。
+- 同じ Composable の 1 行の呼び出しだけが続く時は、空行を入れない。
+- 複数行の呼び出しを含む並びは、すべての間に空行を入れる。
 - `Modifier` のつなぎは、2 つ以上なら `Modifier` の次の行から 1 行に 1 つずつ並べる。
 
 要素の並びは、次の形で書く。

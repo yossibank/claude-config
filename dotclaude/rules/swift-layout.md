@@ -58,10 +58,6 @@ public final class BackupModel {
 public extension BackupModel {
     final class State {
         public internal(set) var file: BackupFile?
-
-        func load(_ file: BackupFile?) {
-            self.file = file
-        }
     }
 
     struct BackupFile: Equatable {
@@ -84,6 +80,10 @@ private extension BackupModel {
 public extension BackupModel.State {
     var hasFile: Bool {
         file != nil
+    }
+
+    func load(_ file: BackupFile?) {
+        self.file = file
     }
 }
 
@@ -116,11 +116,11 @@ extension BackupModel.BackupFile: Identifiable {
 | SwiftUI が呼ぶ口（`Layout`・`UIViewRepresentable`） | `placeSubviews`・`sizeThatFits`・`makeUIView`・`updateUIView` |
 | 名前空間の enum の中身 | `case` の無い enum は、中身を全部本体に書く |
 
-強制アンラップと `precondition` を使わず、正しい値だけを作れる型や init で表す。
-
 ## 宣言の空行
 
 型の本体と extension の中の宣言は、次の決まりで並べる。保存プロパティのまとまりは、`swift-core.md` の「プロパティのまとまり」にある。
+
+本体と extension の中は、プロパティ・init・関数の順に並べる。それぞれの中は、public から private の順にする。
 
 | 番号 | 対象 | 決まり |
 | --- | --- | --- |
@@ -166,7 +166,7 @@ struct Layout {
 | L7 | `let` と出口 | 1 行の `let` の並びと、最後の 1 行の出口だけのブロックには、数によらず空行を入れない |
 | L8 | 長さ | 1 つの関数・init・計算プロパティは、60 行までにする。超える前に、段落を関数に出す |
 
-全部の分岐が 1 行の `switch` だけでできた関数と計算プロパティは、長さを見ない。
+画面を組み立てるブロックの中の空行は、この決まりでなく `swift-ui.md` に従う。全部の分岐が 1 行の `switch` だけでできた関数と計算プロパティは、長さを見ない。
 
 init は、`let` で作る値・プロパティラッパーへの代入・ほかの代入の順に並べる。init の代入の間の空行は、検査で見ない。
 
@@ -206,34 +206,9 @@ override func didMoveToWindow() {
 
 検査は `hooks/swift-layout-check.py` が行う。`.swift` を Edit・Write した後に走る。アプリの `make verify` は、追跡している全部の `.swift` に同じ検査をかける。
 
-検査の範囲は、次のとおりである。
+範囲と `--fix` は、claude-config の `enforcement-layout.md` にある。L4・L5・L8 は `--fix` で直らないので、手で直す。
 
-- 検査は、SwiftSyntax で構文木を読む。中身は `lib/hooks/swift_layout_check/package/` にある。
-- テストのファイルと、リポジトリの `.claude/` の下は見ない。
-- 文の空行は、画面を組み立てるブロックの中を見ない。型が `some` で始まる宣言・`Builder` で終わる属性の宣言・`#Preview` の中である。
-- 画面を組み立てるブロックの空行は、`swift-ui.md` の決まりを swift-style-check が見る。
-- 1 行に収まるクロージャと `case` は、文の空行を見ない。
-- 関数の長さは、型と extension の中の宣言を見る。
-
-今ある外れは、基準線に書いて見送れる。基準線は、アプリの `.claude/swift-layout-baseline.txt` である。
-
-| 場面 | 検査がすること |
-| --- | --- |
-| 外れが基準線にある | 通す |
-| 外れが基準線に無い、または数が増えた | NG にする |
-| 基準線の外れが直った | `make verify` で NG にする。その行を消す |
-| 基準線を作り直す | `swift-layout-check.py --write-baseline` に直したファイルを渡す |
-| 検査のコマンドを組んでいない | `make verify` は組んでから見る。フックは、知らせて飛ばす |
-| 外れをまとめて直す | `swift-layout-check.py --fix` にファイルを渡す。アプリの `make format` が呼ぶ |
-
-`--fix` は、動きを変えない並べ替えだけを行う。直す物と直さない物は、次のとおりである。
-
-| 決まり | `--fix` がすること |
-| --- | --- |
-| L1・L2 | extension を分け、まとめ、区画の順に並べ替える |
-| L3 | 本体の値・関数・型を extension に出す。入れ子の型から出す時は、親の型の名前を補う |
-| L6・L7 | 空行を足し、消す。1 行の宣言を前に動かすことはしない |
-| L4・L5・L8 | 直さない。手で直す |
+今ある外れは、アプリの `.claude/swift-layout-baseline.txt` に書いて見送れる。基準線に無い外れと、増えた数は NG になる。直った外れの行は消す。
 
 次のことは、検査で見ない。レビューで見る。
 

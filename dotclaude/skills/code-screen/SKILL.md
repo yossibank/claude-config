@@ -7,7 +7,7 @@ allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/create-screen.py *)
 
 # 画面を足す
 
-新しい画面を、ひな形から始めて `rules/code-design.md` の形で足す手順。ひな形は `${CLAUDE_SKILL_DIR}/templates/` にあり、言語と形で分かれる。
+新しい画面を、ひな形から始めて `rules/code-design.md` の形で足す手順。
 
 ## 起動条件
 
@@ -60,7 +60,7 @@ python3 -I ${CLAUDE_SKILL_DIR}/scripts/create-screen.py <swift|kotlin> <list|edi
 | 段 | 決めること | 落とし穴 |
 | --- | --- | --- |
 | 1 | モデル・画面・テストのフォルダと、画面の名前 | モデルのモジュールが別にあるアプリは、モデルをそこに置く。画面のモジュールに置くと、型が守らない |
-| 2 | 口・結果・入れ物・時計の、アプリでの名前 | 一覧に行が無い時は、下の「土台」に従う。推測で名前を当てない |
+| 2 | 口・結果・入れ物・時計の、アプリでの名前 | 一覧に行が無い時は、下の「土台」に従う |
 | 3 | 画面が読む値と、書く操作 | 計算は Core に、読み書きは Store に置く。モデルに SQL や集計を書かない |
 | 4 | 形と、渡す名前 | 同じ形の 2 つ目を中身を書かずに置くと、同じ形の検査が止める |
 | 5 | `state`・`input`・`output` に置く値 | 人が変える値は `state`、DB から来る値は `input`、計算は `output` に置く。使わないまとまりは消す |
@@ -68,10 +68,10 @@ python3 -I ${CLAUDE_SKILL_DIR}/scripts/create-screen.py <swift|kotlin> <list|edi
 | 5 | 結果の型 | 結果は、できた時だけ `state.outcome` に 1 回置く。何種類もある時は、1 つの `enum` にする |
 | 6 | 確かめる筋書き | DB はメモリに開き、時計は固定する。Kotlin の `perform` は Main が要るので、テストはモデルの関数を直接呼ぶ |
 | 7 | `Layout` に置く見た目の値 | 意味のある状態を、画面の `@State` や `remember` に置かない。使わない `Layout` は消す |
-| 7 | 入口と出口 | ボタンからは `perform` で呼ぶ。結果は、`onOutcome`（Kotlin は `OnOutcome`）の 1 か所で受ける |
+| 7 | 出口 | 結果は、`onOutcome`（Kotlin は `OnOutcome`）の 1 か所で受ける |
 | 8 | 親が開く時に持つ値 | 開いている画面は、親のモデルの `state` の 1 つの値で持つ。子のモデルは、親のモデルの関数が作る |
 | 9 | 直す一覧と文書 | 画面のフォルダの表・共通の部品の一覧を直す。筋書きの一覧があれば、テストの行を足して別の OS の扱いを決める |
-| 10 | 残った外れの直し方 | 基準線に足して通さない。ひな形の形に戻して直す |
+| 10 | 残った外れの直し方 | ひな形の形に戻して直す |
 
 ## 同期の版
 
@@ -122,15 +122,15 @@ python3 -I ${CLAUDE_SKILL_DIR}/scripts/create-screen.py <swift|kotlin> <list|edi
 
 ## ひな形
 
-ひな形は、kakeibot の実物からアプリだけの中身を抜いた物である。同期の版は、unscroll のモデルの読み方に合わせている。
+ひな形は `${CLAUDE_SKILL_DIR}/templates/` にあり、言語と形で分かれる。kakeibot の実物からアプリだけの中身を抜いた物で、同期の版は unscroll のモデルの読み方に合わせている。
 
-| 形 | 土台にした実物 | 置くファイル |
-| --- | --- | --- |
-| `list` | テンプレートの一覧のモデル（`TemplateListModel`）と、記録のタブの結果の受け方 | `<Screen>Model`・`<View>`・`<Screen>ModelTests` |
-| `edit` | 残高を合わせるシート（`AssetsAdjustmentModel`）と、テンプレートの編集のモデル | `<Screen>Model`・`<View>`・`<Screen>ModelTests` |
-| `base` | `FeatureModels/Shared/Model/` の土台の型 | 下の「土台」の表の型 |
-| 同期の `list` | unscroll の絵はがきの一覧（`PostcardAlbumModel`）の `init` と `refresh()` | `list` と同じ |
-| 同期の `edit` | unscroll の相棒を選ぶ画面（`CompanionPickerModel`）の保存 | `edit` と同じ |
+| 形 | 置くファイル |
+| --- | --- |
+| `list` | `<Screen>Model`・`<View>`・`<Screen>ModelTests` |
+| `edit` | `<Screen>Model`・`<View>`・`<Screen>ModelTests` |
+| `base` | 下の「土台」の表の型 |
+
+同期の版も、置くファイルは同じである。
 
 ひな形は、次の名前を決めてかかる。アプリの物と違う所は、置いた後に替える。
 
@@ -168,10 +168,10 @@ python3 -I ${CLAUDE_SKILL_DIR}/scripts/create-screen.py <swift|kotlin> <list|edi
 | 場面 | すること |
 | --- | --- |
 | 一覧に、同じ役割の型が別の名前である | `<既定の名前>=<アプリの名前>` で渡す |
-| 一覧にも、コードにも無い | 人に確かめてから、形 `base` で土台だけを足す。土台は、画面と別の commit にする |
+| 一覧にも、コードにも無い | 形 `base` で土台だけを足す。土台は、画面と別の commit にする |
 | 土台を足した | 共通の部品の一覧に行を足す。口と結果の決まりを、画面の組み立ての文書に書く |
-| 役割の一部だけがある | 止めて、人に聞く。足りない型を、推測で作らない |
-| `ScreenEditable` などの画面の部品だけが無い | 人に確かめてから、形 `base` で無い物だけを足す |
+| 役割の一部だけがある | 止めて、人に聞く |
+| `ScreenEditable` などの画面の部品だけが無い | 形 `base` で無い物だけを足す |
 
 モジュールの名前の `Core`・`Store` と、DB の型の `AppDatabase` も、同じ書き方で替えられる。
 
@@ -190,6 +190,7 @@ python3 -I ${CLAUDE_SKILL_DIR}/scripts/create-screen.py <swift|kotlin> <list|edi
 | 制約 | 中身 |
 | --- | --- |
 | 土台 | 人に確かめずに足さない。足す時は、画面より先に、土台だけで検査を通す |
+| 推測 | 土台の名前と型を、推測で当てたり作ったりしない |
 | 基準線 | ひな形から足した画面の外れを、基準線に書かない |
 | 画面の非同期 | 画面に `Task` と `rememberCoroutineScope` を足さない。モデルの関数にして、`perform` で呼ぶ |
 | DB | Swift の画面は、DB のモジュールを import しない。入れ物をそのまま、モデルの init へ渡す |

@@ -26,8 +26,8 @@ PR のブランチのワークツリーで、次の順に進める。
 
 1. `fetch-threads.sh` で、直すものを集める。
 2. 行ごとに、直すか直さないかを決める。直さないものは理由を 1 行で書く。
-3. 直して commit する。CI の失敗は、`gh run view <番号> --log-failed` で落ちた所だけを読む。
-4. `pr-create` の手順の 3〜5 で、確認とレビューを通し直す。
+3. 直して commit する。CI の失敗は、`gh run view <番号> --log-failed` で読む。`<番号>` は、fetch-threads.sh が出す URL の `runs/<番号>` である。
+4. `pr-create` の `classify-diff.sh` と `run-check.sh` を通し直す。レビューも通し直す。
 5. `git push` する。
 6. 指摘への返信を書く。`ACCESS write` なら、下の「返信と解決」のコマンドで返信を投稿し、スレッドを解決する。`ACCESS read` なら、返信の案をスレッドごとに人に渡す。
 

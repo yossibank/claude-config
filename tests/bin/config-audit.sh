@@ -299,7 +299,7 @@ mv "$base/bin/docs-section.sh" "$base/bin/store-section.sh"
 expect_audit "接頭語 store- は bin に使わない" "使う所の違う接頭語" prefixes
 
 reset_base
-replace "$base/docs/config/development.md" '| `record`・`render`・' '| `glue`・`record`・`render`・'
+replace "$base/docs/config/development.md" '| `record` |' '| `glue`・`record` |'
 mv "$base/dotclaude/skills/ui-record/scripts/tile-frames.sh" "$base/dotclaude/skills/ui-record/scripts/glue-frames.sh"
 replace "$base/dotclaude/skills/ui-record/SKILL.md" 'tile-frames.sh' 'glue-frames.sh'
 expect_audit OK "動詞の表にある動詞で始まるスクリプト"
@@ -637,5 +637,19 @@ expect_audit "表の行が名前の順でない: CC_APPS_DIR_X" "表の行が名
 
 reset_base
 expect_audit OK "表の行が名前の順なら通る" table-order
+
+pad_rule() {
+    local file=$base/dotclaude/rules/code-comments.md size
+    size=$(wc -c <"$file")
+    head -c "$(($1 - size))" /dev/zero | tr '\0' x >>"$file"
+}
+
+reset_base
+pad_rule 30000
+expect_audit OK "上限ちょうどの rules は通る" rules-size
+
+reset_base
+pad_rule 30001
+expect_audit "rules が 30000 バイトを超えていて丸ごと読めない（30001 バイト）" "上限を超えた rules" rules-size
 
 finish

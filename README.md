@@ -121,6 +121,9 @@ git clone https://github.com/yossibank/claude-config ~/Applications/AI/claude-co
 | 文書 | 読む時 | 中身 |
 | --- | --- | --- |
 | [docs/config/development.md](docs/config/development.md) | claude-config を直す時 | 名前の付け方・スクリプトの書き方・共通の処理・足し方 |
+| [docs/config/enforcement-design.md](docs/config/enforcement-design.md) | 設計の検査の範囲を変える時 | 設計の検査が見ることと上限、基準線 |
+| [docs/config/enforcement-docs.md](docs/config/enforcement-docs.md) | 文書の検査を足す・消す時 | docs-check と config-audit が見ること |
+| [docs/config/enforcement-layout.md](docs/config/enforcement-layout.md) | 並びの検査を変える時 | 並びの検査の範囲、基準線、`--fix` が直す物 |
 | [docs/config/enforcement-models.md](docs/config/enforcement-models.md) | 状態・モデルの検査を足す・消す時 | 状態とモデルの決まりごとの守り方（型・検査・レビュー） |
 | [docs/config/enforcement-screens.md](docs/config/enforcement-screens.md) | 画面・置き場所の検査を足す・消す時 | 画面・重複・API・置き場所の決まりごとの守り方 |
 | [docs/config/improvements.md](docs/config/improvements.md) | claude-config を調べ直す時 | まだ直していない改善と、直さないと決めたこと |
@@ -135,6 +138,7 @@ git clone https://github.com/yossibank/claude-config ~/Applications/AI/claude-co
 | [docs/usage/hooks.md](docs/usage/hooks.md) | フックを知る時 | フックが呼ばれる時と動き、無効にする方法 |
 | [docs/usage/setup.md](docs/usage/setup.md) | 入れる時 | config-install.sh がすること、settings.json の混ぜ方 |
 | [docs/usage/skills.md](docs/usage/skills.md) | スキルを選ぶ時 | スキルを使う順と一覧 |
+| [docs/usage/store-report.md](docs/usage/store-report.md) | アプリの数字を読む時 | store-report の数字の出どころと、ページの中身 |
 
 ### 文書の決まり
 

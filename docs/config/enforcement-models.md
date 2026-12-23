@@ -27,7 +27,7 @@
 
 ## 🗺️ 決まりと守り方
 
-行は、code-design.md の節と表の順に並べる。数の上限・検査の範囲・基準線は、code-design.md の「守らせる仕組み」にある。
+行は、code-design.md の節と表の順に並べる。数の上限は、code-design.md の「守らせる仕組み」にある。検査が見ることと範囲は、[enforcement-design.md](enforcement-design.md) にある。
 
 ### 状態の持ち方
 
@@ -109,7 +109,7 @@ Kotlin の形の表は、次のように守る。
 | ファイルのモジュールに、それを持つモデルがある | 走る。同じモジュールの中は、型が守らない | `check_swift_input`・`check_swift_dependencies`・`check_kotlin_input` |
 | モジュールを見分けられない | 走る | `check_swift_input`・`check_swift_dependencies`・`check_kotlin_input` |
 
-使う側の検査のモジュールの見分け方は、code-design.md の「守らせる仕組み」にある。
+使う側の検査のモジュールの見分け方は、[enforcement-design.md](enforcement-design.md#-検査の範囲) にある。
 
 型の守りを外す宣言は、`check_swift_shape` と `check_kotlin_shape` が止める。
 

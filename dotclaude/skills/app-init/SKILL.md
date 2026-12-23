@@ -1,21 +1,19 @@
 ---
 name: app-init
 description: 新しい iOS アプリのリポジトリを、共通の形のひな形から作る。app-plan で企画を書いた後や、人が新しいアプリを始める時に使う。
-argument-hint: "<アプリの名前（英小文字と数字）> <ストアの表示名>"
+argument-hint: "<アプリの名前（英小文字で始まる英小文字と数字）> <ストアの表示名>"
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/create-app.sh *)
 ---
 
 # アプリを立ち上げる
 
-ビルドとテストが通る新しいアプリのリポジトリを、ひな形から作る手順。ひな形は `${CLAUDE_SKILL_DIR}/templates/ios-app/` にある。
-
-構成は、claude-config の共通の形に従う。形は、`docs/app/` の ios-architecture と ios-screens にある。
+ビルドとテストが通る新しいアプリのリポジトリを、ひな形から作る手順。
 
 ## 入力
 
 | 入力 | 中身 |
 | --- | --- |
-| 名前 | 英小文字と数字。リポジトリとパッケージの名前になる |
+| 名前 | 英小文字で始まる英小文字と数字。リポジトリとパッケージの名前になる |
 | 表示名 | ストアに出す名前 |
 
 ## 手順
@@ -58,7 +56,9 @@ ${CLAUDE_SKILL_DIR}/scripts/create-app.sh <名前> <表示名>
 
 ## ひな形の中身
 
-`templates/` の子フォルダは、アプリ 1 本分のひな形の単位である（今は `ios-app`）。
+ひな形は `${CLAUDE_SKILL_DIR}/templates/ios-app/` にある。`templates/` の子フォルダは、アプリ 1 本分のひな形の単位である（今は `ios-app`）。
+
+構成は、claude-config の共通の形に従う。形は、`docs/app/` の ios-architecture と ios-screens にある。
 
 ひな形は、kakeibot からアプリだけの事実を外した形である。ウィジェットと通知のターゲットは入れていない。要る時に、共通の形に合わせて Xcode で足す。
 

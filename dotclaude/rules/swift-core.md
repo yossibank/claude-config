@@ -18,8 +18,6 @@ Swift を読み書きする時に読み込まれる決まり。保存プロパ�
 
 保存プロパティは、次の決まりでまとめる。型の本体に置ける物と extension の分け方は、`swift-layout.md` にある。
 
-- 本体と extension の中は、プロパティ・init・関数の順に並べる。
-- プロパティ・init・関数のそれぞれの中は、public から private の順に並べる。
 - プロパティは、アクセスの範囲が同じものでまとめる。範囲は `public`・`public private(set)`・`private` などである。
 - プロパティラッパー（`@State`・`@Environment` など）も、同じものでまとめる。
 - `static`・`nonisolated` などの修飾子も、同じものでまとめる。`nonisolated` のものは、同じアクセスの範囲の先頭に置く。
@@ -148,6 +146,10 @@ if let item {
 - 込み入った式は、`let` で名前を付けてから `return` する。
 - 1 回しか使わず引数にも渡さない値には、`let` を作らない。メソッドをつなぐ起点や `guard`・`if` の条件は、その場に書く。
 
+## 不正な値
+
+強制アンラップと `precondition` を使わず、正しい値だけを作れる型や init で表す。
+
 ## 警告
 
 コンパイラの警告を出さない実装にする。次の決まりで書いて確かめる。
@@ -171,7 +173,7 @@ xcodebuild build -workspace <workspace> -scheme <scheme> 2>&1 | grep 'warning:' 
 - 同じ役割のファイルは、1 つのフォルダにまとめる。
 - 1 つのフォルダには、ファイルかサブフォルダのどちらかだけを入れる。
 - フォルダとファイルは増やしすぎない。名前でまとまりが分かる時だけ分ける。
-- 1 つのフォルダで頭が同じファイルが 20 本を超えたら、役割の子フォルダに分ける。役割は下の表のとおりで、通し番号のファイルは除く。code-design-check が確かめる。
+- 1 つのフォルダで頭が同じファイルが `code-design.md` の上限を超えたら、役割の子フォルダに分ける。役割は下の表のとおりである。
 - 同じ型の拡張だけを置く `Methods` では、`<型>+` の後ろを頭として数える。
 - 拡張と、それが返す型のファイルが混ざるフォルダは、`Methods` と `Types` に分ける。どちらも 10 本を超えた時に当てる。兄弟のフォルダが分けていれば、10 本に届かなくても同じ形にそろえる。
 - 通し番号のファイルと型は、桁をそろえる。例は `MigrationV001` である。
@@ -179,10 +181,9 @@ xcodebuild build -workspace <workspace> -scheme <scheme> 2>&1 | grep 'warning:' 
 - `+` の無いファイルは、同じ名前の型を持つ。`View` の拡張だけを置く、画面ごとのモディファイアのファイルは除く。
 - 拡張のファイルの頭は、拡張する型か、その親の型の名前にする。
 - 入れ子の型は `.` を抜いてつなぎ、途中の親を省かない。`Wallet.Kind` の拡張は `WalletKind+Title.swift` になる。
-- private でない型の名前は、ファイルの名前で始める。拡張のファイルでは、`+` の後ろの役割で始めてもよい。
+- 拡張のファイルの型の名前は、`+` の後ろの役割で始めてもよい。
 - 頭をそろえた名前を付けられない小さな型は、private か入れ子にして、使う型のファイルに置く。使う型が 1 つに決まらない時は、別のファイルにする。
-- 1 つのファイルが 400 行を超えたら、役割ごとに `<型>+<役割>.swift` へ分ける。
-- ファイルの名前と型の名前・ファイルの大きさは、code-design-check が確かめる。
+- `code-design.md` の上限を超える前に、役割ごとに `<型>+<役割>.swift` へ分ける。
 - `project.pbxproj` を手で直す時は、各セクションの項目を ID の順に並べる。
 - `UITraitBridgedEnvironmentKey` に適合するキーは、別のファイルに置く。分けないと、SwiftFormat の `environmentEntry` が `@Entry` に書き換えてしまう。
 
@@ -203,7 +204,7 @@ xcodebuild build -workspace <workspace> -scheme <scheme> 2>&1 | grep 'warning:' 
 | 設定 | 値 | 合わせる決まり |
 | --- | --- | --- |
 | `--max-width` | `100` | 1 行は 100 字まで |
-| `--organize-types` | `extension` を含める | 本体と extension の中の並び |
+| `--organize-types` | `extension` を含める | `swift-layout.md` の、本体と extension の中の並び |
 | `--wrap-conditions` | `preserve` | `if` と `guard` の条件の形 |
 | `--line-between-guards` | `true` | `swift-layout.md` の、複数行の文の前後の空行 |
 | `wrapMultilineFunctionChains` | 外す | 末尾のクロージャにつなぐ呼び出し |

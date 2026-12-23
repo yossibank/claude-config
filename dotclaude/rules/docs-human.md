@@ -16,7 +16,7 @@ README と `docs/`・`spec/` を読み書きする時に読み込まれる決ま
 | 文書 | 冒頭 |
 | --- | --- |
 | README | 何のリポジトリかの 1 文。続きは下の「README の形」に従う |
-| `docs/`・`spec/` | `[!NOTE]` に分かることを書く。3 行までと関連文書のリンクにする |
+| `docs/`・`spec/` | `[!NOTE]` に分かることを書き、3 行まで。関連文書のリンクも入れる |
 
 ## 見出しの絵文字
 
@@ -111,7 +111,7 @@ $$\text{純資産} = \text{手元のお金} + \text{投資} - \text{借入}$$
 
 | 決まり | 中身 |
 | --- | --- |
-| 作り方 | `bin/docs-tech-icons.py` で `docs/images/tech.svg` を作る。ロゴは Simple Icons から取る |
+| 作り方 | claude-config の `bin/docs-tech-icons.py` で作る。出力は `docs/images/tech.svg`、ロゴは Simple Icons のもの |
 | 並び | 対応 OS → 言語 → 主な技術。版は対応 OS と言語だけに書く |
 | ロゴの無い技術 | 近いロゴを、その技術の色で使う |
 | ストア | 公開したアプリは、App Store の公式のバッジの画像をストアのページにリンクする |
@@ -136,7 +136,7 @@ python3 -I ~/Applications/AI/claude-config/bin/docs-color-swatches.py docs/image
 
 ## README の形
 
-リポジトリの直下とひな形の README は、表・図・画像で見せる。文は冒頭の 1 文だけにし、アラートは使わない。
+リポジトリの直下とひな形の README は、表・図・画像で見せる。
 
 | 順 | 節 | 中身 |
 | --- | --- | --- |
