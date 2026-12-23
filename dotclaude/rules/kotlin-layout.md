@@ -73,8 +73,6 @@ private const val header = "日付,金額"
 | K4 | 深さ | 入れ子の型は 2 段までにする。`A.B.C` までは書け、その中に型を宣言しない |
 | K4 | 数えない物 | `companion object` と `enum` の値は、段に数えない |
 
-`!!` と `require`・`check` を使わず、正しい値だけを作れる型やファクトリで表す。テストとパースの失敗は `error(...)` でよい。
-
 ```kotlin
 class BackupModel(
     clock: Clock,
@@ -108,7 +106,7 @@ class BackupModel(
     }
 
     companion object {
-        const val LIMIT = 10
+        const val limit = 10
     }
 }
 ```
@@ -178,7 +176,7 @@ class Cursor {
 | K7 | 結果 | 2 文以上の値を返すブロックは、最後の式の前に必ず空行を入れる。短いブロックの決まりより優先する |
 | K8 | 長さ | 1 つの関数・init・getter は、60 行までにする。Composable も同じにする |
 
-全部の分岐が 1 行の `when` だけでできた関数と getter は、長さを見ない。init の代入の間の空行は、検査で見ない。
+画面を組み立てるラムダの中の空行は、この決まりでなく `kotlin-compose.md` に従う。全部の分岐が 1 行の `when` だけでできた関数と getter は、長さを見ない。init の代入の間の空行は、検査で見ない。
 
 ```kotlin
 fun start(model: EntryModel) {
@@ -240,37 +238,15 @@ fun MainView(link: Link?) {
 
 検査は `hooks/kotlin-layout-check.py` が行う。`.kt` を Edit・Write した後に走る。アプリの `make verify` は、追跡している全部の `.kt` に同じ検査をかける。
 
-検査の範囲は、次のとおりである。
+範囲と `--fix` の中身は、claude-config の文書にある。場所は `docs/config/enforcement-layout.md` である。K3 の画面のモデルと K4・K8・K9 は `--fix` で直らないので、手で直す。
 
-- 検査は、ktlint の jar に入っている Kotlin の構文木を、Java の小さなコマンドから読む。中身は `lib/hooks/kotlin_layout_check/` にある。
-- 組むには `ktlint` と JDK が要る。`--release 17` で組み、Java 17 以上で動く。
-- テストのファイルと、リポジトリの `.claude/` の下は見ない。
-- 文の空行は、画面を組み立てるラムダの中と `@Preview` を見ない。大文字で始まる呼び出しに渡すラムダである。
-- 組み立てのラムダの中でも、効果と `on` で始まる引数のラムダは、文の空行を見る。
-- 組み立てのラムダの空行は、kotlin-style-check が `kotlin-compose.md` の決まりで見る。
-- 値を返すラムダは、呼び出しの名前で見分ける。見分けられないラムダは、最後の式の前の空行を見ない。
-- 1 行に収まるラムダは、文の空行を見ない。
-- 持つ val と派生の val の見分けがつかない値は、Composable の本体の順で見ない。モデルの中身を読む値と、`animate...AsState` の値である。
+今ある外れは、アプリの `.claude/kotlin-layout-baseline.txt` に書いて見送れる。基準線に無い外れと、増えた数は NG になる。直った外れの行は消す。
 
-今ある外れは、基準線に書いて見送れる。基準線は、アプリの `.claude/kotlin-layout-baseline.txt` である。
-
-| 場面 | 検査がすること |
+| 場面 | すること |
 | --- | --- |
-| 外れが基準線にある | 通す |
-| 外れが基準線に無い、または数が増えた | NG にする |
-| 基準線の外れが直った | `make verify` で NG にする。その行を消す |
+| 外れをまとめて直す | `kotlin-layout-check.py --fix` にファイルを渡す。直した後に `ktlint --format` を通す |
 | 基準線を作り直す | `kotlin-layout-check.py --write-baseline` に直したファイルを渡す |
 | 検査のコマンドを組んでいない | `make verify` は組んでから見る。フックは、知らせて飛ばす |
-| 外れをまとめて直す | `kotlin-layout-check.py --fix` にファイルを渡す。直した後に `ktlint --format` を通す |
-
-`--fix` は、動きを変えない並べ替えだけを行う。直す物と直さない物は、次のとおりである。
-
-| 決まり | `--fix` がすること |
-| --- | --- |
-| K1・K2・K3 | 宣言を、付いたコメントと注釈ごと区画の順に並べ替える。値を作る順が変わる時と、間にコメントがある時は動かさない |
-| K6・K7 | 空行を足し、消す。1 行の宣言を前に動かすことはしない |
-| K3 の画面のモデル | 値を作る順が変わるので、直さない |
-| K4・K8・K9 | 直さない。手で直す |
 
 次のことは、検査で見ない。レビューで見る。
 

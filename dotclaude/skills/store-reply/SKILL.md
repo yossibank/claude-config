@@ -6,7 +6,7 @@ allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/fetch-unreplied-revie
 
 # レビューに返信する
 
-App Store の低い評価のレビューに、返信案を書いて送る手順。送るのは、人が承認した案だけである。
+App Store の低い評価のレビューに、返信案を書き、人が承認した案だけを送る手順。
 
 ## 起動条件
 

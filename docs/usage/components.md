@@ -53,6 +53,25 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 | [bin/docs-tech-icons.py](../../bin/docs-tech-icons.py) | README の技術のアイコンを作る時 | Simple Icons のロゴを取り、アイコンを並べた SVG を書く |
 | [bin/pr-merge.sh](../../bin/pr-merge.sh) | launchd が 30 分ごとに。入れる時は `install <リポジトリ>...` | PR を番号の順に squash でマージし、競合は `claude -p` に解かせて確認を通してからマージする。止めた時は、PR にコメントとラベル `auto-merge-stopped` を付け、通知を出す |
 
+### disk-sweep が消すもの
+
+消すものは、次のとおりである。右の列は、`--repo` の時に空きが `CC_DISK_MIN_FREE_GB` を切ったら足す。
+
+| 対象 | 全体の掃除で消すもの | 空きが少ない時に足すもの |
+| --- | --- | --- |
+| DerivedData | ワークスペースがもう無いもの | 本体のリポジトリの分 |
+| ui-snapshot の写し | 元のフォルダがもう無いもの。`.origin` の無い古い形のもの | 本体のリポジトリの分 |
+| シミュレーターのシンボルのキャッシュ | 起動していない機体の `com.apple.coresymbolicationd` | |
+| DeviceSupport | 機種ごとに、最新の版より古いもの | |
+| `.build` | `--repo` のリポジトリの下のもの。`.claude` の下のワークツリーの分は残す | |
+| シミュレーター | 使えないもの（`simctl delete unavailable`） | |
+
+次のものは、空きによらず消さない。
+
+- 外付けのボリュームが外れている間の、そのボリュームの上のもの
+- 描いている途中（`.lock` がある）の写し
+- 元のフォルダが残っているもの
+
 ## 🔧 環境変数
 
 フックとスクリプトの動きは、次の環境変数で変えられる。claude-config だけの変数は、`CC_` と分類で始める。表に無い `CC_` の変数と、どこも読まない行は、config-audit が `NG` にする。

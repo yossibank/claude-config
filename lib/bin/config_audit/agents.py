@@ -3,6 +3,7 @@ import re
 
 from bin.config_audit.files import fields_of, headings, read, tracked
 from hook_io import EDIT_TOOLS
+from loader import load_hook
 from md_blocks import front_matter_end
 
 WRITE_TOOLS = re.compile(rf"\b(?:{'|'.join(EDIT_TOOLS)})\b")
@@ -33,3 +34,11 @@ def check_rules():
     for path in tracked("dotclaude/rules/*.md"):
         if "paths" not in fields_of(path):
             yield path, 1, "frontmatter に paths が無い"
+
+
+def check_rules_size():
+    limit = load_hook("ctx-limit-read").LIMIT
+    for path in tracked("dotclaude/rules/*.md"):
+        size = os.path.getsize(path)
+        if size > limit:
+            yield path, 1, f"rules が {limit} バイトを超えていて丸ごと読めない（{size} バイト）。説明を docs/config/ に移すか、ファイルを分ける"

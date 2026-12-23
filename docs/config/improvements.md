@@ -34,12 +34,6 @@
 | --- | --- | --- |
 | 🟡 低 | `tests/hooks/docs-check.sh` | case ごとにフックを起動するので遅い。pr-gate も同じ |
 
-### 文書の読みやすさ
-
-| 重さ | 場所 | 中身 |
-| --- | --- | --- |
-| 🟡 低 | `dotclaude/rules/swift-core.md` | blankLineAfterSwitchCase と 1 行の case の決まりが合うか未検証 |
-
 ## ⚠️ 直さないと決めたこと
 
 調べ直しで出ても、次のものは指摘にしない。

@@ -22,6 +22,7 @@ Kotlin を読み書きする時に読み込まれる決まり。宣言のまと�
 - プロパティは、アクセスの範囲と `val`・`var` が同じものでまとめる。`private set` を付けたものは、付けないものと分ける。
 - 委譲（`by mutableStateOf` など）のプロパティも、委譲の種類が同じものでまとめる。まとまりの間には空行を入れる。
 - 拡張関数と拡張プロパティは、型の外のトップレベルに置く。
+- 定数（`const val`）も、小文字で始める。
 
 型は、種類で次の形に書く。
 
@@ -31,6 +32,10 @@ Kotlin を読み書きする時に読み込まれる決まり。宣言のまと�
 | 決まった値の並び | `enum class`。値は小文字で始める（`budget`） |
 | 中身の違う場合の並び | `sealed interface`。中身の無い場合は `data object` |
 | 名前空間 | `object` |
+
+## 不正な値
+
+`!!` と `require`・`check` を使わず、正しい値だけを作れる型やファクトリで表す。テストとパースの失敗は `error(...)` でよい。
 
 ## 改行
 
@@ -113,10 +118,6 @@ EntrySheet(
 - 1 回しか使わず引数にも渡さない値には、`val` を作らない。
 - 関数をつなぐ起点と `if` の条件は、`val` にせずその場に書く。
 
-## 空行
-
-宣言と文の空行は、`kotlin-layout.md` にある。段落の分け方・短いブロック・`super` の呼び出し・値を返すブロックの決まりである。
-
 ## 警告
 
 コンパイラの警告を出さない実装にする。次の決まりで書いて確かめる。
@@ -143,9 +144,8 @@ EntrySheet(
 | 1 つの型 | 1 つのファイルには、1 つの型と、ファイルの名前の語で始まる型だけを置く。ほかの型は `private` にする |
 | 並び | 関係するファイルは、頭に元の型の名前を付けて隣に並べる |
 | 同じ名前 | 同じファイル名を、別のフォルダやモジュールで使わない |
-| 分ける大きさ | 1 つのファイルが 400 行を超えたら、役割ごとに `<型><役割>.kt` へ分ける |
+| 分ける大きさ | `code-design.md` の上限を超える前に、役割ごとに `<型><役割>.kt` へ分ける |
 | iOS との対応 | iOS と同じものを書く時は、iOS の型とファイルの名前にそろえる |
-| 確かめる仕組み | 型の名前とファイルの大きさは、code-design-check が確かめる |
 
 ## ktlint の設定
 
@@ -163,6 +163,6 @@ EntrySheet(
 | `ktlint_function_signature_rule_force_multiline_when_parameter_count_greater_or_equal_than` | `2` | 引数が 2 つ以上の宣言の折り返し |
 | `ktlint_function_signature_body_expression_wrapping` | `default` | 式で書く関数の本文は、収まれば `=` と同じ行に置く |
 | `ktlint_standard_multiline-expression-wrapping` | `disabled` | `=` と同じ行に `when` や呼び出しを書く |
-| `ktlint_standard_string-template-indent` | `disabled` | 上の決まりを外すと、一緒に外す |
+| `ktlint_standard_string-template-indent` | `disabled` | multiline-expression-wrapping を外す時に一緒に外す |
 | `ktlint_standard_chain-method-continuation` | `disabled` | つないだ関数を 1 行に 1 つずつ並べる |
 | `ktlint_standard_property-naming` | `disabled` | 定数も小文字で始める |

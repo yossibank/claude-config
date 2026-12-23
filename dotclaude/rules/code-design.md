@@ -72,7 +72,6 @@ Swift と Kotlin のコードを読み書きする時に読み込まれる決ま
 | --- | --- |
 | 枠と部品の型 | 枠と、`ObservationRound` などの部品の型。枠に置く部品の型は、下の「画面の部品」の表のとおり枠の中だけに置く |
 | 振る舞いを持つ値の型 | 1 つの概念を 1 つのプロパティで持つ。書く範囲は、Swift は `private(set)` か `internal(set)` にする |
-| Kotlin の書く範囲 | 振る舞いを持つ値の型も、`private set` にする |
 | 裸の値 | 置かない。`Bool`・数・文字列・日付・ID の型と、その Optional・配列・Set は、上の行き先に送る |
 | ID の型 | `…ID`・`Identifier<…>` も裸の値と見る。画面で選ぶ物は `fields` に置き、モデルだけが決める物は値の型に包む |
 
@@ -223,118 +222,24 @@ Kotlin は、同じまとまりを次の形で書く。
 
 検査は `hooks/code-design-check.py` が行う。`.swift` と `.kt` を Edit・Write した後に走る。アプリの `make verify` は、追跡している全部のファイルに同じ検査をかける。
 
-| 決まり | 見ること | 上限 |
-| --- | --- | --- |
-| ファイルの大きさ | 1 つのファイルの行の数。テストも見る | 400 行 |
-| ファイルと型 | Swift のファイルの名前と、中の型・拡張する型の名前 | |
-| ファイルと型 | private でない型の名前が、ファイルの名前で始まるか。Kotlin はファイルの名前の語で見る | |
-| ファイルと型 | Swift の拡張のファイルの `+` の後ろの語が、足す物の名前に入っているか。名前の文書の表の語は通す | |
-| ファイルと型 | Swift の画面のモジュールで、語尾の `Model` と画面の部品の語尾が、役割に合う型に付いているか | |
-| フォルダ | Swift の 1 つのフォルダで、頭が同じファイルの数。通し番号のファイルは除く | 20 本 |
-| 一緒に動く値 | Swift の `@Observable` のクラスの、保存プロパティの `var` の数 | 12 個 |
-| 一緒に動く値 | Kotlin の 1 つのファイルの、`mutableStateOf` の `var` の数 | 12 個 |
-| 両立しない状態 | Swift の `@Observable` のクラスの、Bool の保存プロパティの数 | 3 個 |
-| 派生する値 | Swift の `@Observable` のクラスの、`didSet` と `willSet` の数 | 2 個 |
-| モデルの形 | `state`・`input`・`output` の `let` を持つクラスの、直下の保存プロパティの `var` の数 | 0 個 |
-| モデルの形 | まとまりを `var` で持っていないか。Swift は、まとまりの型の `var` が 2 つ以上あるクラスを見る | |
-| モデルの形 | `@Observable` のクラスが、DB か時計の型の値を直接持っていないか。Kotlin は、状態を持つクラスのファイルを見る | |
-| モデルの形 | まとまりのモデルと、入れ子の `State`・`Input` の、`didSet` と `willSet` の数 | 0 個 |
-| モデルの形 | 入れ子の `State` の `var` と Bool の数。`Input` は数えない | 12 個・3 個 |
-| モデルの形 | `Output` のクラスと拡張の中に、`await`・`async`・`AppDatabase`・`dependencies` が無いか | |
-| モデルの形 | `Output` のクラスと拡張の中に、`Date()`・`Date.now` が無いか。Kotlin は `Instant.now()` などを見る | |
-| モデルの形 | `dependencies.` を使うファイルに、`Date()`・`Date.now` が無いか | |
-| モデルの形 | `self` 以外から `.input.` に書いていないか。代入・添字・`append`・`insert`・`remove`・`toggle` と、`input` を包む `Bindable` を見る | |
-| モデルの形 | Swift の `Input` で終わる クラスの `public var` に、`(set)` があるか | |
-| モデルの形 | Swift の `Dependencies` で終わる構造体に、`public` の値が無いか | |
-| モデルの形 | Kotlin のまとまりの `val` を持つクラスの、直下の `mutableStateOf` の数 | 0 個 |
-| モデルの形 | Kotlin の入れ子の `State` の、`mutableStateOf` の `var` と Boolean の数 | 12 個・3 個 |
-| モデルの形 | Kotlin の `Output` とその拡張に、`suspend`・DB・`dependencies` が無いか | |
-| モデルの形 | Kotlin の `dependencies.` を使うファイルに、`Instant.now()` などが無いか | |
-| モデルの形 | Kotlin の `this` 以外から `.input.` に書いていないか。代入と、`add`・`remove`・`put`・`clear` の呼び出しを見る | |
-| モデルの形 | Kotlin の `Input` の `var` が、`internal set` か `private set` か。引数の `var` は `internal var` か | |
-| モデルの形 | Kotlin の `Input` に、書き換えられる集まりが無いか | |
-| モデルの形 | Kotlin のモデルのクラスの `dependencies` が `private` か。まとまりか状態を持つクラスだけを見る | |
-| モデルの形 | Swift の `self` 以外の `.dependencies` の読み出しが無いか | |
-| モデルの形 | `.output.state`・`.output.input` の読み出しが無いか | |
-| 画面の形 | Swift の `@State` の型が、`Model`・`Flow`・`Drag` で終わる型か `Layout` か。Optional と配列は中の型で見て、`@Previewable` の行は除く | |
-| 画面の形 | Swift の `struct Layout` の保存プロパティが、寸法の型か動きの段階の型か。段階の型は、同じファイルの `Phase` で終わる `enum` である | |
-| 画面の形 | Kotlin の `@Composable` のあるファイルの関数が、`mutableStateOf` の仲間を作っていないか。`@Preview` の関数は除く | |
-| 画面の形 | Kotlin の `class Layout` の本体のプロパティが、寸法の型か。型を読み取れない値も止め、コンストラクターの引数は見ない | |
-| 画面の形 | Swift の画面のファイルに、`Task {`・`Task(`・`Task.detached` が無いか | |
-| 画面の形 | Swift の画面のモジュールの、View でない型と型の外の関数に、`Task` の始まりが無いか | |
-| 画面の形 | Kotlin の画面のファイルで、スコープを作っていないか。`rememberCoroutineScope` などを見る | |
-| 画面の形 | Kotlin の画面の関数が、スコープから `.launch {`・`.async {` で始めていないか | |
-| 今の時刻と今日 | `Date()`・`Instant.now()` などを、引数やプロパティの既定値に書いていないか | |
-| 今の時刻と今日 | 時刻を返す関数の既定値に、`Date.init`・`{ .now }`・`Instant::now` などを書いていないか | |
-| 画面の部品 | 入れ子の `State` の Bool に、`isShowing〜`・`isConfirming〜` などが無いか | |
-| 画面の部品 | 入れ子の `Input` の Bool に、`isLoaded`・`is〜ListFailed` などが無いか | |
-| 画面の部品 | 入れ子の `State` の Bool に、`isSaving`・`isWorking`・`working` などが無いか | |
-| 画面の部品 | Swift の入れ子の `State` の `public var` が、`fields` と `presented` だけか。`(set)` を閉じた物は除く | |
-| 画面の部品 | Kotlin の入れ子の `State` の `var` が、`private` か `private set` か。引数の `var` も見る | |
-| 画面の部品 | 入れ子の `State` で、枠の名前を持つ値が枠の型か。`fields` は `Fields` のように見る | |
-| 画面の部品 | `ScreenEditable` の `Fields` の値を、同じモジュールの画面でないファイルが `fields.<名前>` で読むか | |
-| 画面の部品 | 入れ子の `State` の直下に、`Bool`・数・文字列・日付・ID の型が無いか。その Optional・配列・Set も見る | |
-| 画面の部品 | 入れ子の `State` の直下に、部品の型が無いか。`ErrorNotice`・`UndoNotice`・`Shown`・中に持つモデルを見る | |
-| 2 つ目を書く | 名前だけが違う同じ形の行が、別のファイルと続けて重なる数。テストと通し番号のファイルは除く | 19 行 |
-| 括った後 | Swift の `Shared` のプロトコルが、共通の部品の一覧にあるか。一覧がある時だけ見る | |
+検査で止める数は次のとおりである。中身は claude-config の `docs/config/enforcement-design.md` にある。
 
-検査の範囲は、次のとおりである。ここに無い決まりは、仕組みでは見ていない。
-
-- テストのファイルは、大きさだけを見る。
-- リポジトリの `.claude/` の下は、道具のためのコードなので見ない。
-- `input` への書き込みと `dependencies` の読み出しは、それを持つモデルと同じモジュールだけを見る。
-- 別のモジュールの画面からは、コンパイルが止める。モジュールを見分けられないファイルは見る。
-- 時刻を返す関数は、戻り値が `Date`・`Instant`・`LocalDate` などの型の関数である。
-- その既定値は、今の時刻を作る閉じ込めと関数の参照を見る。名前を付けた関数と時計の既定値は見ない。
-- Swift のモジュールは、`Sources/<ターゲット>` のフォルダで見分ける。
-- Kotlin のモジュールは、`build.gradle.kts` か `build.gradle` のあるフォルダで見分ける。
-- 画面の形は、`DesignSystem`（Kotlin は `designsystem`）のフォルダの下を見ない。
-- 画面の形は、`@State` の行と関数の中の行を 1 行ずつ見る。型は、書かれた型か初めの値の頭で読む。
-- `@State` の型が同じファイルにあり、寸法の型の値だけを持つ時は、`Layout` にまとめるよう知らせる。
-- 画面のファイルは、View か ViewModifier を宣言するファイルである。
-- 同じモジュールの View を拡張するファイルと、`extension View` のファイルも画面と見る。
-- モデルを持たずに View を宣言するモジュールでは、`@Observable` のクラスとその拡張のファイルも画面と見る。
-- そのモジュールの View がモデルを持つ時は、画面のモジュールと見て、残りのファイルも画面と見る。
-- View がモデルを持つとは、View のファイルに、型の名前が `Model` で終わる値があることである。
-- 画面のモジュールでも、OS が呼ぶ型を宣言するか拡張するファイルは、画面と見ない。
-- OS が呼ぶ型は、`NSObject`・`TimelineProvider`・`AppIntent` などを継ぐ型である。
-- 名前が `Delegate` で終わる型を継ぐ型と、それらをプロトコル越しに継ぐ型も、同じに見る。
-- モデルと View が同じモジュールにある時は、View でない型の `Task` を見ない。
-- モジュールを見分けられない時は、同じフォルダの下の View を拡張するファイルまでを画面と見る。
-- 画面のファイルでも、`Task<…>?` の保存プロパティに入れて `cancel()` で取り消す `Task` は通す。
-- その保存プロパティは、同じファイルの View の外で宣言した物だけを見る。`@State` は当たらない。
-- Kotlin の画面のファイルは、`@Composable` のあるファイルである。
-- スコープを作る物は、`rememberCoroutineScope`・`CoroutineScope(` を見る。`MainScope(` と `GlobalScope` も見る。
-- Kotlin のコルーチンは、`@Preview` の関数を除く。`.launch {` と `.async {` は、クラスの中を見ない。
-- `LaunchedEffect` と、その中の受け手の無い `launch {`、波かっこの続かない `launch(` は通す。
-- 画面の部品は、入れ子の `State` と `Input` の、保存プロパティだけを見る。
-- 表示の名前は、`show〜Sheet` のような、シートなどの語で終わる物も見る。`isScheduleOpen` は通す。
-- `State` の読んだ印は、`isLoaded`・`isLoadFailed`・`is〜ListFailed` だけを見る。`isHomeLoaded` のような合図は通す。
-- 実行中の名前は、型が Bool の物だけを見る。どの処理かを持つ `working: Work?` は通す。
-- 枠の型は、書かれた型か、初めの値の呼び出しの名前で読む。ジェネリクスは頭の名前で見て、読めない値は見ない。
-- 枠の型が `Fields` などの名前かだけを見る。`Fields` と `Presented` が `ScreenEditable` に適合するかは見ない。
-- `Fields` の読み出しは、宣言の行に `ScreenEditable` を書いた `Fields` だけを見る。Kotlin は、閉じかっこの行で見る。
-- 同じモジュールの画面でないファイルの `fields.<名前>` を、読んだと見る。モジュールを見分けられない時は、同じフォルダを見る。
-- Swift は、`Fields` の拡張と計算プロパティで使う語も、読んだと見る。
-- Kotlin は、`Fields` の本体・拡張・`with(fields)` の中で使う語も、読んだと見る。
-- 裸の値は、書かれた型か、`0`・`false`・`""`・`[String]()` などの初めの値で読む。`let` と `(set)` の別は問わない。
-- `@ObservationIgnored` の `private` の値は、仕組みの内側なので見ない。Kotlin は、`mutableStateOf` の `var` だけを見る。
-- ID の型は、Optional・配列・Set を外した中の型の名前が `ID` で終わる型と、`Identifier<…>` である。`[Item.ID: Mark]` のような辞書と、ID を中に持つ値の型は見ない。
-- 部品の型は、書かれた型か、初めの値の呼び出しの名前で読む。Optional と配列は中の型で見る。
-- 部品の型は、`State` の直下の保存プロパティだけを見る。Kotlin は、本体と引数の `val` と `var` を見る。
-- `notices`・`presented`・`submodels` などの枠の型の中は見ない。計算プロパティと `get()` の読み口も見ない。
-- 枠の名前を持つ値は、枠の型の検査が見るので、部品の型としては数えない。
-- 画面から `state` への書き込みは見ない。`fields` と `presented` への書き込みは、画面に許されているためである。
-- 同じ形は名前を伏せて比べるので、名前を変えただけの写しも当たる。
-- 型の保存プロパティ・init の引数の並び・`self.x = x` だけの行は、データの宣言なので数えない。
-- 注釈の行は、複数行の引数も含め、データの宣言として数えない。
-- interface・protocol・abstract の本体の無い関数の宣言も、同じく数えない。
-
-今ある外れは、基準線に書いて見送れる。基準線は、アプリの `.claude/code-design-baseline.txt` である。
-
-| 場面 | 検査がすること |
+| 数えるもの | 上限 |
 | --- | --- |
-| 外れが基準線にある | 通す |
-| 外れが基準線に無い、または数が増えた | NG にする |
-| 基準線の外れが直った | `make verify` で NG にする。その行を消す |
+| 1 つのファイルの行。テストも見る | 400 行 |
+| Swift の 1 つのフォルダの、頭が同じファイル。通し番号のファイルは除く | 20 本 |
+| Swift の `@Observable` のクラスと入れ子の `State` の `var` | 12 個 |
+| Kotlin の 1 つのファイルと入れ子の `State` の、`mutableStateOf` の `var` | 12 個 |
+| Swift の `@Observable` のクラスと、入れ子の `State` の Bool | 3 個 |
+| Kotlin の入れ子の `State` の、`mutableStateOf` の Boolean | 3 個 |
+| Swift の `@Observable` のクラスの `didSet` と `willSet` | 2 個 |
+| モデルの直下の `var` と、Kotlin のモデルの直下の `mutableStateOf` | 0 個 |
+| まとまりのモデルと、入れ子の `State`・`Input` の `didSet` と `willSet` | 0 個 |
+| 別のファイルと続けて重なる、名前だけが違う同じ形の行。テストは除く | 19 行 |
+
+今ある外れは、アプリの `.claude/code-design-baseline.txt` に書いて見送れる。基準線に無い外れと、増えた数は NG になる。直った外れの行は消す。
+
+| 場面 | すること |
+| --- | --- |
 | 基準線を作り直す | `code-design-check.py --write-baseline` に直したファイルを渡す。渡したファイルの行だけを書き直し、無いファイルの行は消す |
+| 検査のコマンドを組んでいない | `make verify` は組んでから見る。フックは、知らせて飛ばす |

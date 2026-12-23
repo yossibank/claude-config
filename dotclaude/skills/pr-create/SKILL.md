@@ -7,7 +7,7 @@ allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*), Bash(git push *), Bash(gh pr
 
 # PR を作る
 
-変更をブランチに切り出し、確認とレビューを通して PR を作る手順。ブランチ名と commit の形は、共通の CLAUDE.md に従う。本文の形は「write-body.sh の出力」にある。
+変更をブランチに切り出し、確認とレビューを通して PR を作る手順。
 
 ## 起動条件
 
@@ -31,7 +31,7 @@ allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*), Bash(git push *), Bash(gh pr
    | 今のセッションのリポジトリ | `EnterWorktree` の後に、`git branch -m <type>/<summary>` で名前を変える |
    | ほかのリポジトリ | `create-worktree.sh` を使い、出たパスで作業する |
 
-2. 変更を commit する。
+2. 変更を commit する。ブランチ名と commit の形は、共通の CLAUDE.md に従う。
 3. `classify-diff.sh` で、差分の重さと、通す確認とレビューを決める。
 4. 確認を `run-check.sh` で通す。ワークツリーに cd し、コマンドは `pr-required` と同じ文字列で渡す。NG なら直して通し直す。
 5. レビューを、3 の結果に合わせて行う。指摘は直すか、直さない理由を本文に書く。直したら 4 を通し直す。
@@ -61,12 +61,10 @@ allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*), Bash(git push *), Bash(gh pr
 | 重さ | 条件 | 確認 | レビュー |
 | --- | --- | --- | --- |
 | `docs` | `.md` と `docs/` の下だけ | Makefile に `verify-docs` があれば `make verify-docs`。無ければ、変えた `.md` への `docs-check.py` | 自分で差分を読む |
-| `small` | 200 行まで | Makefile に `verify` があれば `make verify`。無ければ CLAUDE.md の確認のコマンド | `reviewer` を呼ぶ時に、Agent の `model` に `sonnet` を指定する |
-| `large` | 200 行を超える。または移行・スキーマ・fixtures・プロジェクトの設定・フック・settings に触れる | `small` と同じ | `reviewer`（opus）に頼む |
+| `small` | 200 行まで | Makefile に `verify` があれば `make verify`。無ければ CLAUDE.md の確認のコマンド | `reviewer`（sonnet）。Agent の `model` に `sonnet` を渡す |
+| `large` | 200 行を超える。または移行・スキーマ・fixtures・プロジェクトの設定・フック・settings に触れる | `small` と同じ | `reviewer`（opus） |
 
-`pr-required` は、`classify-diff.sh` が書く。確認が `make verify` か `make verify-docs` の時だけ、そのコマンドを書く。
-それ以外の時は、`pr-required` を消す。
-`pr-required` は、git のフォルダの中に置く。
+`classify-diff.sh` は、git のフォルダの `pr-required` を書く。確認が `make verify` か `make verify-docs` の時だけ、そのコマンドを書く。ほかの時は消す。
 
 変えた `.md` への `docs-check.py` は、次の形で呼ぶ。
 
@@ -122,8 +120,6 @@ reviewer には、ワークツリーのパスと base のブランチ名だけ�
 gh pr create --base <base> --title <タイトル> --body-file <本文のファイル>
 ```
 
-人が「下書きで」と言った時だけ、`--draft` を足す。
-
 ## 報告
 
 PR の URL か、`compare` の URL を返す。あわせて、通した確認と、未検証の項目を書く。
@@ -131,6 +127,6 @@ PR の URL か、`compare` の URL を返す。あわせて、通した確認と
 ## 制約
 
 - マージはしない。
-- 何本も頼まれた時も、1 本ずつ手順を終えてから次に進む。テストは並べて走らせない。
+- 下書きと、何本も頼まれた時の順は、共通の CLAUDE.md の「ブランチ・commit・PR」に従う。テストの走らせ方は、同じ文書の「決める・確かめる・直す」に従う。
 - pre-commit で commit が止まったら、差分を確かめてステージし直す。`--no-verify` は使わない。
 - クラウドのセッションでは `gh pr` が使えないので、組み込みの GitHub の道具を使う。

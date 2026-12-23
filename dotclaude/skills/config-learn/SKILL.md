@@ -7,7 +7,7 @@ allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/*)
 
 # 手直しから決まりを直す
 
-人の手直しを材料に、決まりの改定案を出す手順。同じ指摘を 2 回受けないように、指摘を決まりか仕組みに移す。
+人の手直しを材料に、同じ指摘を 2 回受けないための決まりの改定案を出す手順。
 
 ## 入力
 
@@ -23,7 +23,7 @@ allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/*)
 2. 決まりの効き目を、「collect-corrections.py の出力」の表で見る。案の列がある行に当たるものは、手直しより先に案にする。
 3. 手直しの材料を仕分け、Claude の作り方・書き方・進め方への手直しだけを残す。
 4. 残ったものを、同じ指摘ごとにまとめる。
-5. まとまりごとに、今の決まりを探す。claude-config では CLAUDE.md・`rules/`・`skills/`・`agents/` を見る。アプリでは CLAUDE.md・`.claude/rules/` を見る。
+5. まとまりごとに、今の決まりを探す。claude-config では、`dotclaude/` の中の `.md` を見る。アプリでは CLAUDE.md・`.claude/rules/` を見る。
 6. 下の表で、案の種類を決める。
 7. 案を人に見せ、選んでもらう。
 8. 選ばれた案だけを、作業の区切りで直す。決まりに移したメモリは消す。
