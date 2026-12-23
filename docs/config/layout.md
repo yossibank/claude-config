@@ -33,7 +33,7 @@ flowchart TD
 | 持ち主が 1 つのものは持ち主の下に置く | そのスキルだけが呼ぶスクリプトは `dotclaude/skills/<名前>/scripts/` に置く |
 | ひな形は単位で分ける | `dotclaude/skills/<名前>/templates/<単位>/` に置く。単位は、アプリ 1 本・言語・中身の名詞のどれか |
 | `bin/` には入口だけを置く | 人・フック・複数のスキルが呼ぶ共通の道具の入口を置く。入口が読む `.py`・`.jq` は、`lib/` に置く |
-| `dotclaude/hooks/` は `.py` と `run.sh` だけにする | `.py` 以外は `run.sh` だけを置く。イベントは `dotclaude/settings.json` に書く |
+| `dotclaude/hooks/` は `.py` と `run.sh` だけにする | `.py` 以外は `run.sh` だけを置く。イベントは settings.json に書く |
 | 最上位のフォルダには `README.md` を置く | GitHub でフォルダを開いた時に、役割と、一覧のある文書が出る。一覧は 1 か所に置き、ほかの README からはリンクで指す |
 | 機体の違いは名前に出さない | スキルの名前は機体を問わない形にし、機体ごとの中身は `templates/<単位>/` と `scripts/` の中で分ける。言語が増えたら、[接頭語の表](development.md#接頭語の表) に言語の行を足す |
 | 文書は読む時で分ける | アプリの文書は `docs/app/` に置く。claude-config の文書は、直す時と使う時で `docs/config/` と `docs/usage/` に分ける |
@@ -48,7 +48,7 @@ flowchart TD
 | `bin/README.md` | 入口のスクリプトの案内 |
 | `bin/*.py`・`bin/*.sh` | スクリプトの入口 |
 | `docs/README.md` | 文書のフォルダの案内と、読む順 |
-| `docs/app/*.md` | アプリの共通の文書 |
+| `docs/app/*.md` | アプリの共通の文書。別の機体の文書の名前は、[development.md](development.md) の表に従う |
 | `docs/config/*.md` | claude-config を直す時の文書 |
 | `docs/images/*.svg` | 文書の画像 |
 | `docs/usage/*.md` | claude-config を使う時の文書 |
@@ -98,8 +98,4 @@ flowchart TD
 | `tests/skills/*.sh` | 全部 | 30 | 分け方を決め直し、置ける場所の表と Makefile を直す |
 | `tests/support/*.sh` | 全部 | 10 | 分け方を決め直し、置ける場所の表を直す |
 
-「同じ頭」は、名前の最初の `-`・`_`・`.` より前が同じものをまとめて数える。スキルは、フォルダの名前で数える。「子フォルダ」は、その場所の子フォルダの数を数える。
-
-スキルの中身を lib に初めて置く時は、分ける合図の表に種類が `skills` の行を足す。
-
-別の機体の文書の名前は、[development.md](development.md) の表に従う。
+「同じ頭」は、名前の最初の `-`・`_`・`.` より前が同じものをまとめて数え、スキルはフォルダの名前で数える。「子フォルダ」は、その場所の子フォルダの数を数える。スキルの中身を lib に初めて置く時は、種類が `skills` の行を足す。

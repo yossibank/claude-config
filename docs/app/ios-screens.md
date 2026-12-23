@@ -32,7 +32,8 @@ flowchart LR
 | 子の画面 | 開いている画面は、親のモデルの `state.presented` の 1 つの値で持つ。子のモデルは、親のモデルの関数が作る |
 | 設定の一覧 | 項目の enum を持つ。移る先は AppFeature が決める |
 | DB を見張る | `ValueObservation` で見張る。保存すると、見張っている画面が自動で変わる |
-| 見張りの書き方 | 画面のモデルが共通で持つ `observe(_:failure:receive:)` で書く。読めなかった時は、エラーのバナーに出す |
+| 見張りの書き方 | `observe(_:failure:receive:)` で書く。ひな形に無く、最初に見張る画面で `ScreenModel.swift` に足す |
+| 読めなかった時 | エラーのバナーに出す |
 | 最初の読み込み | 見張りと一緒に `run()` にまとめる。1 回だけ読む値を先に読み、見張りは並べて動かす |
 | 状態とモデルの形 | `dotclaude/rules/code-design.md` に従う。`state` は、「画面の部品」の枠で組む |
 | 同じ種類の画面 | 一覧や編集の画面が 2 つ目になる時に、共通のプロトコルと部品に括ってから足す |
@@ -41,26 +42,14 @@ flowchart LR
 
 DB を同期で呼ぶアプリは、ひな形の同期の版を使う。見張りを持たず、モデルの `refresh()` で読み直す。共通の形との違いは、アプリの `docs/architecture.md` に書く。
 
-> [!TIP]
-> `observe` はひな形に無い。最初に見張る画面を作る時に足す。置き場所は `FeatureModels/Shared/Model/ScreenModel.swift` である。
-
 ### 画面とモデルをつなぐ土台
 
-土台の型は、app-init が最初から置く。中身は、`code-screen` のスキルのひな形と同じである。使いどころと置き場所は、アプリの `docs/architecture-parts.md`（[ひな形](../../dotclaude/skills/app-init/templates/ios-app/docs/architecture-parts.md)）にある。
+土台の型は、app-init が最初から置く。中身は、`code-screen` のスキルのひな形と同じである。役割と置き場所は、アプリの `docs/architecture-parts.md`（[ひな形](../../dotclaude/skills/app-init/templates/ios-app/docs/architecture-parts.md)）にある。
 
-| 型・関数 | 役割 |
+| 区分 | 型・関数 |
 | --- | --- |
-| `ScreenParts` | DB・時計・待ちを包んで、画面からモデルへ渡す |
-| `ScreenClock` | モデルの時計 |
-| `ScreenPerforming` | 画面がモデルの async の関数を呼ぶ口 |
-| `ScreenOutcome` | 保存できた・消した、の結果 |
-| `onOutcome` | 画面が `ScreenOutcome` の変化を受ける modifier |
-| `ScreenEditable` | 画面が書いてよい値の型の印 |
-| `Shown` | 表示中のシート・確認・メニューを、1 つの値で持つ |
-| `ModelTask` | 保存などの実行中の印 |
-| `ScreenWait` | 知らせを消すまでの待ち |
-| `ErrorNotice` | 時間で消えるエラーの知らせ |
-| `Loadable` | 読み込み中・読めた・失敗を、1 つの値で持つ |
+| 画面とモデルの間 | `ScreenParts`・`ScreenClock`・`ScreenPerforming`・`ScreenOutcome`・`onOutcome`・`ScreenEditable` |
+| 状態の持ち方 | `Shown`・`ModelTask`・`ScreenWait`・`ErrorNotice`・`Loadable` |
 
 ほかの画面の部品と使い方は、`dotclaude/rules/code-design.md` の「画面の部品」にある。
 
@@ -101,7 +90,7 @@ AppModel は起動と行き先を、MainView はタブとシートを持つ。Ma
 | AppModel の DB | `ScreenParts` を返す関数を、init で受け取る。`RootView` は `ScreenParts.appGroup(clock:)` を渡す |
 | MainView | タブのモデル（アプリが動いている間ずっと持ち、今日が変わったら渡し直す）、開いているシート |
 
-### 起動と画面復帰
+### 起動と前面に戻る時
 
 起動・前面に戻る・日付が変わる時に行う処理を、上から順に並べる。
 
@@ -121,9 +110,13 @@ stateDiagram-v2
     state "止めている" as suspended
     running --> suspended: 裏に回る（AppDatabase.suspend）
     suspended --> running: 前面に戻る（AppDatabase.resume）
+    classDef active fill:#d5f5e3,stroke:#239b56,color:#000
+    classDef paused fill:#fcf3cf,stroke:#b7950b,color:#000
+    class running active
+    class suspended paused
 ```
 
-止める・再開するは、ひな形に無い。書き込みを持つ時に、`FeatureModels` の関数にして AppModel から呼ぶ。
+`AppDatabase.suspend()` と `resume()` は、ひな形の `Store` にある。無いのは、AppModel から呼ぶ所である。書き込みを持つ時に、`FeatureModels` の関数にして呼ぶ。
 
 ### 外からの入口
 

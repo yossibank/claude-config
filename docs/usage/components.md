@@ -10,7 +10,7 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 
 | ファイル | 読み込まれる時 | 足して読む元 | 決めること |
 | --- | --- | --- | --- |
-| [dotclaude/CLAUDE.md](../../dotclaude/CLAUDE.md) | いつも | | 言語・進め方・使う量・報告と、ブランチ・commit・PR |
+| [dotclaude/CLAUDE.md](../../dotclaude/CLAUDE.md) | いつも | | 言語・提案と追加・不具合を直す・使う量を抑える、アプリを作る時・報告・文書、ブランチ・commit・PR |
 | [dotclaude/output-styles/report.md](../../dotclaude/output-styles/report.md) | いつも。config-install.sh が `outputStyle` に入れる | | 結論を先に書き、表と状態の印で組む日本語の報告の形 |
 | [dotclaude/rules/code-comments.md](../../dotclaude/rules/code-comments.md) | Swift・Kotlin・設定・シェル | | コメントを書かない |
 | [dotclaude/rules/code-design.md](../../dotclaude/rules/code-design.md) | Swift・Kotlin | | 状態の持ち方、モデルと画面の形、重複と API の形、置き場所と検査で止める数 |
@@ -29,19 +29,19 @@ CLAUDE.md はいつも読み込まれる。rules は、当たるファイルを�
 
 ## 👷 エージェント
 
-エージェントは、仕事の重さに合わせてモデルを分ける。
+エージェントは、仕事の重さに合わせてモデルを分ける。どれも、CLAUDE.md の「任せる」から呼ばれる。
 
-| エージェント | モデル | 呼ぶ所 | 任せること |
+| エージェント | モデル | ほかに呼ぶスキル | 任せること |
 | --- | --- | --- | --- |
-| [debugger](../../dotclaude/agents/debugger.md) | Opus | code-debug、CLAUDE.md の「任せる」 | 仮説ごとに裏付けと反証を集めて返す。書き換えない |
-| [explorer](../../dotclaude/agents/explorer.md) | Haiku | CLAUDE.md の「任せる」 | 場所と事実を探して短く返す。書き換えない |
-| [implementer](../../dotclaude/agents/implementer.md) | Sonnet | CLAUDE.md の「任せる」 | 方針の決まった実装、削除、名前の変更、文書の書き換え |
-| [reviewer](../../dotclaude/agents/reviewer.md) | Opus | pr-create、CLAUDE.md の「任せる」 | 差分を読み、マージすると困る所を 5 件まで返す |
-| [tester](../../dotclaude/agents/tester.md) | Sonnet | code-debug、CLAUDE.md の「任せる」 | 正常・異常・境界のテストを書いて通す。本体は直さない |
+| [debugger](../../dotclaude/agents/debugger.md) | Opus | code-debug | 仮説ごとに裏付けと反証を集めて返す。書き換えない |
+| [explorer](../../dotclaude/agents/explorer.md) | Haiku | | 場所と事実を探して短く返す。書き換えない |
+| [implementer](../../dotclaude/agents/implementer.md) | Sonnet | | 方針の決まった実装、削除、名前の変更、文書の書き換え |
+| [reviewer](../../dotclaude/agents/reviewer.md) | Opus | pr-create | 差分を読み、マージすると困る所を 5 件まで返す |
+| [tester](../../dotclaude/agents/tester.md) | Sonnet | code-debug | 正常・異常・境界のテストを書いて通す。本体は直さない |
 
 ## 📜 スクリプト
 
-入れる時、確かめる時、文書を読む時に、次のスクリプトを使う。
+入れる時、確かめる時、文書を読む時に、次のスクリプトを使う。disk-sweep と pr-merge は、launchd が動かす定期の掃除とマージである。
 
 | スクリプト | 呼ぶ時 | すること |
 | --- | --- | --- |

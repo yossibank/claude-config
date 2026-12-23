@@ -72,7 +72,7 @@ flowchart TB
 
 ### リポジトリの直下
 
-`android/` は、要る時に足す。`spec/` は、両 OS で同じ結果が要る時に足す。
+`android/` は、要る時に足す。`spec/` は、両 OS で同じ結果が要る時に足す。`.claude/` は、このアプリだけの決まりや手順が要る時に足す。
 
 ```text
 <app>/
@@ -85,6 +85,7 @@ flowchart TB
 ├── .claude/
 │   ├── rules/
 │   └── skills/
+├── .gitignore
 ├── .pre-commit-config.yaml
 ├── .swiftformat
 ├── Brewfile
@@ -101,6 +102,7 @@ flowchart TB
 | `spec/` | 両 OS で同じ結果が要る計算の fixtures と、書き出しの形 |
 | `.claude/rules/` | このアプリだけの決まり |
 | `.claude/skills/` | このアプリだけの手順 |
+| `.gitignore` | ビルドの生成物、ワークツリー、引き継ぎメモを追跡から外す |
 | `.pre-commit-config.yaml` | commit の前の確認（SwiftFormat） |
 | `.swiftformat` | SwiftFormat の設定 |
 | `Brewfile` | jq、Mint、pre-commit、xcbeautify |
@@ -130,7 +132,7 @@ ios/
 | `<App>.xcodeproj` | アプリとウィジェットのターゲット |
 | `<App>.xctestplan` | テストターゲットをまとめたテストプラン |
 | `<App>.xcworkspace` | プロジェクトと 2 つのパッケージを並べる |
-| `<App>Widget/` | ウィジェット（`@main` で AppWidget を呼ぶだけ） |
+| `<App>Widget/` | ウィジェットを持つ時に足す。`@main` で AppWidget を呼ぶだけ |
 | `license_plist.yml` | LicensePlist に手で足すライセンス |
 | `Packages/<App>App/` | 画面と、OS の仕組みへの反映。Kit との違いは[パッケージ](#-パッケージ)にある |
 | `Packages/<App>Kit/` | 画面を持たない型と計算、保存 |
@@ -153,7 +155,7 @@ ios/
 | --- | --- |
 | `make setup` | Brewfile・Mintfile の道具を入れ、pre-commit のフックを置く |
 | `make open` | Xcode でワークスペースを開く。`BRANCH=<ブランチ>` で、そのワークツリーのものを開く |
-| `make format` | SwiftFormat で整える |
+| `make format` | swift-layout-check の `--fix` と SwiftFormat で整える |
 | `make licenses` | 設定アプリに出すライセンスの一覧を、LicensePlist で作り直す |
 | `make build` | iOS シミュレーター向けにビルドする |
 | `make verify` | 書き方と設計の検査、画面の `import Store` の検査を走らせる。続けて、Kit の `swift test` と iOS のビルドを通す |
@@ -236,8 +238,10 @@ ios/
 | `FeatureModels/Shared/` | 複数の画面で使うモデルと値の型。土台の型と、`state` の枠の部品は `Model/` に置く |
 | `Features/Screens/` | 画面ごとのフォルダ。タブの画面は `Tabs/` の下 |
 | `Features/Shared/` | 複数の画面で使う部品。役割ごとのフォルダ |
-| `FeatureModelsTests/` | 画面のモデルのテスト。`FeatureModels` と `Store` を読む |
 | `Notifications/` | あるべき通知の予約と、今の予約の差を OS に反映する。押された通知の行き先を受ける |
+| `AppFeatureTests/` | `AppModel` のテスト |
+| `DesignSystemTests/` | `Theme` の値のテスト |
+| `FeatureModelsTests/` | 画面のモデルのテスト。`FeatureModels` と `Store` を読む |
 
 ## 📱 Features と AppFeature
 
@@ -245,7 +249,7 @@ ios/
 
 | ターゲット | 受け持つこと | 知らないこと |
 | --- | --- | --- |
-| FeatureModels | 画面のモデル。DB の読み書き、画面に出す値の計算、知らせを消す時を数えること | 画面の見た目、タブ、通知、ウィジェット |
+| FeatureModels | 画面のモデル。DB の読み書き、画面に出す値の計算、知らせを消すまでの待ち（`ScreenWait`） | 画面の見た目、タブ、通知、ウィジェット |
 | Features | 1 つ 1 つの画面の表示と操作 | DB・ほかの画面・タブ・通知・ウィジェット |
 | AppFeature | タブ・シート・移動・起動時の処理と、通知とウィジェットへの反映 | DB、各画面の中身 |
 
