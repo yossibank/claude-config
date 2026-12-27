@@ -19,6 +19,7 @@ ACCESS = ["ONGOING", "ONE_TIME_SNAPSHOT"]
 ENGAGEMENT = "App Store Discovery and Engagement Standard"
 DOWNLOADS = "App Downloads Standard"
 STAGES = ["impressions", "page_views", "downloads"]
+KIND_STAGES = {"engagement": ["impressions", "page_views"], "downloads": ["downloads"]}
 SOURCES = {
     "App Store search": "App Store の検索",
     "App Store browse": "App Store の閲覧",
@@ -62,13 +63,14 @@ def report_ids(request_id):
 
 
 def instance_ids(report_id, window, granularity="DAILY"):
+    """届いた日の古い順に並べた ID。"""
     ids = []
     for page in asc_pages(f"/v1/analyticsReports/{report_id}/instances?filter[granularity]={granularity}"):
         for item in page["data"]:
             day = item["attributes"].get("processingDate", "")
             if window is None or window[0] <= day <= window[1]:
-                ids.append(item["id"])
-    return ids
+                ids.append((day, item["id"]))
+    return [instance for _, instance in sorted(ids)]
 
 
 def read_segment(url):
@@ -82,19 +84,22 @@ def parse_rows(text):
     return list(csv.DictReader(io.StringIO(text), delimiter="\t" if "\t" in header else ","))
 
 
-def report_rows(report_id, window, granularity="DAILY"):
-    rows = []
-    for instance in instance_ids(report_id, window, granularity):
-        for page in asc_pages(f"/v1/analyticsReportInstances/{instance}/segments"):
-            for item in page["data"]:
-                rows += parse_rows(read_segment(item["attributes"]["url"]))
-    return rows
-
-
 def rows_by_day(rows):
     days = {}
     for row in rows:
         days.setdefault(row["Date"], []).append(row)
+    return days
+
+
+def report_days(report_id, window, granularity="DAILY"):
+    """日ごとの行。同じ日の数字は後の日にも届き直すので、最後に届いた分だけを残す。"""
+    days = {}
+    for instance in instance_ids(report_id, window, granularity):
+        rows = []
+        for page in asc_pages(f"/v1/analyticsReportInstances/{instance}/segments"):
+            for item in page["data"]:
+                rows += parse_rows(read_segment(item["attributes"]["url"]))
+        days.update(rows_by_day(rows))
     return days
 
 
@@ -126,7 +131,26 @@ def summarize(rows, first, last):
         source = row.get("Source Type") or "不明"
         sources.setdefault(source, dict.fromkeys(STAGES, 0))[stage] += value
     totals = {stage: sum(day[stage] for day in days.values()) for stage in STAGES}
-    return {"totals": totals, "days": dict(sorted(days.items())), "sources": sources}
+    return {"totals": totals, "days": dict(sorted(days.items())), "sources": sources, "since": min(days, default=None)}
+
+
+def with_monthly(summary, monthly, month):
+    """月ごとの分がある種類は、合計とソースをその数に差し替える。日ごとの分は、古い日が消えて欠けることがある。"""
+    replaced = [(stages, monthly[(kind, month)]) for kind, stages in KIND_STAGES.items() if (kind, month) in monthly]
+    totals = dict(summary["totals"])
+    sources = {name: dict(value) for name, value in summary["sources"].items()}
+    since = summary["since"]
+    for stages, rows in replaced:
+        for value in (totals, *sources.values()):
+            value.update(dict.fromkeys(stages, 0))
+        for row in rows:
+            stage = stage_of(row)
+            if stage is None:
+                continue
+            totals[stage] += count(row)
+            sources.setdefault(row.get("Source Type") or "不明", dict.fromkeys(STAGES, 0))[stage] += count(row)
+            since = min(since or row["Date"], row["Date"])
+    return {**summary, "totals": totals, "sources": sources, "since": since}
 
 
 def merged_rows(request_ids, name, windows, delivered):
@@ -135,10 +159,10 @@ def merged_rows(request_ids, name, windows, delivered):
         report = report_ids(request_id).get(name)
         if report is None:
             continue
-        rows = report_rows(report, window)
-        if rows:
+        days = report_days(report, window)
+        if days:
             delivered.add(request_id)
-        for day, day_rows in rows_by_day(rows).items():
+        for day, day_rows in days.items():
             merged.setdefault(day, day_rows)
     return [row for rows in merged.values() for row in rows]
 
@@ -155,8 +179,8 @@ def monthly_rows(request_ids, name):
         if report is None:
             continue
         by_month = {}
-        for row in report_rows(report, None, "MONTHLY"):
-            by_month.setdefault(row["Date"][:7], []).append(row)
+        for day, rows in report_days(report, None, "MONTHLY").items():
+            by_month.setdefault(day[:7], []).extend(rows)
         for month, rows in by_month.items():
             merged.setdefault(month, rows)
     return merged
@@ -170,7 +194,7 @@ def cumulative(monthly, daily_rows, month, current):
         if key[1] < month and key not in monthly:
             groups.setdefault(("daily", *key), []).append(row)
     totals = dict(current["totals"])
-    starts = list(current["days"])[:1]
+    starts = [current["since"]] if current["since"] else []
     for rows in groups.values():
         counted = False
         for row in rows:
@@ -183,10 +207,14 @@ def cumulative(monthly, daily_rows, month, current):
     return {"totals": totals, "since": min(starts) if starts else None}
 
 
-def coverage_notices(days, first, last, today):
+def coverage_notices(days, first, last, today, monthly_kinds=()):
     expected = min(last, today - timedelta(days=1))
     if not days or (date.fromisoformat(days[0]) <= first and date.fromisoformat(days[-1]) >= expected):
         return []
+    if "engagement" in monthly_kinds:
+        sources = "" if "downloads" in monthly_kinds else "ソースごとの初回 DL は、届いた日だけの数である。"
+        return [f"日ごとの掲載の数字は {days[0]}〜{days[-1]} の {len(days)} 日分だけ。"
+                f"インプレッションと閲覧の合計は、月ごとのレポートの数である。{sources}"]
     return [f"掲載の数字は {days[0]}〜{days[-1]} の {len(days)} 日分だけ。{first.isoformat()}〜{expected.isoformat()} のうち、届いた日を足した。"]
 
 
@@ -200,12 +228,12 @@ def funnel(app_id, month, today=None):
         windows = [(previous_first.isoformat(), (last + timedelta(days=7)).isoformat()), None]
         delivered = set()
         rows = merged_rows(request_ids, ENGAGEMENT, windows, delivered) + merged_rows(request_ids, DOWNLOADS, windows, delivered)
-        current = summarize(rows, first, last)
-        previous = summarize(rows, previous_first, previous_last)
         monthly = {}
         for name, kind in ((ENGAGEMENT, "engagement"), (DOWNLOADS, "downloads")):
             for key, month_rows in monthly_rows(request_ids, name).items():
                 monthly[(kind, key)] = month_rows
+        current = with_monthly(summarize(rows, first, last), monthly, month)
+        previous = with_monthly(summarize(rows, previous_first, previous_last), monthly, previous_month(month))
         total = cumulative(monthly, rows, month, current)
     except (*ASC_ERRORS, EOFError, zlib.error) as error:
         raise Failure(f"分析のレポートを読めなかった: {asc_reason(error)}") from error
@@ -219,8 +247,9 @@ def funnel(app_id, month, today=None):
     if not current["days"]:
         notices.append(WAIT)
         return None, notices
-    notices += coverage_notices(list(current["days"]), first, last, today or date.today())
-    return {"month": current, "previous": previous if previous["days"] else None, "total": total}, notices
+    notices += coverage_notices(list(current["days"]), first, last, today or date.today(),
+                                [kind for kind in KIND_STAGES if (kind, month) in monthly])
+    return {"month": current, "previous": previous if previous["since"] else None, "total": total}, notices
 
 
 def main():

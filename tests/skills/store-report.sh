@@ -25,10 +25,13 @@ DOWNLOADS_TSV = "Date\tApp Apple Identifier\tDownload Type\tSource Type\tCounts\
     "{month}-01\t123\tFirst-time download\tApp Store search\t2\n" \
     "{month}-02\t123\tRedownload\tApp Store search\t3\n" \
     "{month}-02\t123\tFirst-time download\tApp referrer\t1\n"
+MONTHLY_TSV = "Date\tApp Apple Identifier\tEvent\tSource Type\tCounts\tUnique Counts\n" \
+    "{monthly}-01\t123\tImpression\tApp Store search\t400\t300\n" \
+    "{monthly}-01\t123\tPage view\tApp Store search\t20\t10\n"
 created = []
 
 
-def analytics_route(month, previous, existing=True, instances=True, snapshot=True):
+def analytics_route(month, previous, existing=True, instances=True, snapshot=True, redelivered=False, monthly=None):
     def route(method, url, body):
         if url.startswith("/v1/apps/") and url.endswith("/analyticsReportRequests"):
             data = [{"id": "on", "attributes": {"accessType": "ONGOING"}},
@@ -50,10 +53,20 @@ def analytics_route(month, previous, existing=True, instances=True, snapshot=Tru
             past = snapshot and (report.endswith("-snap") or report.endswith("-one_time_snapshot"))
             if not instances or not (ongoing or past):
                 return {"data": [], "links": {}}
-            return {"data": [{"id": f"i-{report}", "attributes": {"processingDate": f"{month}-02"}}], "links": {}}
+            if "granularity]=MONTHLY" in url:
+                months = [monthly] if monthly and report.startswith("eng-") else []
+                return {"data": [{"id": "i-month", "attributes": {"processingDate": f"{month}-05"}} for _ in months], "links": {}}
+            days = {f"i-{report}": "03", **({f"i-old-{report}": "02"} if redelivered else {})}
+            return {"data": [{"id": key, "attributes": {"processingDate": f"{month}-{day}"}} for key, day in days.items()], "links": {}}
         if url.startswith("/v1/analyticsReportInstances/") and url.endswith("/segments"):
             instance = url.split("/")[3]
             return {"data": [{"attributes": {"url": f"https://segments.example/{instance}"}}], "links": {}}
+        if url == "https://segments.example/i-month":
+            return gzip.compress(MONTHLY_TSV.format(monthly=monthly).encode())
+        if url.startswith("https://segments.example/i-old-eng"):
+            return gzip.compress(ENGAGEMENT_TSV.format(month=month, previous=previous).replace("\t50\t", "\t49\t").encode())
+        if url.startswith("https://segments.example/i-old-dl"):
+            return gzip.compress(DOWNLOADS_TSV.format(month=month, previous=previous).encode())
         if url.startswith("https://segments.example/i-eng"):
             return gzip.compress(ENGAGEMENT_TSV.format(month=month, previous=previous).encode())
         if url.startswith("https://segments.example/i-dl"):
@@ -446,7 +459,8 @@ exec(os.environ["ANALYTICS_FAKE_PY"])
 
 analytics = load_module(sys.argv[2])
 install(analytics_route("2026-11", "2026-10", existing=sys.argv[3] == "existing", instances=sys.argv[4] == "instances",
-                        snapshot=sys.argv[5] == "snapshot"))
+                        snapshot=sys.argv[5] == "snapshot", redelivered="redelivered" in sys.argv[7:],
+                        monthly=next((arg for arg in sys.argv[7:] if arg.startswith("20")), None)))
 result, notices = analytics.funnel("123", "2026-11", date(2026, 11, int(sys.argv[6])))
 print("created", ",".join(created))
 print("notices", " / ".join(notices))
@@ -478,6 +492,18 @@ part=$(analytics_run existing instances nosnap 10)
 check "fetch-analytics: 届いた日が月の初めから前の日までに足りなければ、日の範囲を知らせる" \
     grep -q '掲載の数字は 2026-11-01〜2026-11-02 の 2 日分だけ。2026-11-01〜2026-11-09 のうち、届いた日を足した。' <<<"$part"
 check "fetch-analytics: 過去の分の依頼が届いていなければ知らせる" grep -q '過去の分の依頼（ONE_TIME_SNAPSHOT）の数字は、まだ届いていない' <<<"$part"
+again=$(analytics_run existing instances snapshot 3 redelivered)
+check "fetch-analytics: 同じ日の数字が届き直したら、最後に届いた分だけを数える" grep -qx 'month 150 15 3' <<<"$again"
+check "fetch-analytics: 届き直しを、前の月と累計にも足さない" grep -qx 'total 190 17 3 2026-10-30' <<<"$again"
+before=$(analytics_run existing instances snapshot 3 2026-10)
+check "fetch-analytics: 前の月は、月ごとのレポートがあればその数にする" grep -qx 'previous 400 20 0' <<<"$before"
+check "fetch-analytics: 累計は、前の月の月ごとの分と今月の日ごとの分を足す" grep -qx 'total 550 35 3 2026-10-01' <<<"$before"
+closed=$(analytics_run existing instances nosnap 10 2026-11)
+check "fetch-analytics: 今月も、月ごとのレポートがあればその数にし、無い初回 DL は日ごとの分のままにする" \
+    grep -qx 'month 400 20 3' <<<"$closed"
+check "fetch-analytics: ソースも、月ごとのレポートの数にする" grep -qx 'search 400 20 2' <<<"$closed"
+check "fetch-analytics: 月ごとの数にしたら、日ごとの範囲が足りないことだけを知らせる" \
+    grep -q '日ごとの掲載の数字は 2026-11-01〜2026-11-02 の 2 日分だけ。インプレッションと閲覧の合計は、月ごとのレポートの数である。ソースごとの初回 DL は、届いた日だけの数である。' <<<"$closed"
 refute "fetch-analytics: 依頼を作ったばかりなら、過去の分が未着とは知らせない" grep -q 過去の分の依頼 <<<"$fresh"
 
 finish
